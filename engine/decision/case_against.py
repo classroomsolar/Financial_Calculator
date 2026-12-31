@@ -1,8 +1,10 @@
 """The case against each BUY (plan item DH-1; gap G145; Jay's addition S2, register D85). Stdlib only, pure.
 
-One or two plain lines on why a BUY could go wrong, so the reasons for a pick are never shown alone. DISPLAY ONLY
-(D85): the lines never block, size, reorder or change a BUY - todays_list.build attaches them after the list is
-decided, and the validator checks they changed nothing. Paper-first does not arise: no rule reads them.
+One or two plain lines on why a BUY could go wrong, so the reasons for a pick are never shown alone. Since BL-2 (D196,
+Jay, 25 Dec 2026: Buy means no "but") six of the points take the Buy away: BUY_BLOCKERS below. A stock that passes every
+hard rule but has one of them is a WATCH row "not good enough" with every one of these lines (todays_list.build). Every
+other point (a red flag has its own hard rule; expert SELL call, market near its line, crowded sector, market fall) is
+display only: it never blocks, sizes or reorders a BUY. The paper portfolio does not follow the stricter rule (D196).
 
 case_against(row, ctx, max_lines=2) -> [line]; each line {code, check, text, number, source, asof}. The checks run in
 a FIXED order and the first `max_lines` that apply are shown:
@@ -26,13 +28,14 @@ a FIXED order and the first `max_lines` that apply are shown:
   9 MOMENTUM_ONLY            in none of the NSE quality lists that apply (quality score 0): the rank is momentum
 Order of 6-9 (DH-3b, Jay's delegated choice of 16 Dec 2026, register D120 (7) revised): only two lines show per BUY
 row, so the stock-specific and sector facts (negative news, sector against) come before the weaker concentration /
-model-structure notes (crowded sector, momentum-only). Display only: the order of the lines, nothing else; checks 1-5
-keep their numbers.
+model-structure notes (crowded sector, momentum-only). The order of the lines, nothing else; checks 1-5 keep their
+numbers. What takes a Buy away is read from EVERY check that applied, never from the two lines (D198 (4)).
 None applies -> MARKET_FALL: "Main risk: a broad market fall; stop-loss at Rs X (D22b)" (X = the row's
 stop_reference; "not available" when the row has no close - never a made-up number).
 
 A check whose data is missing is SKIPPED with its reason (case_against_detail -> skipped[]), never treated as clear
-and never filled in. The thresholds are fixed settings, registered here before any use (D85), never tuned after.
+and never filled in; a skipped check does not take a Buy away, it is named (D198 (3)). The thresholds are
+fixed settings, registered here before any use (D85), never tuned after.
 """
 from __future__ import annotations
 
@@ -43,6 +46,7 @@ from pathlib import Path
 _ENGINE = Path(__file__).resolve().parents[1]
 if str(_ENGINE) not in sys.path:
     sys.path.insert(0, str(_ENGINE))
+from decision import newsfeed  # noqa: E402  (P9-12: the word behind a futures idea)
 
 
 # The fixed order (DH-3b, 16 Dec 2026): only two lines show per BUY row, so the stock-specific and sector facts
@@ -50,18 +54,28 @@ if str(_ENGINE) not in sys.path:
 # 9 MOMENTUM_ONLY). Checks 1-5 unchanged; MARKET_FALL (0) is the fallback when none applies.
 CODES = ("RED_FLAG", "EXPERT_SELL", "RESULTS_SOON", "STRETCHED", "HIGH_VOLATILITY", "REGIME_NEAR", "NEGATIVE_NEWS",
          "SECTOR_AGAINST", "SECTOR_CROWDED", "MOMENTUM_ONLY", "MARKET_FALL")
+# audit 1 (P2-3): not one of the nine checks, only named when it could not be made: a stock with an active exit signal is kept out of
+# Buy before the case against is asked (todays_list.algo_exits), so when the algo engine fails nobody has looked
+ALGO_CODE = "ALGO_EXIT"
+SKIP_CODES = CODES + (ALGO_CODE,)
 CHECK_OF = {"RED_FLAG": 1, "EXPERT_SELL": 1, "RESULTS_SOON": 2, "STRETCHED": 3, "HIGH_VOLATILITY": 4,
             "REGIME_NEAR": 5, "NEGATIVE_NEWS": 6, "SECTOR_AGAINST": 7, "SECTOR_CROWDED": 8, "MOMENTUM_ONLY": 9,
-            "MARKET_FALL": 0}
+            "MARKET_FALL": 0, ALGO_CODE: 10}
+# D196 (Jay, 25 Dec 2026): the six points that take the Buy away, in the fixed order of the checks. STRETCHED uses the
+# registered line below (top 5% of the stock's own history), the number Jay fixed on 25 Dec 2026 after BL-1.
+BUY_BLOCKERS = ("RESULTS_SOON", "STRETCHED", "HIGH_VOLATILITY", "NEGATIVE_NEWS", "SECTOR_AGAINST", "MOMENTUM_ONLY")
 SELL_CALLS = ("SELL", "REDUCE")
 # Fixed settings (G145 spec values; D85: registered before use, never tuned after)
 SETTINGS = {"results_sessions": 5, "stretch_ma": 50, "stretch_top_share": 0.05, "stretch_history_max": 1260,
             "stretch_history_min": 250, "atr_n": 14, "atr_top_share": 0.20, "atr_universe_min": 20,
             "regime_near_pct": 2.0, "sector_min_picks": 3,
-            # NR-2 (G173, registered before use): the board-meeting record must cover this many calendar days of
-            # sessions without a gap before "no notice" counts as clear (a notice is filed days before the meeting)
-            "events_cover_days": 30}
-RULE = ("Case against each BUY (G145, Jay's addition S2, D85): one or two lines on why the pick could go wrong - the "
+            # NR-2 (G173): the board-meeting record must cover this many calendar days of sessions without a gap before "no
+            # notice" counts as clear. Audit 1 (P2-2): 60 in place of 30, because companies file up to 52 days before the
+            # meeting (Hindalco, 22 Dec 2026 for 12 Feb 2027); a dated notice is kept for events_keep_days, until its meeting
+            "events_cover_days": 60, "events_keep_days": 180}
+RULE = ("Case against each BUY (G145, Jay's addition S2, D85; D196): checks 2, 3, 4, 6, 7 and 9 of the nine checks "
+        "take the Buy away; such a stock is under WATCH as not good enough, with every reason. The other checks are "
+        "display only. A BUY row shows one or two lines on why the pick could go wrong - the "
         "first two of nine checks in a fixed order: (1) a red flag or an expert SELL call on the stock; (2) results "
         "or a board meeting within 5 sessions; (3) price stretched - its distance above the 50-day average in the top "
         "5% of its own history in the store (at most 5 years); (4) high volatility - ATR(14) / close in the top fifth "
@@ -70,8 +84,8 @@ RULE = ("Case against each BUY (G145, Jay's addition S2, D85): one or two lines 
         "PROXY) below a falling 50-day average (G166, S16); (8) 3 or more BUY rows in one sector (the same-driver check "
         "uses the sector in latest.json, DH-5; a cross-sector driver map does not exist yet); (9) a momentum-only pick (in no NSE quality list). Stock and sector facts come before the "
         "concentration and model notes because only two lines show. None applies -> 'Main risk: a broad market fall' with "
-        "the D22b stop. A check whose data is missing is skipped and named under case_against_skipped, never guessed. "
-        "Display only: the lines never block, size or change a BUY.")
+        "the D22b stop. A check whose data is missing is skipped and named under case_against_skipped, never guessed; it "
+        "does not take the Buy away (D198). The same list names the algo exit signals when the algo engine failed.")
 
 
 # ---------------------------------------------------------------- small helpers
@@ -123,7 +137,7 @@ def _check1(sym, c, out, skipped):
     if calls:
         x = sorted(calls, key=lambda k: (str(k.get("date") or ""), _cite(k)), reverse=True)[0]
         who = (f" by {x['expert']}" if x.get("expert") else "") + (f" ({x['firm']})" if x.get("firm") else "")
-        out.append(_line("EXPERT_SELL", f"Expert {x.get('call') or x.get('action')} call{who} on the stock ({len(calls)} SELL / REDUCE / AVOID "
+        out.append(_line("EXPERT_SELL", f"Expert {x.get('call') or x.get('action')} call{newsfeed.futures_text(x)}{who} on the stock ({len(calls)} SELL / REDUCE / AVOID "
                                         "call(s) in the news window); a call is information only (D18).",
                          len(calls), "branch news-facts: " + _cite(x), x.get("date")))
     elif c.get("news_overall") == "MISSING":
@@ -144,15 +158,20 @@ def _check2(sym, row, c, out, skipped):
         skipped.append(_skip("RESULTS_SOON", f"the next {n} NSE sessions are not known (holiday list missing)"))
         return
     window = list(nxt[:n])
-    hits = sorted((e for e in ev.get(sym) or [] if isinstance(e, dict) and e.get("date") in window),
-                  key=lambda e: e["date"])
+    # audit 1 (P2-1): every day after the signal close up to the last session of the window, also a Saturday, a Sunday or a
+    # holiday: many banks meet on a Saturday. The number is the first session on which the price can answer
+    after = str(c.get("asof") or "")[:10]
+    hits = sorted((e for e in ev.get(sym) or [] if isinstance(e, dict) and isinstance(e.get("date"), str)
+                   and (e["date"] in window or after and after < e["date"] <= window[-1])), key=lambda e: e["date"])
     if hits:
         e = hits[0]
-        k = window.index(e["date"]) + 1
+        k = next(i for i, d in enumerate(window, 1) if d >= e["date"])
         what = "Results" if e.get("kind") == "RESULTS" else "Board meeting"
-        out.append(_line("RESULTS_SOON", f"{what} on {e['date']}, {k} session(s) after the signal close: the price "
-                                         "can jump either way on the day.", k, str(e.get("source") or "NSE filings"),
-                         c.get("asof")))
+        when = (f"{what} on {e['date']}, {k} session(s) after the signal close: the price can jump either way on the day."
+                if e["date"] in window else
+                f"{what} on {e['date']}, a day without trading; the price can jump either way on {window[k - 1]}, {k} session(s) "
+                "after the signal close.")
+        out.append(_line("RESULTS_SOON", when, k, str(e.get("source") or "NSE filings"), c.get("asof")))
         return
     # an undated notice filed the same day as a dated one of the stock is its twin (NSE lists a PDF and an XBRL item)
     dated_days = {e.get("feed_date") for e in ev.get(sym) or [] if isinstance(e, dict) and e.get("date")}
@@ -322,6 +341,8 @@ def evaluate(row: dict, ctx: dict) -> tuple[list[dict], list[dict]]:
     _check_sector_against(row, ctx, out, skipped)      # 7
     _check_sector_crowded(row, ctx, out, skipped)      # 8
     _check_momentum_only(sym, ctx, out, skipped)       # 9
+    if ctx.get("algo_missing"):
+        skipped.append(_skip(ALGO_CODE, ctx["algo_missing"]))
     return out, skipped
 
 
@@ -337,12 +358,28 @@ def fallback(row: dict, ctx: dict) -> dict:
 
 
 def case_against_detail(row: dict, ctx: dict, max_lines: int = 2) -> dict:
-    """-> {lines (the first max_lines that apply, else MARKET_FALL), skipped, applied}. `applied` = the codes of EVERY
-    check that applied, before the two-line cap (DH-4: the setup grade reads each check's own result, never the capped
-    display list); it is not published - the row carries lines and skipped only."""
+    """-> {lines (the first max_lines that apply, else MARKET_FALL), skipped, applied, applied_lines}. `applied` = the
+    codes of EVERY check that applied, before the two-line cap (DH-4: the setup grade reads each check's own result, never
+    the capped display list); applied_lines = the same checks as full lines (D196: blockers() reads them). Neither is
+    published as such - a BUY row carries lines and skipped, a "not good enough" row its blocking lines."""
     lines, skipped = evaluate(row, ctx)
     return {"lines": lines[:max(1, int(max_lines))] if lines else [fallback(row, ctx)], "skipped": skipped,
-            "applied": [x["code"] for x in lines]}
+            "applied": [x["code"] for x in lines], "applied_lines": lines}
+
+
+def blockers(applied_lines: list[dict]) -> list[dict]:
+    """D196: the full lines of every point that takes the Buy away, in the fixed order of BUY_BLOCKERS. [] = the Buy
+    stays. Only a check that applied counts; a skipped one never does (D198 (3))."""
+    return sorted((x for x in applied_lines or [] if x.get("code") in BUY_BLOCKERS), key=lambda x: BUY_BLOCKERS.index(x["code"]))
+
+
+def sector_counts(rows: list[dict]) -> dict:
+    """{sector: number of rows} - check 8 counts the BUY rows that are left after the blockers (D196)."""
+    counts: dict = {}
+    for r in rows:
+        if r.get("sector"):
+            counts[r["sector"]] = counts.get(r["sector"], 0) + 1
+    return counts
 
 
 def case_against(row: dict, ctx: dict, max_lines: int = 2) -> list[dict]:
@@ -377,6 +414,14 @@ def trend_stat(dates: list, closes: list, asof: str, start: str | None = None) -
 
 
 # ---------------------------------------------------------------- inputs
+def algo_missing(doc: dict) -> str | None:
+    """audit 1 (P2-3): why today's algo exit signals are not known, or None. A file without an algo section says nothing."""
+    algo = doc.get("algo")
+    if not isinstance(algo, dict) or algo.get("status") == "OK":
+        return None
+    return f"the algo engine gave no signals today, so an exit signal cannot be ruled out ({algo.get('reason') or algo.get('status')})"[:240]
+
+
 def context(doc: dict, *, buy_rows: list[dict], stock_news: dict | None, news: dict, case_stats: dict | None = None,
             events: dict | None = None, next_sessions: list | None = None, events_note: str | None = None,
             sector_trends: dict | None = None) -> dict:
@@ -388,19 +433,15 @@ def context(doc: dict, *, buy_rows: list[dict], stock_news: dict | None, news: d
     for r in doc.get("red_flags") or []:
         if isinstance(r, dict) and r.get("symbol"):
             rf.setdefault(r["symbol"], []).append({"type": r.get("type"), "level": r.get("level")})
-    counts: dict = {}
-    for r in buy_rows:
-        if r.get("sector"):
-            counts[r["sector"]] = counts.get(r["sector"], 0) + 1
     overall = news.get("overall")
     if news.get("layer") == "FAILED" or overall not in ("READ", "PARTIAL"):
         overall = "MISSING"
     return {"asof": doc.get("data_asof"), "red_flags": rf,
             "stock_news": None if stock_news is None else (stock_news.get("symbols") or {}),
             "news_overall": overall, "edition": news.get("edition"), "events": events, "events_note": events_note,
-            "next_sessions": next_sessions, "regime": doc.get("regime") or {}, "sector_counts": counts,
+            "next_sessions": next_sessions, "regime": doc.get("regime") or {}, "sector_counts": sector_counts(buy_rows),
             "watchlist": {w["symbol"]: w for w in doc.get("watchlist") or [] if isinstance(w, dict) and w.get("symbol")},
-            "stats": case_stats, "sector_trends": sector_trends, "stop_pct": _num((doc.get("sell_rules") or {}).get("stop_loss_from_entry_pct"))}
+            "algo_missing": algo_missing(doc), "stats": case_stats, "sector_trends": sector_trends, "stop_pct": _num((doc.get("sell_rules") or {}).get("stop_loss_from_entry_pct"))}
 
 
 def price_stats(bars_by_symbol: dict, asof: str, *, source: str, cuts: dict | None = None) -> dict:
@@ -450,7 +491,10 @@ def price_stats(bars_by_symbol: dict, asof: str, *, source: str, cuts: dict | No
                               "p95": round(_rank_value(vals, SETTINGS["stretch_top_share"]) * 100, 2),
                               "sma50": round(hist[-1][2], 2), "n": len(hist), "from": hist[0][1]}
         rec["trend"] = trend_stat([b["date"] for b in cbars], ccl, asof, start)
-        a, why = prices.atr_window(cbars, start, SETTINGS["atr_n"])
+        # audit #4 A14: the ATR gets the bars without a good close too, as in prices.lows_and_atr: it is then skipped, never
+        # worked out across the hole
+        every = [b for b in bars_by_symbol[sym] if isinstance(b, dict) and (start or "") <= str(b.get("date") or "") <= asof]
+        a, why = prices.atr_window(every, start, SETTINGS["atr_n"])
         if why is not None:
             rec["atr"] = {"skip": why}
         else:

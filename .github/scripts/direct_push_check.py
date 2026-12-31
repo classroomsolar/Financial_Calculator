@@ -53,8 +53,10 @@ def _commits(get_json, repo, before, after, forced, notes):
             got = [c.get("sha") for c in data.get("commits") or []]
             if not got or not all(isinstance(s, str) and SHA_RE.fullmatch(s) for s in got):
                 break
-            shas.extend(got)
-            if not isinstance(total, int) or len(shas) >= total:
+            # audit #4 C9: each commit once. A page that brings nothing new means that GitHub did not page the list
+            new = [s for s in dict.fromkeys(got) if s not in shas]
+            shas.extend(new)
+            if not new or not isinstance(total, int) or len(shas) >= total:
                 break
     except Exception as e:  # noqa: BLE001 - any compare failure: still check the head commit
         notes.append(f"compare call failed ({type(e).__name__}): checking the head commit only")

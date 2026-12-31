@@ -40,14 +40,17 @@ def test_filings_fetch_workflow_parses_as_the_light_evening_fetch():
     assert [c["cron"] for c in on["schedule"]] == ["23 16 * * *", "7 18 * * *", "3 0,3,6,9,12,15,21 * * *"]
     assert set(on) == {"schedule", "workflow_dispatch"}
     assert doc["permissions"] == {"contents": "read"}
-    (job,) = doc["jobs"].values()
+    assert set(doc["jobs"]) == {"fetch", "rbi"}                        # rbi: audit 1 (P1-12), test_audit_1_part_03.py
+    assert doc["jobs"]["rbi"]["permissions"] == {"contents": "write"}
+    job = doc["jobs"]["fetch"]
     assert job["runs-on"] == "ubuntu-slim" and job["timeout-minutes"] == 5
     # OH-2: actions: read only for the cron's gate (it reads this workflow's recent runs); never actions: write
     assert job["permissions"] == {"contents": "write", "actions": "read"}
     runs = [s.get("run", "") for s in job["steps"]]
     assert any('filings_build.py run --slot "$SLOT" --publish' in r for r in runs)
-    assert job["steps"][0]["id"] == "gate" and job["steps"][0]["if"] == "github.event_name == 'schedule'"
-    assert all(s.get("if") == "steps.gate.outputs.skip != 'yes'" for s in job["steps"][1:])
+    assert "Guard - main only" in job["steps"][0]["name"]               # audit 1 (P8-5), test_audit_1_step_5.py
+    assert job["steps"][1]["id"] == "gate" and job["steps"][1]["if"] == "github.event_name == 'schedule'"
+    assert all(s.get("if") == "steps.gate.outputs.skip != 'yes'" for s in job["steps"][2:])
     assert on["workflow_dispatch"]["inputs"]["trigger"]["options"] == ["manual", "timer"]
 
 

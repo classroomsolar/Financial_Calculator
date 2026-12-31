@@ -16,7 +16,9 @@ skipped with its reason), never the two-line display list. A skipped check is MI
   out or no sector with a usable trend, the case-against context faulted, no results-events record, no price
   statistics, no universe ATR cut-off): every pick then shows "INCOMPLETE - <check> data missing" instead of a grade,
   so an outage never turns the list into WATCH by itself (D85 choice 2).
-The hard rules (regime, red flags, rank) are not grade checks: they already block a BUY.
+The hard rules (regime, red flags, rank) are not grade checks: they already block a BUY. Since BL-2 (D196) the points
+behind checks (2) to (5) take the Buy away by themselves; a stock they took off the list is still graded, because the
+paper portfolio does not follow that stricter rule and its BUY order carries the grade (D198 (7)).
 
 DISPLAY / INFORMATION ONLY (D85 paper-first): the grade never removes, reorders or resizes a BUY row, never changes a
 count, label or a paper-ledger order. The ticket halving of a B quantity (and no quantity for WATCH) exists only behind

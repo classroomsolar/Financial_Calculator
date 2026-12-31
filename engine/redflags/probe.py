@@ -53,8 +53,10 @@ def curl_fetch(url: str, protocol: str, timeout: int = 30) -> dict:
         out, err, rc = "", f"{type(e).__name__}: {e}", -1
     elapsed = round(time.monotonic() - t0, 2)
     parts = out.split()
-    body = Path(path).read_bytes().decode("utf-8", "replace") if os.path.exists(path) else ""
-    os.unlink(path)
+    try:
+        body = Path(path).read_bytes().decode("utf-8", "replace") if os.path.exists(path) else ""
+    finally:
+        Path(path).unlink(missing_ok=True)
     return {"http": parts[0] if parts else "ERR", "protocol": parts[1] if len(parts) > 1 else "-",
             "bytes": int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0, "elapsed_s": elapsed,
             "curl_exit": rc, "error": err[:200] or None, "body": body}

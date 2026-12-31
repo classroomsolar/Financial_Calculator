@@ -36,7 +36,9 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          if git ls-remote --exit-code --heads "$URL" web-facts >/dev/null 2>&1; then
+          st=0; bash .github/scripts/branch_state.sh "$URL" web-facts >/dev/null || st=$?      # audit #3 C2
+          [ "$st" = 0 ] || [ "$st" = 2 ] || exit 1
+          if [ "$st" = 0 ]; then
             git clone -q --depth 1 --branch web-facts "$URL" .data/web-facts
           else
             git init -q .data/web-facts; git -C .data/web-facts remote add origin "$URL"

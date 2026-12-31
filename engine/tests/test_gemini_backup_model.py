@@ -116,7 +116,7 @@ return env.generateCalls.filter(c => c.recheck).map(c => c.model);
 
 def test_the_script_says_it_is_a_new_version(tmp_path):
     assert go(tmp_path, r"""const env = make(null), ctx = H.load(GS, env); ctx.checkSetup();
-return env.logs.some(l => l === 'script version: R9 2026-12-25');""") is True
+return env.logs.some(l => l === 'script version: R13 2026-12-31');""") is True
 
 
 # ---------------------------------------------------------------- G350: the budget counts per model (Google's daily limit is per model)
@@ -220,24 +220,3 @@ return {seen, status: s.papers[0].status, attempts: s.papers[0].blocks.map(b => 
     back = [x[1] for x in r["seen"] if x[0] == "backup"]
     assert back[0] is True and back[1:] and not any(back[1:]) and all(x[1] for x in r["seen"] if x[0] == "main")
     assert r["status"] == "READ" and r["attempts"] == [1, 1] and not r["off"] and r["mode"] == "schema"
-
-
-def test_audit2_f12_a_day_limit_on_the_second_reading_closes_only_that_model(tmp_path):
-    r = go(tmp_path, r"""
-const env = make((n, i, e) => { const a = e.defaultAnswer(i.prompt); a.stock_calls = [{page: +/from page (\d+) /.exec(i.prompt)[1], company_text: 'Lupin', ticker_text: null,
-  action_text: 'Buy', action: 'BUY', entry_text: 'CMP: 2,285', target_text: '2,540', stop_loss_text: '2,180', horizon_text: null, expert_name: null,
-  firm: null, call_type: 'technical', summary: null}]; return i.recheck || i.flagLook ? null : e.answer(a); }), real = env.globals.UrlFetchApp.fetch, seen = [];
-env.globals.UrlFetchApp.fetch = (u, o) => { if (u.indexOf(':generateContent') > 0 && /You check the prices/.test(o.payload)) {
-  const b = u.indexOf(BACK) > 0; seen.push(b ? 'backup' : 'main');
-  if (!b) return H.response(429, {error: {message: 'Quota exceeded: GenerateRequestsPerDayPerProjectPerModel-FreeTier'}}); } return real(u, o); };
-env.addPdf('BS 16-12-2026.pdf', 1e6); const ctx = H.load(GS, env), s = await run(env, ctx, '12:55');
-return {seen, main_off: !!s.main_off, backup_off: !!s.backup_off, status: s.papers[0].status};
-""")
-    assert r["seen"][:2] == ["main", "backup"] and r["main_off"] and not r["backup_off"] and r["status"] == "READ", r
-
-
-def test_audit2_d14_a_word_that_starts_like_a_month_is_no_date(tmp_path):
-    names = {"ET 12 Market 2026.pdf": [], "ET 2026-12-24 12 Market 26.pdf": ["2026-12-24"], "ET 24 December 2026.pdf": ["2026-12-24"],
-             "ET_24Dec2026.pdf": ["2026-12-24"], "ET Dec 24, 2026.pdf": ["2026-12-24"], "ET 24 Sept 2026.pdf": ["2026-09-24"], "ET 24 Dec.pdf": ["2026-12-24"]}
-    r = go(tmp_path, "const ctx = H.load(GS, H.makeEnv({}));\nreturn " + json.dumps(list(names)) + ".map(n => ctx.editionDates_(n, '2026-12-24'));")
-    assert dict(zip(names, r)) == names

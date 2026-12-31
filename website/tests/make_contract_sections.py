@@ -35,6 +35,9 @@ PAGE_LABEL = {"type": ["string", "null"], "pattern": PAGE_LABEL_PATTERN,
               "description": "Citation as shown: 'p.14' = a PDF page (or Drive's page marker), 'sec.16' = a text "
                              "section of a paper read from its Drive text (audit OPS-08), 'p.7 (printed)' = the "
                              "paper's own printed page number, read by the Gemini reader (G113, G262)."}
+CALL_TYPE = {"type": "string", "enum": ["derivatives"],
+             "description": "Optional (audit 1, P9-12): a futures or options idea, no call on the share. Shown with that word, never "
+                            "counted in the scorecard. Absent = a share call."}
 PRINTED_PAGE = {"type": ["integer", "null"], "minimum": 1,
                 "description": "Optional (G262): the paper's own printed page number (a whole number, 1 or more) when "
                                "the reader saw it on a PDF page; page_label then reads 'p.<printed_page> (printed)'. "
@@ -78,7 +81,7 @@ SCORECARD_REF = {"type": ["object", "null"], "properties": {
     "description": "The source's scorecard record (D18) or null when it has none yet."}
 CALL = {"id": STR_N, "action": STR_N,
         "call": {"type": ["string", "null"], "enum": ["BUY", "SELL", "HOLD", "ACCUMULATE", "REDUCE", None]},
-        "expert": STR_N, "firm": STR_N, "source_id": STR_N, "target": NUM_N, "stop_loss": NUM_N,
+        "expert": STR_N, "firm": STR_N, "source_id": STR_N, "call_type": CALL_TYPE, "target": NUM_N, "stop_loss": NUM_N,
         "paper": SOURCE_CODE, "paper_name": STR_N, "page": INT_N, "page_label": PAGE_LABEL, "printed_page": PRINTED_PAGE,
         "date": DATE_N, "summary": SUMMARY, "scorecard": SCORECARD_REF}
 
@@ -165,7 +168,7 @@ CASE_LINE = obj({
     ["code", "check", "text", "number", "source", "asof"],
     "One line of the case against the pick, with its key number and source. number is null only on a MARKET_FALL "
     "line of a row without a close.")
-CASE_SKIP = obj({"code": {"type": "string", "enum": CASE_CODES}, "check": {"type": "integer"}, "reason": STR},
+CASE_SKIP = obj({"code": {"type": "string", "enum": CASE_CODES + ["ALGO_EXIT"]}, "check": {"type": "integer"}, "reason": STR},
                 ["code", "check", "reason"], "A check that could not run for missing data, and why (never guessed).")
 SECTOR_TREND = obj({
     "state": {"type": "string", "enum": ["UP", "FLAT", "FALLING", "SHORT_HISTORY", "NO_DATA"]},
@@ -175,16 +178,16 @@ SECTOR_TREND = obj({
     "index": STR_N, "basis": STR_N, "members": INT_N, "close": NUM_N, "average": NUM_N, "average_prev": NUM_N,
     "sessions": {"type": "integer"}, "date": DATE_N, "source": STR, "reason": STR_N},
     ["state", "tag", "kind", "index", "close", "average", "average_prev", "date", "source", "reason"],
-    "Optional (DH-3, G166, Jay's addition S16, D85): BUY rows only (a row the live-price guard moved to WATCH keeps "
-    "it) - the trend of the stock's sector on the signal close. INDEX = the NSE sectoral price index mapped to the "
+    "Optional (DH-3, G166, Jay's addition S16, D85): only a stock that passed every hard rule has it (a BUY row, a row the "
+    "live-price guard moved to WATCH, a not_good_enough row) - the trend of the stock's sector on the signal close. INDEX = the NSE sectoral price index mapped to the "
     "stock's NSE industry (engine/config/sector_index_map.json, store index/ from NSE MCP get_index_history; a bank "
     "by its NSE basic industry: Nifty PSU Bank / Nifty Private Bank / Nifty Bank, else the Financial Services index "
     "with the reason in basis - DH-3b, G181); PROXY "
     "= the chained average daily return of the industry's member stocks (no index for it; index null, members = how "
     "many). FALLING = close below its 50-session average AND that average below its value 20 sessions earlier; UP = "
     "close above a rising average; FLAT = otherwise; SHORT_HISTORY (fewer than 70 sessions) and NO_DATA (no value on "
-    "the signal close) carry a reason and no numbers. Display only: it never blocks, sizes or changes a BUY (the "
-    "quantity effect comes only through S17's grade, DH-4). Re-checked by the validator.")
+    "the signal close) carry a reason and no numbers. FALLING takes the Buy away (D196); it sizes nothing. Re-checked by "
+    "the validator.")
 GRADE_CHECK = obj({
     "check": {"type": "integer", "enum": [1, 2, 3, 4, 5]},
     "state": {"type": "string", "enum": ["PASS", "WEAK", "MISSING"]},
@@ -206,8 +209,8 @@ SETUP_GRADE = obj({
                                                    "reason, the row itself unchanged."),
     "reason": STR},
     ["grade", "weak", "missing", "incomplete", "text"],
-    "Optional (DH-4, G167, Jay's addition S17, D85): BUY rows only (a row the live-price guard moved to WATCH keeps it) "
-    "- the setup grade. A+ = all five checks PASS; B = exactly one WEAK or MISSING; WATCH = two or more; INCOMPLETE = "
+    "Optional (DH-4, G167, Jay's addition S17, D85): BUY rows, a row the live-price guard moved to WATCH and a "
+    "not_good_enough row (the paper order of that stock carries the grade, D198) - the setup grade. A+ = all five checks PASS; B = exactly one WEAK or MISSING; WATCH = two or more; INCOMPLETE = "
     "a check MISSING because its source is down for the whole list (incomplete names it), so an outage never turns the "
     "list into WATCH by itself (D85 choice 2). Information only: it never removes, reorders or resizes a BUY, never "
     "changes a count, a label or the paper ledger; BUY orders and fills in ledger.jsonl carry it as a tag. Re-derived "
@@ -250,8 +253,13 @@ ROW_PROPS = {
     "case_against": arr(CASE_LINE, minItems=1, maxItems=2, description=(
         "Optional (DH-1, G145, Jay's addition S2, D85): BUY rows only (a row the live-price guard moved to WATCH keeps "
         "it) - one or two lines on why the pick could go wrong, the first two that apply of nine checks in a fixed "
-        "order (rules.case_against); none applies -> one MARKET_FALL line with the D22b stop. Display only: it never "
-        "blocks, sizes or changes a BUY. Re-checked by the validator. Website: the Today BUY row.")),
+        "order (rules.case_against); none applies -> one MARKET_FALL line with the D22b stop. Since BL-2 (D196) a BUY row "
+        "has none of the six points that take a Buy away; what is left here is a note. Re-checked by the validator.")),
+    "not_good_enough": arr(CASE_LINE, minItems=1, maxItems=6, description=(
+        "Optional (BL-2, D196): WATCH rows only - the stock passed every hard rule, but Buy means no 'but'. One full line for "
+        "every point that takes the Buy away (RESULTS_SOON, STRETCHED, HIGH_VOLATILITY, NEGATIVE_NEWS, SECTOR_AGAINST, "
+        "MOMENTUM_ONLY, in this order); blocked_by = exactly these codes. A check that could not be made does not block: it "
+        "is in case_against_skipped. The paper portfolio does not follow this stricter rule. Re-derived by the validator.")),
     "sector_trend": SECTOR_TREND,
     "setup_grade": SETUP_GRADE,
     "case_against_skipped": arr(CASE_SKIP, description="Optional (G145): the checks skipped for missing data, with "
@@ -272,6 +280,8 @@ ROW_PROPS = {
     "label": {"type": "string", "enum": ["BUY", "WATCH"]},
     "blocked_by": arr(STR, "Blocking codes; empty on a BUY row."),
     "reason": STR, "reasons": arr(REASON),
+    "is_new": dict(BOOL, description="BL-2 (D195): BUY rows only, and only when previous_list.state is OK: true = the stock was "
+                                     "not on the Buy list of the trading day before."),
     "position": {"type": "integer"}}
 BUY_ROW = obj({**ROW_PROPS, "label": {"const": "BUY"}, "blocked_by": arr(STR, maxItems=0),
                "sources": dict(SOURCES, minItems=1)},
@@ -303,11 +313,11 @@ LIVE_GUARD = obj({
                    "down_move_pct": NUM_N, "near_upper_band_pct": NUM_N, "max_quote_age_s": NUM_N}, ["basis"]),
     "quotes": {"type": "object", "additionalProperties": LIVE_QUOTE},
     "moved": arr(STR)}, ["status", "source", "checked_ist", "config", "quotes", "moved"],
-    "Additive (batch B3, step L.2): the live-price guard of the morning run, only when the list is published in "
-    "market hours. A BUY row that moved +3.5% or more, -5% or less since the previous close, or to within 1% of an "
+    "Additive (batch B3, step L.2): the live-price guard of the morning list: when it is published in market "
+    "hours, or about 5 minutes after the open for a list from before it (D244). A BUY row that moved +3.5% or more, -5% or less since the previous close, or to within 1% of an "
     "upper price band given in the quote, is WATCH with PRICE_MOVED_TOO_FAR. Thresholds are judgement "
     "(engine/config/live_guard.json). A failed quote = NOT_CHECKED, never a block. Absent on evening and weekly lists.")
-EXPERT_CALL_CITED = obj({"call": STR_N, "action": STR_N, "expert": STR_N, "firm": STR_N, "target": NUM_N,
+EXPERT_CALL_CITED = obj({"call": STR_N, "action": STR_N, "call_type": CALL_TYPE, "expert": STR_N, "firm": STR_N, "target": NUM_N,
                          "stop_loss": NUM_N, "paper": SOURCE_CODE, "paper_name": STR_N,
                          "page_label": PAGE_LABEL, "printed_page": PRINTED_PAGE, "date": DATE},
                         ["paper", "page_label", "date"])
@@ -335,15 +345,26 @@ TODAYS_LIST = obj({
     "news_status": NEWS_STATUS,
     "buy_status": {"type": "string", "enum": ["OPEN", "BLOCKED"]},
     "buy_blocked_reasons": arr(STR), "buy_blocked_text": STR_N,
-    "weekly_check": dict(BOOL, description="D40: true only when the signal close is the week's last session "
-                                           "(pipeline_status.sources.engine_mode.weekly_check). false = no BUY row: "
-                                           "every rank-model candidate is WATCH with NEXT_WEEKLY_CHECK (a Monday "
-                                           "candidate)."),
+    "weekly_check": dict(BOOL, description="S5, D165: true only when the signal close is the week's last session "
+                                           "(pipeline_status.sources.engine_mode.weekly_check): the paper portfolio "
+                                           "buys on this close. The Buy list itself is made every trading day (D195)."),
     "weekly_check_text": STR_N,
+    "weekly_check_missed": dict(DATE_N, description="Audit 1 (P3-4): the date of a weekly check that did not take place (weekly_check_text "
+                                                    "says why), else null: neither the paper portfolio's buys nor the rank sells were checked."),
+    "previous_list": obj({
+        "state": {"type": "string", "enum": ["OK", "FIRST_LIST", "MISSING"]}, "session": DATE_N, "signal_close": DATE_N,
+        "status": {"type": ["string", "null"], "enum": ["FINAL", "PROVISIONAL", None]}, "symbols": arr(STR), "note": STR},
+        ["state", "session", "signal_close", "status", "symbols", "note"],
+        "BL-2 (D195): what the New marks compare with - the Buy list of the trading day before (the list whose valid_from is "
+        "this list's signal_close), as published after the live-price guard. FIRST_LIST = the file before was in the old "
+        "weekly format; MISSING = no such list: then no row carries is_new. Every list from BL-2 on has this block (a list "
+        "without it is in the old format). note = one plain sentence for the page."),
     "buy": arr(BUY_ROW), "watch": arr(WATCH_ROW),
     "counts": obj({"buy": {"type": "integer"}, "watch": {"type": "integer"},
-                   "watch_next_weekly_check": dict({"type": "integer"}, description="WATCH rows with the code "
-                                                   "NEXT_WEEKLY_CHECK (D40)."),
+                   "buy_new": dict(INT_N, description="BUY rows that are New (is_new, D195); null when previous_list.state "
+                                                      "is not OK."),
+                   "watch_not_good_enough": dict({"type": "integer"}, description="WATCH rows that passed every hard "
+                                                 "rule but have a point against them (not_good_enough, D196)."),
                    "watch_surveillance_series": dict({"type": "integer"}, description="WATCH rows with the code "
                                                      "SURVEILLANCE_SERIES (latest bar in series BE / BZ, 6A.7)."),
                    "watch_price_moved": dict({"type": "integer"}, description="WATCH rows with the code "
@@ -351,10 +372,10 @@ TODAYS_LIST = obj({
                    "news": obj({k: {"type": "integer"} for k in ("POSITIVE", "NEGATIVE", "NEUTRAL", "MISSING")}),
                    "checks": {"type": "object", "description": "check id -> {PASS, WARN, FAIL, NOT_CHECKED} counts "
                                                                "over every row"}},
-                  ["buy", "watch", "watch_next_weekly_check"]),
+                  ["buy", "watch", "watch_not_good_enough"]),
     "rules": obj({"buy_sources": arr(STR), "weekly_check": STR, "algo": STR, "hard_rules": arr(STR), "never": STR,
                   "order": STR, "checks": STR, "entry": STR, "stop_loss": STR, "position_size": STR,
-                  "paper_ledger": STR, "status": STR, "live_price": STR, "expert_called": STR,
+                  "not_good_enough": STR, "paper_ledger": STR, "status": STR, "live_price": STR, "expert_called": STR,
                   "case_against": STR, "sector_trend": STR, "order_helpers": STR, "setup_grade": STR},
                  ["hard_rules", "order", "checks", "weekly_check"]),
     "hard_rules_evidence": obj({"rule": STR, "text": STR, "source": STR_N, "asof": DATE_N}, ["text"]),
@@ -394,11 +415,11 @@ TODAYS_LIST = obj({
      "real_trading_authorized"],
     "Additive in 2.1 (W7, Jay's decision 9 Dec 2026; audit batch 5; batch 6A): Today's list, the first screen of "
     "the website. buy[] = rank-model BUY candidates (watchlist BUY inside the buy band) that passed every hard rule "
-    "(rules.hard_rules), on a weekly-check list only (D40: weekly_check true; otherwise every candidate is WATCH "
-    "with NEXT_WEEKLY_CHECK), ordered by quant rank; each row has its rank, news status with cited items, stop "
+    "(rules.hard_rules) and have none of the six points that take a Buy away (D196), on every trading day (D195: the "
+    "paper portfolio buys only at the weekly check), ordered by quant rank; each row has its rank, news status with cited items, stop "
     "reference, reasons with source and date, and its 'Checks passed' pills (checks, rules.checks). watch[] = "
-    "candidates that failed a hard rule, their own rank-model label or the weekly check, with blocked_by; fail "
-    "closed: nothing in doubt is BUY. Algo signals are research only (review C1 #4): they are not rows of this list "
+    "candidates that failed a hard rule or their own rank-model label, or that are not good enough (a point against them, "
+    "not_good_enough), with blocked_by; fail closed: nothing in doubt is BUY. Algo signals are research only (review C1 #4): they are not rows of this list "
     "(Algo Lab page); an algo EXIT signal of a strategy that passed its screen still blocks a BUY (decision 25). A "
     "global block (regime not RISK_ON, paused, any no-new-buys reason incl. STALE_DATA and STORE_INCOMPLETE) empties "
     "buy[] and lists buy_blocked_reasons. News, expert calls and themes never lift a row into BUY. NOTHING about the "
@@ -562,7 +583,14 @@ MF_REVIEW = obj({
 
 REASON_KEY = dict(STR_N, description="Why the section is absent from this file (the website shows it instead of "
                                      "the section; never SAMPLE text).")
-SECTIONS = {"todays_list": TODAYS_LIST, "todays_list_reason": REASON_KEY, "stock_news": STOCK_NEWS,
+WEEKLY_RANKS = dict(obj({"date": DATE, "sale_day": DATE, "ranks": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}},
+                         "no_rank": arr(STR)}, ["date", "sale_day", "ranks", "no_rank"]),
+                    description="Optional, additive (audit 1, P12-2; D250): the ranks of the last weekly check, on every list that is no weekly "
+                                "check itself. A holding whose rank was worse than the hold rank on `date` stays SELL, with that date, until the "
+                                "next check (D22a); the tax delay (D22f) is worked out for sale_day, the session after it. ranks = {symbol: rank}; "
+                                "no_rank = stocks a gate had taken out of the ranking (a rank sell too). In neither = not checked on that day. "
+                                "Absent = not known: a weak rank is then only WATCH.")
+SECTIONS = {"weekly_ranks": WEEKLY_RANKS, "todays_list": TODAYS_LIST, "todays_list_reason": REASON_KEY, "stock_news": STOCK_NEWS,
             "stock_news_reason": REASON_KEY, "experts_themes": EXPERTS_THEMES, "experts_themes_reason": REASON_KEY,
             "month_end_closes": MONTH_END_CLOSES, "mf_review": MF_REVIEW}
 ALGO_FROZEN_POSITIONS = {      # G359
@@ -583,8 +611,9 @@ ALGO_EXIT_NOT_CHECKED = arr(obj({"symbol": STR, "reasons": arr(STR)}, ["symbol",
     "OUTSIDE_SCREEN_CHECK_FAILED. No exit signal on these stocks is not an all-clear. Absent = an older file.")
 READS = {"Today": ["todays_list", "todays_list_reason", "stock_news.symbols", "algo.signals", "algo.open_signals",
                    "algo.exit_not_checked",
-                   "sell_rules", "pipeline_status.sources.engine_mode.weekly_check", "watchlist", "red_flags",
+                   "sell_rules", "pipeline_status.sources.engine_mode.weekly_check", "weekly_ranks", "watchlist", "red_flags",
                    "regime", "freshness"],
+         "My Portfolio": ["weekly_ranks"],
          "Stock detail": ["stock_news", "stock_news_reason"],
          "Experts & Market": ["experts_themes", "experts_themes_reason"],
          "Planner": ["mf_navs", "mf_review"]}

@@ -1,7 +1,7 @@
 """Newspaper facts (Step 2B, branch `news-facts`) -> latest.json 2.1 newspapers, newspaper_views,
 market_outlook, sector_views, and the stock calls the scorecard tracks.
 
-Branch layout (engine/news/session_mode.py publish): <D>/facts_<D>.json and <D>/run_report_<D>.json.
+Branch layout (engine/news/gemini_import.py): <D>/facts_<D>.json and <D>/run_report_<D>.json.
 A missing or late facts file is a STATUS (each paper NOT_RUN or the report's own status), never a crash
 and never "no red flags" (PROJECT_MASTER section 13).
 
@@ -52,7 +52,7 @@ def _words(s: str | None, n: int = MAX_WORDS) -> str | None:
     return " ".join(w[:n])
 
 
-TEXT_ROUTE_PREFIX = "text route"           # session_mode.TEXT_ROUTE_NOTE starts with it (files before 10 Dec 2026)
+TEXT_ROUTE_PREFIX = "text route"           # the note of old Claude-read files starts with it (before 24 Dec 2026)
 
 
 def text_route_papers(doc: dict | None) -> set:
@@ -129,10 +129,10 @@ def _upgraders():
         eng = Path(__file__).resolve().parents[1]
         if str(eng) not in sys.path:
             sys.path.insert(0, str(eng))
-        from news import output as news_output, session_mode, themes
-        from news.resolver import SectorMap
+        from news import output as news_output, themes
+        from news.resolver import SectorMap, from_config
         cfg = news_output.load_config(eng / "config" / "news_reader.json")
-        _UPGRADE["resolver"] = session_mode.make_resolver(cfg)
+        _UPGRADE["resolver"] = from_config(cfg)
         _UPGRADE["sectors"] = themes.attach_router(SectorMap.from_file(eng.parent / cfg["sector_map"]))
     return _UPGRADE["resolver"], _UPGRADE["sectors"]
 
@@ -279,7 +279,7 @@ def newspapers_section(day: str, doc: dict | None, rep: dict | None, err: str | 
             row["uploaded_at_ist"] = r.get("uploaded_at_ist")
         elif TEXT_ROUTE_PREFIX in str(r.get("note") or ""):
             row["unit"] = "text sections"
-        if doc is None and row["status"] == "READ":
+        if doc is None and row["status"] in ("READ", "PARTIAL"):        # audit 1 (P2-5): no fact arrived, so nothing was read
             row["status"], row["note"] = "FAILED", (err or "facts file missing")
         out.append(row)
     return {"date": day, "papers": out}
@@ -382,6 +382,22 @@ def _summary(it: dict, fallback: str) -> str:
     return _words((it.get("fact") or {}).get("summary")) or fallback
 
 
+FUTURES = "derivatives"                    # fact.call_type of a futures or options idea (engine/news/schema.json)
+
+
+def futures_text(row: dict | None) -> str:
+    """audit 1 (P9-12): the word behind the call of a futures or options idea, "" for a share call."""
+    return " (futures or options)" if (row or {}).get("call_type") == FUTURES else ""
+
+
+def futures_fields(call_type, summary: str | None) -> dict:
+    """The fields of a published call row that is a futures or options idea: its mark, and a summary that says so; {} for a share call."""
+    if call_type != FUTURES:
+        return {}
+    said = re.search(r"\bfutures?\b|\boptions?\b|\bF&O\b", summary or "", re.IGNORECASE)
+    return {"call_type": FUTURES, "summary": summary if said else _words(f"Futures or options idea: {summary or ''}".strip())}
+
+
 def entry_session(doc: dict, holidays: dict | None) -> str | None:
     """G251 (Dec10, D109, D132): the session the scorecard prices a call at - scorecard.first_session_after_publication
     on the NSE calendar from the edition date (weekends and nse_holidays.json skipped; a year missing from that file
@@ -438,6 +454,9 @@ def views_for_day(doc: dict | None, holidays: dict | None = None) -> list[dict]:
             row["call_text"] = f.get("action")
         if call_price_status(s, doc.get("date"), trust) != "OK":
             row["price_status"], row["tracked_from"] = "UNVERIFIED", None
+        futures = futures_fields(f.get("call_type"), row["summary"])
+        if futures:
+            row.update(futures, tracked_from=None)
         out.append(row)
     for kind, key, subj in (("MARKET_VIEW", "market_views", "market_text"), ("SECTOR_VIEW", "views", "subject_text")):
         for it in items.get(key) or []:
@@ -543,7 +562,7 @@ def calls_from(days: list[tuple[str, dict]]) -> list[dict]:
             f, d, s = it["fact"], it.get("derived") or {}, it["source"]
             out.append({"id": it["id"], "edition_date": day, "paper": s["paper"], "page": s.get("page"),
                         "symbol": ((d.get("resolution") or {}).get("nse_symbol")) or None,
-                        "action": f.get("action"), "direction": DIRECTION.get(f.get("action"), 0),
+                        "action": f.get("action"), "direction": DIRECTION.get(f.get("action"), 0), "call_type": f.get("call_type"),
                         "price_status": call_price_status(s, day, trust),
                         "expert": f.get("expert_name"), "firm": f.get("firm"),
                         "source_id": source_id(f.get("expert_name"), f.get("firm"), s["paper"]),
@@ -552,7 +571,9 @@ def calls_from(days: list[tuple[str, dict]]) -> list[dict]:
 
 
 def scorable_calls(calls: list[dict]) -> tuple[list[dict], int]:
-    """-> (calls the scorecard may price, number held back because their prices are UNVERIFIED)."""
+    """-> (calls the scorecard may price, number held back because their prices are UNVERIFIED). audit 1 (P9-12): a futures or options
+    idea is no call on the share (a target for days, on another price) and is in neither."""
+    calls = [c for c in calls if c.get("call_type") != FUTURES]
     ok = [c for c in calls if c.get("price_status", "OK") == "OK"]
     return ok, len(calls) - len(ok)
 

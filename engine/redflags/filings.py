@@ -85,9 +85,9 @@ MAX_NOTE_CHARS = 300
 STATUSES = ("OK", "PARTIAL", "FAILED")
 MAX_ITEMS = 500
 MAX_AGE_DAYS = 10          # an item published more than 10 days before the file date is refused (window error)
-SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9&\-]{0,19}$")
-IST_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?\+05:30$")
-SOURCE_RE = re.compile(r"^NSE-RSS [A-Za-z][A-Za-z0-9 _/&\-]{0,40}$")
+SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9&\-]{0,19}\Z")          # \Z: "$" lets a line break through
+IST_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?\+05:30\Z")
+SOURCE_RE = re.compile(r"^NSE-RSS [A-Za-z][A-Za-z0-9 _/&\-]{0,40}\Z")
 NOTE = ("NSE exchange-filing red flags as facts, published by the filings step of the Claude 09:30 reader task. A GitHub "
         "runner got HTTP 200 on all six NSE feeds on 11 and 12 Dec 2026; the runner route is plan item RU-2. "
         "Own-words summaries; verify every item on its NSE link. Research only; no orders.")
@@ -125,13 +125,16 @@ def check_item(it, date: str) -> list[str]:
     if u.scheme != "https" or host not in ALLOWED_HOSTS:
         errs.append("link must be https on an NSE host (nsearchives.nseindia.com / .in, www.nseindia.com / .in)")
     elif it.get("link_kind", "filing") == "filing" and (host not in ARCHIVE_HOSTS
-                                                         or u.path.lower().startswith("/content/rss/")):
+                                                         or re.sub(r"/+", "/", u.path.lower()).startswith("/content/rss/")):
         errs.append("link is an NSE listing page or the RSS feed, not the filing itself: set link_kind 'feed' "
                     "(the flag then stays SUSPECTED) or give the filing's own link (NF-1 G120)")
-    if not IST_RE.match(it["published_ist"]):
-        errs.append("published_ist must look like 2026-12-09T10:05:00+05:30")
+    try:                                  # audit #4 A12: "2026-13-45T..." has the right shape and is no date
+        pub = dt.datetime.fromisoformat(it["published_ist"]).date() if IST_RE.match(it["published_ist"]) else None
+    except ValueError:
+        pub = None
+    if pub is None:
+        errs.append("published_ist must look like 2026-12-09T10:05:00+05:30 and be a real date")
     else:
-        pub = dt.datetime.fromisoformat(it["published_ist"]).date()
         day = dt.date.fromisoformat(date)
         if pub > day:
             errs.append(f"published {pub} is after the file date {date}")
@@ -159,6 +162,7 @@ def universe_names(path=None) -> dict:
 def _name_norm(text: str) -> str:
     t = re.sub(r"[^a-z0-9]+", " ", (text or "").lower().replace("&", " and ")).strip()
     t = re.sub(r"\bcompany\b", "co", re.sub(r"\bcorporation\b", "corp", t))
+    t = re.sub(r"\b([a-z]) (?=[a-z]\b)", r"\1", t)
     return re.sub(r"(\s+(?:ltd|limited))+$", "", t).strip()
 
 
@@ -172,7 +176,11 @@ def name_matches(company: str, symbol: str, names: dict, resolve=None) -> tuple[
     if listed is None:
         return None, f"{symbol} is not in the universe list: name not checked"
     a, b = _name_norm(company), _name_norm(listed)
-    if a and (a == b or a.startswith(b + " ") or (b.startswith(a + " ") and (len(a.split()) >= 2 or len(a) >= 5))):
+    # audit 1 (R2): a short form counts only when one listed company begins so ("Torrent" is two), and a longer name only when it
+    # adds nothing but the old name or the country ("HDFC Bank Financial Services" is a subsidiary)
+    longer = a.startswith(b + " ") and re.match(r"(?:formerly|erstwhile|earlier|previously|known|india|ltd|limited)\b", a[len(b) + 1:])
+    if a and (a == b or longer or (b.startswith(a + " ") and (len(a.split()) >= 2 or len(a) >= 5)
+                                   and sum(_name_norm(n).startswith(a + " ") or _name_norm(n) == a for n in names.values()) == 1)):
         return True, "name matches the universe list"
     if resolve is not None:
         try:
@@ -221,13 +229,24 @@ def check_input(doc, date: str, *, names: dict | None = None, resolve=None) -> t
                             for e in errs)
             continue
         # a feed-level link is shared by every item of the feed: the title tells two filings apart (G120)
-        key = (it["symbol"], it["type"], it["link"], it["title"] if it.get("link_kind") == "feed" else "")
-        if key in seen:
-            continue                       # the same filing listed twice: kept once
+        key = _dup_key(it)
+        if key in seen:                    # the same filing listed twice: kept once, with the more careful status (audit 1, R2)
+            kept = next(x for x in items if _dup_key(x) == key)
+            if _CARE.get(it.get("text_status"), 0) > _CARE.get(kept.get("text_status"), 0):
+                kept["text_status"] = it["text_status"]
+                kept.pop("confirms", None)
+            continue
         seen.add(key)
         items.append({**{k: it[k].strip() for k in ITEM_FIELDS},
                       **{k: it[k] for k in OPTIONAL_ITEM_FIELDS if k in it}})
     return problems, items
+
+
+_CARE = {"plain": 1, "clarification": 2, "denied": 3}
+
+
+def _dup_key(it: dict) -> tuple:
+    return (it["symbol"], it["type"], it["link"].strip(), it["title"].strip() if it.get("link_kind") == "feed" else "")
 
 
 def check_feed_notes(notes) -> str | None:
@@ -300,6 +319,11 @@ def check_doc(doc) -> list[str]:
         return [f"status {doc.get('status')!r} is not one of {list(STATUSES)}"]
     if doc.get("status") == "FAILED" and doc["items"]:
         return ["a FAILED file carries no items"]
+    feeds = doc.get("feeds")
+    if feeds is not None and (not isinstance(feeds, dict) or any(v not in FEED_STATES for v in feeds.values())):
+        return [f"feeds must map a feed name to one of {sorted(FEED_STATES)}"]
+    if doc["mode"] == RUNNER_MODE and not feeds:          # audit 1 (R2): a runner file that names no feed read nothing
+        return ["the runner's file names no feed"]
     gaps = doc.get("coverage_gaps", [])
     if not isinstance(gaps, list) or any(not isinstance(g, str) or not g for g in gaps):
         return ["coverage_gaps must be a list of texts"]
@@ -339,7 +363,10 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
     docs, bad, seen_files, failed_days = [], [], 0, []
     for d in sorted(p.name for p in Path(root).iterdir()
                     if p.is_dir() and re.fullmatch(r"\d{4}-\d{2}-\d{2}", p.name)):
-        day = dt.date.fromisoformat(d)
+        try:
+            day = dt.date.fromisoformat(d)
+        except ValueError:                # audit #4 A12: a folder whose name is no date
+            continue
         if not (lo < day <= today) or not file_path(root, d).exists():
             continue
         seen_files += 1

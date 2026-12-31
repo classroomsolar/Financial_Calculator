@@ -28,8 +28,6 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 .navbtn:hover{background:var(--blue2)}
 .navbtn.active{background:var(--blue2);color:var(--blue);box-shadow:inset 3px 0 var(--blue)}
 .ni{width:18px;text-align:center}
-.sidestatus{margin-top:auto;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:12px;color:var(--muted);background:#fbfcff;line-height:1.6}
-.side-label{display:block;font-size:10px;letter-spacing:1.2px;font-weight:800;color:var(--violet);margin-top:4px}
 .main{flex:1;min-width:0}
 .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 28px;background:rgba(255,255,255,.95);border-bottom:1px solid var(--line);min-height:60px}
 .crumb{font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -286,7 +284,7 @@ table.rt td{white-space:normal;min-width:90px;max-width:330px}
 /* batch 6A.4: 'Checks passed' pills (they wrap on a phone) */
 .pill.check{white-space:normal;overflow-wrap:anywhere;max-width:100%;margin:1px 0;font-weight:700}.pill.check.st-pass{background:var(--green2);color:var(--green)}.pill.check.st-warn{background:var(--amber2);color:var(--amber)}.pill.check.st-fail{background:var(--red2);color:var(--red)}.pill.check.st-not-checked{background:#eef0f6;color:var(--muted)}
 .pill.verdict-sell{background:var(--red2);color:var(--red)}.pill.verdict-trim{background:var(--amber2);color:var(--amber)}
-.pill.verdict-watch{background:var(--violet2);color:var(--violet)}.pill.verdict-hold{background:var(--green2);color:var(--green)}.pill.verdict-not_rated{background:#eef0f6;color:var(--muted)}
+.pill.verdict-watch{background:var(--violet2);color:var(--violet)}.pill.verdict-hold{background:var(--green2);color:var(--green)}.pill.verdict-buy{background:var(--green);color:#fff}.pill.newmark{background:var(--blue2);color:var(--blue)}.pill.verdict-not_rated{background:#eef0f6;color:var(--muted)}
 .pill.news-positive{background:var(--green2);color:var(--green)}.pill.news-negative{background:var(--red2);color:var(--red)}.pill.news-neutral{background:#eef0f6;color:var(--muted)}.pill.news-missing{background:var(--amber2);color:var(--amber)}
 .pill.st-read{background:var(--green2);color:var(--green)}.pill.st-partial{background:var(--amber2);color:var(--amber)}.pill.st-missing{background:#eef0f6;color:var(--muted)}
 .srcpills{line-height:2.1;margin:6px 0}
@@ -341,7 +339,7 @@ table.rt td{white-space:normal;min-width:90px;max-width:330px}
 .prow>summary .preason:after{content:' \25BE';color:var(--blue)}.prow[open]>summary .preason:after{content:' \25B4'}
 .chip{display:inline-block;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:700;white-space:nowrap;border:1px solid transparent}
 .chip.v-sell{background:var(--red2);color:var(--red);border-color:#f3b8bf}.chip.v-trim{background:var(--amber2);color:var(--amber);border-color:#f0d58c}
-.chip.v-watch{background:var(--violet2);color:var(--violet)}.chip.v-hold,.chip.v-not_rated{background:#eef0f7;color:#2c3557}.chip.v-buy{background:var(--green2);color:var(--green);border-color:#bfe6d1}
+.chip.v-watch{background:var(--violet2);color:var(--violet)}.chip.v-hold,.chip.v-not_rated{background:#eef0f7;color:#2c3557}.chip.v-buy{background:var(--green2);color:var(--green);border-color:#bfe6d1}.chip.v-new{background:var(--blue2);color:var(--blue);border-color:#c5d1ff}
 .pline>summary{padding:14px 16px;min-height:52px;font-weight:400;color:var(--ink);overflow-wrap:anywhere}
 .pline>summary::marker,.fold.line>summary::marker{color:var(--blue)}
 .pbody{padding:0 16px 14px;overflow-wrap:anywhere}
@@ -395,3 +393,8 @@ table.rt td{white-space:normal;min-width:90px;max-width:330px}
 .askbox{background:var(--violet2);border:1px solid #d7c8fb;border-radius:12px;padding:4px 14px 12px;margin:10px 0}
 .pmoney{margin:0 0 8px}.pmoney+.pcard{margin-top:0}
 @media (min-width:1000px){.moneybox{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.moneybox>div+div{border-top:0;border-left:1px solid var(--line)}}
+/* UI-3 (D221, G391): the page names at the top and the big titles are gone from view; a screen reader still gets them (G076) */
+.sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}
+.topbar{justify-content:flex-end}
+.psym{font-size:14px;font-weight:400;color:var(--muted);margin-left:8px;white-space:nowrap}
+.pdateline{font-size:13px;color:var(--muted);margin:2px 0 8px}

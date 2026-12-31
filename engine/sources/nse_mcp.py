@@ -162,8 +162,9 @@ class NseMcpClient:
             take = min(chunk, left)
             data = self.call(tool, {key: name, "months": take, "endDate": end})
             for r in data.get("data", []):
-                if r.get("date") and r["date"] not in seen:
-                    seen.add(r["date"])
+                # audit #3 B1: one row per date AND series; a block-deal row of the same day must not push out the EQ bar
+                if r.get("date") and (r["date"], r.get("series")) not in seen:
+                    seen.add((r["date"], r.get("series")))
                     rows.append(r)
             left -= take
             nxt = data.get("next_end_date")
@@ -178,6 +179,11 @@ class NseMcpClient:
     def stock_history(self, symbol: str, months: int, end_date: str = "today") -> list[dict]:
         rows = self._history("get_stock_history", "symbol", symbol.upper(), months, end_date)
         return _usable(rows, f"stock history {symbol}", series="EQ")
+
+    def series_rows(self, symbol: str, months: int, end_date: str) -> list[dict]:
+        """Every row of the stock history with its series. NSE keeps one row per symbol and day, and on some days that is a
+        preference share or a block deal and not the share (audit 1, P6-1): the caller looks at the series."""
+        return self._history("get_stock_history", "symbol", symbol.upper(), months, end_date)
 
     def index_history(self, index_name: str, months: int, end_date: str = "today") -> list[dict]:
         return _usable(self._history("get_index_history", "indexName", index_name, months, end_date),
@@ -194,9 +200,14 @@ class NseMcpClient:
 
     def corporate_actions(self, symbol: str, from_date: str, to_date: str) -> list[dict]:
         data = self.call("get_corporate_actions", {"symbol": symbol.upper(), "fromDate": from_date, "toDate": to_date})
+        # audit 1, P6-3: NSE's tool says itself that a reply with "error" is a failed lookup, also beside an empty list
+        if data.get("error"):
+            raise SourceDataError(f"corporate actions {symbol}: lookup failed ({data['error']})")
         if data.get("warning"):
             raise SourceDataError(f"corporate actions {symbol}: incomplete ({data['warning']})")
-        return data.get("actions", [])
+        if not isinstance(data.get("actions"), list):
+            raise SourceDataError(f"corporate actions {symbol}: the reply holds no list")
+        return data["actions"]
 
 
 def _usable(rows: list[dict], what: str, series: str | None = None) -> list[dict]:

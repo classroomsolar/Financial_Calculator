@@ -108,7 +108,8 @@ def test_a_nan_quote_is_not_a_live_price():
 
 def test_expired_thresholds_check_nothing():
     later = dt.datetime(2027, 6, 14, 10, 35, tzinfo=H.IST).isoformat()
-    ev = tl.guard_eval({"ltp": 110, "prev_close": 100, "quote_ts": "2027-06-14 10:33:00"}, CFG, later)
+    old = {**CFG, "as_of": "2026-12-11", "review_by": "2027-06-11"}          # its dates are renewed in place (P8-1)
+    ev = tl.guard_eval({"ltp": 110, "prev_close": 100, "quote_ts": "2027-06-14 10:33:00"}, old, later)
     assert ev["state"] == "NOT_CHECKED" and "out of date since 2027-06-11" in ev["why"]
     assert tl.guard_eval({"ltp": 101, "prev_close": 100, "quote_ts": TS}, {**CFG, "basis": "measured"}, CHECKED)["state"] \
         == "NOT_CHECKED"
@@ -203,7 +204,7 @@ def test_publish_guard_paths(base):
     assert dry["buy"] == base["todays_list"]["buy"] and len(calls) == 1
     pre = copy.deepcopy(base)
     pre["todays_list"]["valid_reason"] = "PRE_OPEN"
-    out = tl.publish_guard(pre, cfg=CFG, checked_ist=CHECKED, fetch=fetch)
+    out = tl.publish_guard(pre, cfg=CFG, checked_ist="2026-12-07T08:40:00+05:30", fetch=fetch)      # after the open: test_open_check.py
     assert out["live_guard"]["status"] == "NOT_APPLICABLE" and out["live_guard"]["quotes"] == {} and len(calls) == 1
 
     def boom(symbols, cfg):
@@ -230,7 +231,7 @@ def test_validator_catches_a_tampered_guard(base):
     # 3. quotes on a list not published in market hours
     bad = copy.deepcopy(t)
     d = published(base, bad)
-    d["todays_list"]["valid_reason"] = "PRE_OPEN"
+    d["todays_list"]["valid_reason"] = "AFTER_CLOSE"
     assert any("market hours" in e for e in V.validate(d, "2.1"))
     # 4. thresholds not labelled judgement
     bad = copy.deepcopy(t)

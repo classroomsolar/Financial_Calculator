@@ -32,7 +32,7 @@ red flags - 3C website, workflows, operations, privacy, documentation - 4 live o
 ## 1. The project in one page
 
 **What it is.** A private, India-only (NSE only) decision-support system for Jay. Every weekday at
-about 10:40 IST it should publish ONE "Today's list" on his private website (Vercel, SSO): NSE stocks to
+about 10:40 IST (by 09:00 since Batch 1, D235) it should publish ONE "Today's list" on his private website (Vercel, SSO): NSE stocks to
 consider buying, holdings to sell or trim, and why. It merges a quant rank model (50% NSE Indices
 quality-list membership + 50% volatility-adjusted momentum), an algo strategy engine and a news engine
 (FE, ET, Mint, BS newspapers read by a Claude scheduled task at 09:30 IST, plus SEBI/RBI/IBBI red flags
@@ -1167,7 +1167,7 @@ Points visible in the code:
 A strict validator must pass before the file is written. There are three modes:
 
 * **evening**: after the market-data job; it records the paper orders;
-* **morning**: about 10:30 IST, during market hours; it records only red-flag exits and runs the live-price guard;
+* **morning**: about 10:30 IST, during market hours; it records only red-flag exits, and the sells of a close without an evening run (D250), and runs the live-price guard;
 * **weekly**: Saturday; it writes the weekly lists.
 
 **Where it lives.**
@@ -1193,8 +1193,8 @@ A strict validator must pass before the file is written. There are three modes:
   `engine/config/*`.
 * **Writes:**
   * `website/data/latest.json` on `main`;
-  * on `paper-ledger`: `ledger.jsonl`, `ledger_anchor.json`, `ranks/<asof>.json` (morning and weekly runs only,
-    `pipeline.py:634`), `weekly/<asof>.json`, `algo/open_signals.json` and `paper_clock.json`;
+  * on `paper-ledger`: `ledger.jsonl`, `ledger_anchor.json`, `ranks/<asof>.json` (morning and weekly runs, and
+    every run on a week's last close, D250), `weekly/<asof>.json`, `algo/open_signals.json` and `paper_clock.json`;
   * the red-flag archive files.
 
 **How the rules use the red-flag levels.**
@@ -1529,7 +1529,7 @@ to confirm. I found no document that records this difference.
 
 | Section | Content (entry in force today; end date) |
 |---|---|
-| `trading_costs_equity_delivery_nse` | brokerage 0 (zerodha page; `review_by` 2027-12-06); STT 0.1% each side (valid until 2027-03-31); exchange charge, 4 dated entries: 3.45e-5 from 2021-01-01, 3.25e-5 from 2023-04-01, 2.97e-5 from 2024-10-01, 3.07e-5 from 2026-03-01; SEBI fee 1e-6 (0.5e-6 for 1 Jun 2020 - 31 Mar 2021); stamp duty 0.015% on the buyer; GST 18%; DP charge Rs 15.34 per sale; slippage 0.05% for the top 100, 0.15% for the rest (an ASSUMPTION) |
+| `trading_costs_equity_delivery_nse` | brokerage 0.1% of an order, Rs 5 to 20 (Groww, D249; Zerodha's 0 until 30 Dec 2026); STT 0.1% each side (valid until 2027-03-31); exchange charge, 4 dated entries: 3.45e-5 from 2021-01-01, 3.25e-5 from 2023-04-01, 2.97e-5 from 2024-10-01, 3.07e-5 from 2026-03-01; SEBI fee 1e-6 (0.5e-6 for 1 Jun 2020 - 31 Mar 2021); stamp duty 0.015% on the buyer; GST 18%; DP charge Rs 23.60 per sale with GST (Groww; Rs 15.34 before); slippage 0.05% for the top 100, 0.15% for the rest (an ASSUMPTION) |
 | `capital_gains_listed_equity_and_equity_mf` | long-term after 12 months; STCG 15% before 23 Jul 2024, then 20%; LTCG 10%, then 12.5%; exemption Rs 1 lakh, then Rs 1.25 lakh from 2024-04-01 (SECONDARY); cess 4%; surcharge cap 15%; 87A rebate not allowed on these gains; 8-year carry-forward; `stt_deductible_in_capital_gains` false. All valid until 2027-03-31 |
 | `other_instruments` | `ppf_rate` 7.1% (SECONDARY, Business Standard page, **valid until 2026-12-31**); `fd_tds_threshold_inr` Rs 50,000 general and Rs 1,00,000 senior (valid until 2027-03-31) |
 | `risk_free_and_cash_yield` | 91-day T-bill: 5.5199% from 2026-09-30, then 6.1449% from 2026-12-09 (valid until 2027-03-10); the weekly history comes from `tbill_91d_history.json` |
@@ -2082,6 +2082,177 @@ does not).
 * M1 to M13 done on the report of 22 Dec 2026: AUDIT_CONFIRMED, verdict stays FAIL [C1]. Evidence row by row: `plan/Audit_report.md` 13.5. G297 closed; the site no longer says PENDING.
 * `test_the_real_file_on_main_still_validates` and `test_code06_committed_public_files_still_validate` no longer turn red when a reviewed audit result comes before the next list.
 * Jay's new order of work (D169) is in `plan/Plan.md` 3x.
+
+### 3A.46 Company statements as reference data (28 Dec 2026; register D218)
+
+* Exists: branch `data/mcapital-statements-7rj2mp`, folder `data/mcapital/` - one file with the yearly statements of 4,715 companies from mcapital.in, downloaded by hand on 28 Dec 2026, and `SOURCE.txt` with credit, check sum and how to read it. Not on `main`, no pull request. **The engine does not read it.**
+* Checked: profit, equity and debt of March 2025 against the results that 28 companies published themselves; 27 agree (largest gap 2.4%). Limits of the file: `RESEARCH_UPGRADE_SPEC.md` section 17.
+* Not on `main` with the merges of 3A.47: it stays a data branch until Batch 7 of `plan/Plan.md` 3z.
+
+### 3A.47 The nine merges of 28 Dec 2026, 23:14 to 23:16 IST (register D228)
+
+* #260 daily Buy list (BL-2), #263 one day's price fall is no bad news (G377), #264 new index lists looked for every evening (G378), #265 research replay (G374), #268 lender rows, tax sources, fund costs (G103, G058, G050), #269 fixes of audit #3 (D211), #270 My money with Groww's files (D212), #271 records of the 14 points (D213-D227), #272 points 9 to 14 on the website (UI-3).
+* Proof: every head green on GitHub with the newest `main` in it; fresh clone of the last one: `5591 passed, 2 skipped in 1179.25s (0:19:39)`, dry run PASS schema 2.1, 786 browser vectors, 0 failed. `main` after the merges is the same tree.
+* First run of `own-prices`: 23:16 IST, both files of 28 Dec 2026 on `main`.
+* Of the 14 points live now: 2 and 9 to 14, and 8 for the 500. Not built: 1 and 3 to 7 (`plan/Plan.md` 3z, Batches 1 to 9).
+
+### 3A.48 Records, clean-up and one small fix of 29 Dec 2026 (register D229-D232)
+
+* #276 and #277 the new plan: small batches without dates, an audit first; #278 stale lines in `CLAUDE.md`. The plain batch numbers 1 to 9 (D231) came with #279.
+* #279 clean-up (D230): the program of the old Claude reader with its workflow and tests, the old weekly-list display, the old v0.4 module except its EMA, the search tool for free fundamentals, one unused price report. 52 files, 9,299 lines out. Ranks, Buy and sell rules, red flags, the Gemini import and `latest.json` 2.1 did not change.
+* Closed without a merge, on purpose: #274 (a data copy that broke five tests) and #275 (the same fix as #273, which was merged). Nothing of them is missing on `main`.
+* D232: every record says the true state after #260 to #279. G402: the health check was red after midnight for a morning fetch that was not due yet (24, 28 and 29 Dec); fixed in `engine/ops/health_report.py`.
+
+### 3A.49 Audit 0 and its fixes, 29 Dec 2026 (#281, register D233)
+
+* Jay ran AI Studio audit #4 on everything that is live: 57 findings, 54 real and fixed, 3 no fault. Every finding with its answer: `plan/Audit_report.md` section 17.
+* New parts: one helper that says whom an order is on (`redflags/rules.py`), `news/branch_fetch.py` (a network fault is not "no such branch"), the list `events_off` in the filings file (meetings cancelled or moved), the part `ask_again` in `website/data/nse_closes.json` (shares whose split question NSE did not answer), the column `isin` in the holdings file the site writes, two jobs in `own_prices.yml` (one reads, one writes), the age of the two price files in the daily health check.
+* `latest.json` stays at schema 2.1; no script has to be pasted.
+* Proof: fresh clone `5707 passed, 2 skipped in 1115.89s (0:18:35)`, dry run PASS schema 2.1, node 795 passed, browser check `RESULT PASS | 40 page views | problems: []`.
+
+### 3A.50 Old records, 29 Dec 2026 (#282, register D234)
+
+* The runbook moved from `PROJECT_MASTER.md` to `README.md` ("Operations runbook"), with its numbers 5, 5.1, 5.2 and parts A to G; the technical part is shorter and says what runs today. `PROJECT_MASTER.md` went from 2,781 to about 140 lines,
+  `RESEARCH_UPGRADE_SPEC.md` from 936 to about 670. Both say where each old section is now. **"PM x.y" and "spec x.y" in this report mean the last full texts: `git show c107f56:PROJECT_MASTER.md`, `git show c107f56:RESEARCH_UPGRADE_SPEC.md`.**
+* The 140 requirement rows have a true status and a test (`engine/tests/test_docs_records.py`); Jay's words in the first six columns are unchanged (checked by hash). Fifteen gap rows, 27 audit rows and twelve decisions were brought to their true status by script.
+* Seven of eight monitoring entries on `daily-log` closed. Proof for the night alarm (G402): health check 52405147179 of 29 Dec, 04:37 IST, no alarm before the morning.
+* `ci.yml`: a change of `README.md` or `requirements/` now runs the full tests. `health_summary.gs` links to the runbook in `README.md` (HS2; the paste comes with Batch 1). Nothing in the engine, the website or `latest.json` changed.
+
+### 3A.51 Batch 1: the list on the site by 09:00 IST, 29 Dec 2026 (#283, register D235; gaps G383, G385)
+
+* New: `website/data/day_times.json` holds every clock time of the morning chain in two sets, "early" and "old", with one switch (`active`); `engine/ops/day_times.py` reads it for the gates.
+  Before, the same times stood by hand in 11 programs, 5 workflows, three scripts and the help texts.
+* Reader script R11: looks from 07:30, reads each paper when it is there, waits for BS and FE only, sends at 08:35 what is read so far when a paper is not finished, sends again when more is read.
+  Timer: `morningPlan` sets four one-off triggers at exact minutes; 7 daily triggers in place of 9. Health e-mail script HS3: 10:05 on trading days.
+* Gone with it: the setting READER_ALERT_AT, the function `readerAlertFire`, the cron 11:07 as a job of its own (it is the second minute of the 10:53 line now), every "about 10:40" on the website.
+* Unchanged: ranks, Buy and sell rules, red flags, the paper portfolio's rules, `latest.json` 2.1. A list made before 09:15 has the reason PRE_OPEN and no live prices.
+* Proof before the merge: the older script tests run on the old set (so the way back is tested), `test_day_times.py` runs reader, timer and health e-mail on the early set in node, a list made at 08:20, 08:50 and 09:14 passes the validator as FINAL.
+  Fresh clone `5746 passed, 2 skipped in 1170.52s (0:19:30)`, dry run PASS schema 2.1, 795 browser vectors, all GitHub checks green. Merged 07:19 IST.
+
+### 3A.52 No paper is read after 09:00, the last list by 09:30, 29 Dec 2026 (register D236; gaps G383, G385)
+
+* `day_times.json` has two more times, `last_reading` (09:00) and `final_list` (09:30). Script R12 asks Gemini nothing from 09:00 on, sends what is read at once and stops; R11 went on until 12:30.
+* A run that began before 09:00 asks nothing after it, and a set of times kept by R11 the same day is read again. The missing-paper mail and the mail about unread papers say the new rule.
+* The health check does not call the second list late until 09:30; the health e-mail (script HS4) no longer advises to read again after 09:00.
+* Unchanged: the timer script, the GitHub gates, ranks and rules. The old set keeps 12:30, so the one switch still brings the old morning back.
+
+### 3A.53 Batch 2: the quality rule, the renewal, BOSCHLTD, 29 Dec 2026 (#286; register D237, D238; gaps G397, G398 closed)
+
+* Decided, not built: the quality score of point 6 (three questions, D237) and how its figures are renewed (D238). Nothing of it runs yet; Batch 7 builds it.
+* The figures behind it: `data/mcapital/mcapital-nifty500-yearly-figures-2026-12-29.csv` on branch `data/mcapital-statements-7rj2mp` (commit `875db20`), read from mcapital.in's connector; it goes with that branch in Batch 7.
+* Live with the merge: one reviewed row for BOSCHLTD in `engine/config/series_review.json`. The jump of 23 Dec 2026 was a real move, so the stock has a rank again (108 on the close of 28 Dec); the first 40 ranks do not change.
+
+### 3A.54 Financial Times out, 29 Dec 2026 (register D239)
+
+* Jay: a British newspaper is no source for this engine. The feed `ft_markets` stands under `dropped_feeds` in `engine/config/news_feeds.json`, so the loader refuses it; its entry in `web_sources.json`, its line in the weekly probe and its name on the website are gone. 8 headline feeds are left.
+* Effect on the list: none seen. In the 15 day files of 9 to 28 Dec 2026 none of its 259 headlines named a company of the Nifty 500, so none could raise a red flag.
+* Re-plan check (D105): 1 item changed (the parked row "Full web articles" of `plan/Plan.md`: five terms pages in place of six).
+
+### 3A.55 Batch 3: the list of all companies, 29 Dec 2026 (branch `all-companies`, not on `main`; register D240; gaps G386, G399)
+
+* `engine/universe/all_companies.py` builds `engine/config/universe/all_companies.csv` from NSE's equity list of 28 Dec 2026 (3,191 symbols): 2,625 companies, none waiting, the rest funds, index values of funds and rights. The same columns as `nifty500.csv`, so the engine's own reader can read it, plus `in_nifty500` and `lender_or_insurer`. No SME share: checked against NSE's list of 573.
+* Sources with their dates: `company_details.csv` and `company_details_source.json` (mcapital.in, credit there; NSE's own page for companies that came from an SME platform). Known since the second reading of 30 Dec 2026, 00:25 IST: industry 2,612 of 2,625; bank, lender or insurer yes 159, no 2,454, not known 12. The 13 without an industry were first traded between 5 Nov and 28 Dec 2026.
+* Trading: `trading_2026-12-28.csv`, six months of NSE's traded value of every company (one reading on GitHub, run 52463356122, 36 minutes). Half of the companies trade less than Rs 6.6 crore a day, a quarter less than Rs 0.35 crore. Limit Rs 5 crore in `model.json`: 1,384 companies.
+* `liquidity.screen` takes a limit in rupees; without one it works as before. Nothing live reads any of this.
+* For Batch 5: 296 companies were first seen after 3 Jul 2026, so many are far from 253 sessions; KALYANI had no trade in six months.
+
+### 3A.56 Batch 4: prices of all companies, done 30 Dec 2026 (branch `all-companies`, not on `main`; D216, D240; gap G386)
+
+* `.github/workflows/all_prices.yml` with `engine/universe/all_prices.py` and `.github/scripts/all_prices_store.sh`: five years of prices for the 2,124 companies outside the 500, from NSE's official MCP endpoint, into branch `market-data-all`. The fetching, the checks and the format are those of the live store (`backfill.py`). Nothing live reads the branch.
+* It asks NSE only from 11:30 to 18:50 and from 23:30 to 07:20 IST and waits in between; five parts one after the other, 40 companies a pass, pushed after every pass, so a stopped run loses little. Then `verify` with 60 spot checks and `coverage.csv`, one row per company.
+* Changed in `store.py` and `backfill.py`: a row of the series SM or ST (the company's own SME time) does not count, is not asked again and is no gap; the manifest names the days (`sme_sessions`).
+* Trial on GitHub before the load, three companies: 20MICRONS 1,233 sessions from 29 Dec 2021, LLOYDSME 850, DOLLEX 72 from 11 Sep 2026 with 835 SME sessions left out. 145 readings in 94 seconds.
+* **Result:** run 52560668050, 23:30 to 05:06 IST, 2,124 companies; run 52639863117 added ANJALILAB and SUDARSHAN. Head of `market-data-all`: VERIFIED-OK. All 2,125 companies have prices up to the close of 29 Dec 2026 or their last trade; 60 of 60 spot checks agree with NSE; 95 MB. GATECHDVR is still in the store, but off the list, and is not used.
+* **For Batch 5:** 1,115 companies have the full five years; 1,655 have 253 sessions or more, 470 have fewer and wait. 220 of these came to NSE on two days, 20 Apr 2026 (92) and 17 Aug 2026 (128). 70 companies came from the SME platform.
+* **Known gaps, named in `coverage.csv` and `verify.txt`:** the gap rule keeps out AARTISURF, KALYANI, MITTAL and RADIOCITY; NSE's corporate actions could not be read for SIYSIL and TVSHLTD; five old price jumps are unexplained (KEEPLEARN, MASKINVEST, SUMEETINDS, TIL, UEL), so no Buy for them until reviewed.
+
+### 3A.57 Audit 1, Part 06, step 1: share prices of My money, 30 Dec 2026 (#297, register D245)
+
+* `engine/sources/own_prices.py` asks NSE's history (it names the series) before it believes a large move, and takes only the share's own close. `NseMcpClient.series_rows` is new; `corporate_actions` refuses an answer with `error` or without a list.
+* `website/data/nse_closes.json`: a row can hold `c`, its dividends as [ex-date, factor]. `groww.js` hands them to the rules of the 500 (`CASH_EVENT_FACTOR`, `UNADJUSTED_CASH_EVENT`). 7,305 dividends of 1,515 shares were filled in once from `market-data` and `market-data-all`; the file has 300 KB (117 KB before).
+* The comparison over 164 real nights and the limit that is left: `plan/Audit_report.md` 18.5.
+
+### 3A.58 Audit 1, step 2: tracked algo signals, price answers, renamed quality members, 30 Dec 2026 (#298, register D246)
+
+* `engine/algo/live.py`: `load_ledger_file` (missing, whole or damaged), `tracked_symbols` (for the price job), the short list `closed_signals`, full stops and targets, `renames`, `lists_flag`. `engine/algo/subledger.py`: event RENAME; books that ran are never started again.
+* `engine/universe/backfill.py`: `Fetcher.rows` tells an empty answer from a failed one; `_quoted_on` asks NSE's quote before a share counts as not traded; manifest `short_answers`; `held_model_symbols` adds the shares of the tracker and the paper books.
+* `engine/quality_lists.py`: `_is_member` (symbol, rename, ISIN) and `members_without_row`; `prices.load_universe` hands the ISIN on.
+* `latest.json` (additive): `algo.closed_signals`, `algo.open_signals_status`, `pipeline_status.sources.quality_lists.members_without_row`. `wealth_core.js` and `todays_list.py` read the first, `algoNotCheckedAlerts` the second.
+* The comparison on real data and the limits: `plan/Audit_report.md` 18.6.
+
+### 3A.59 Audit 1, step 3: the price check after the open, 30 Dec 2026 (#299)
+
+* `website/assets/app.js`, `screenKey`: a tab that is open draws the page again when the list's hash, the time of its live prices or the state of the price history changes, not only with a new `generated_at_ist`.
+* `.github/workflows/open_check.yml`: only a start that has work to do joins the group `open-check`; every other one has a group of its own and ends nothing.
+* `engine/decision/todays_list.py`: `made_before_session` asks for the time of the list; `prices_checkable` (engine and validator) and `engine/ops/open_check.py` use it in place of the reason `PRE_OPEN`.
+* Help texts and contract say that live prices also come about 5 minutes after the open (D244).
+* Proofs: `plan/Audit_report.md` 18.7.
+
+### 3A.60 Audit 1, step 4: the sell rules and the files on the site, 30 Dec 2026 (#300)
+
+* `website/assets/wealth_core.js`: `costBasis` (`SPLIT_CREDIT_DAYS`, `load_from`), `sellAlerts` (new `dataAsof`, `sessionDate`, `namedFlags`), `allocate` (`AMOUNT_NOT_READABLE:<field>`, `EMERGENCY_EXISTING_NOT_GIVEN`, `PPF_CONTRIBUTED_NOT_GIVEN`), `badNewsLine` (a stock outside the list), `unreadHoldings` (new).
+* `website/assets/groww.js`: `checkSymbol` and `onlyOnOtherSheets` (new); `mergeHoldings` gives the text, the lots whose notes stay after a part sale and the notes that go; a damaged row with a name is always named.
+* `website/assets/app.js`: one test for "is this printed name that company" (holdings, red flags, unread rows); a Buy he owns whose row was not read is no new Buy; the question before another symbol is taken; no quantity in the Algo Lab while the switch-on rule is not met.
+* Help texts of eight terms and one line of Learn.
+* Proofs: `plan/Audit_report.md` 18.8.
+
+### 3A.61 Audit 1, step 5: a morning on which something breaks, 30 Dec 2026 (#301)
+
+* `.github/workflows/daily_run.yml`: step "Check out data branches" tries each copy three times and then stops; job `on-failure` also after a failed job `gate`, and it looks into the queue.
+* `engine/ops/run_status.py`: `waiting_run`, `github_runs`, `look`, `wait_for_retry` (new), commands `failure --run-id` and `wait`.
+* `engine/news/gemini_import.py`: `keep_earlier`, `day_status` (new); the run report has `files_use` (which file of a paper gave facts) and `kept_from_before`.
+* `engine/ops/health_report.py`: checks `buy_closed` and `papers_in_list` (new); `evening_run` red at once.
+* `past_members.yml`, `filings_fetch.yml`, `gemini_import.yml`: main guard. `tools/apps_script/health_summary.gs` HS5: words for the two checks, live after Jay's paste (step 9).
+* Proofs: `plan/Audit_report.md` 18.9.
+
+### 3A.62 Audit 1, step 6: renewals, Groww's charges, the algo test, 30 Dec 2026 (#302)
+
+* `engine/config/costs_tax.json`: `brokerage_min_inr`, `brokerage_max_inr` (new), Groww's entries of `brokerage_rate` and `dp_charge_per_scrip_sell_inr`; `engine/costs_tax.py`: `brokerage_of`, `assumed_broker_rates` (new); `wealth_core.js`: `brokerageOf`; `latest.json` carries the two amounts, and a list without them has a plain rate.
+* `engine/algo/data.py`: `in_surveillance`; `engine/algo/algo_backtest.py`: no entry in BE / BZ, `exit_months`, `PLACEBO_VERSION` 5.
+* `engine/tests/runbook_renewals.py`: types in the renewals of `README.md` 5.2 C on a copy of the repo and moves its clock; `decision_helpers.to_todays_settings`, `frozen_config.entries_until`; `make_sample_data.py`: `sample_costs`, `sample_guard_cfg`.
+* Proofs: `plan/Audit_report.md` 18.10.
+
+### 3A.63 Audit 1, step 7: a lost evening run, the rank sells of the week, 31 Dec 2026 (#303)
+
+* `engine/decision/pipeline.py`: `missed_closes`, `weekly_ranks` (new), `missed_evening_run` for every close; every run on a week's last close writes `ranks/<asof>.json`, now with `no_rank`; `engine/decision/ledger.py`: `last_recorded_close` (new).
+* `engine/decision/rules.py`: `missed_stops` (new) asks `decide` again for each lost close; an order of such a close carries its `signal_date` and `catch_up`.
+* `latest.json`: `weekly_ranks` (date, sale_day, ranks, no_rank), optional, on every list that is no weekly check; checked by `_check_weekly_ranks`. `wealth_core.js`: `weeklyRankSell`, used by `sellAlerts`; the alert carries `check_date` and `check_rank`.
+* Proofs: `plan/Audit_report.md` 18.11.
+
+### 3A.64 Audit 1, step 8: names in headlines and papers, futures ideas, 31 Dec 2026 (#304)
+
+* `engine/news/feeds.py` `HeadlineMapper`: `short` = `Resolver.short` without `NOT_IN_HEADLINES` and the research houses; `_plain_words` (Title Case), `houses` and `_order_on_a_house`; `engine/news/resolver.py`: `short_forms` with the names in between, three more words in `SHORT_BLOCK`; `aliases.csv`: 64 rows with the note "P9-8".
+* `engine/decision/newsfeed.py`: `futures_text`, `futures_fields`; `scorable_calls` leaves `call_type` "derivatives" out. `latest.json`: optional `call_type` on an expert call (`newspaper_views`, `stock_news`, `experts_themes`, `todays_list.expert_called`); `app.js` `futuresText`.
+* `engine/news/sector_map.json`: "gold loan", "gold loans", "gold loan lenders" -> NBFC; a hyphen counts as a space in every phrase.
+* Proofs: `plan/Audit_report.md` 18.12.
+
+### 3A.65 Audit 1, step 9: reader R13 and the timer, 31 Dec 2026 (#305; live with Jay's paste)
+
+* `tools/apps_script/gemini_reader.gs` R13: `errorText_` (names of the limits), `transientKind_` (429), `nextWork_(.., skip)` with `RUN.skip`, `lost_`, `newPaper_`, `s.replaced`, `PASSING_FAULT_RE` with `split_tries`, `topPageRead_`, `part.at_least`, `readSoFar_` with `s.sent_read`, `reopenPaper_`; `mayComeLate_` asks only for the time; FE pattern for city and date (the same in `engine/config/news_reader.json`).
+* `.github/scripts/outside_timer.gs`: `marketDataEarly` (06:30, 8 triggers), `madeList_`, `holiday_`; slot `market_data_early` in `engine/ops/health_report.py`, `06:30` in `schedule_guard.TIMER_SLOTS`.
+* `README.md` 5.2: part A (06:30, the switch only after 15:30), part B step 2.
+* Proofs: `plan/Audit_report.md` 18.13.
+
+### 3A.66 Audit 1, step 10: small faults of the website and the engine, 31 Dec 2026 (#307)
+
+* `website/assets/app.js`: `getText` (`NO_ANSWER_MS`, 20 s without a new piece; `getJson` and `help.js` read through it), `fileTurn` / `inTurn` / `dropFileTurns`, `#filesReading`; `groupDemerger` without `rank_only`.
+* `website/assets/wealth_core.js`: `trimTooSmall` and alert `TRIM_BELOW_MIN_ORDER`, `harvestPreview` (part of a lot), `factorParts`, `idleCashCompare` (printed FD rate), `mfReview` (`stale`), `enterStock`. `website/assets/groww.js`: `excelSwapped`.
+* `latest.json`: `sell_rules.min_order_value_inr` (`latest21.sell_rules`, contract, validator, sample; optional for older lists).
+* `engine/news/feeds.py`: `SYMBOL_NAMES`, `_by_symbol`, context rules for MCX, TCS, FACT, PNB. `engine/universe/store.py`: `is_dividend_event`. `engine/sources/mf_nav.py`: `dated_ahead`. `engine/ops/expiry.py`: families `live_guard`, `index_lists`.
+* `README.md` 5.2 part C: the pull request `index-lists-refresh`, the mails on the fund charges.
+* Proofs: `plan/Audit_report.md` 18.14.
+
+### 3A.67 Audit 1, step 11: mergers of shares, renamed companies, groups that lend, 31 Dec 2026 (#308 and branch `all-companies`)
+
+* `main`: `engine/universe/store.py` `unexplained_moves` (`other_series`, `_beyond`, `nse_base_move`), called in `backfill._adjusted`; five `EQUITY_FACTOR` rows in `corporate_action_overrides.json`; `README.md` 5.2 part C (price jump: a merger of shares too).
+* Branch `all-companies`: `engine/universe/renames.py` (`load_holidays` with NSE Indices' trading days, `candidates`, `ended_and_began`, command `find`), 89 rows and 6 `not_joined` in `symbol_renames.json`; `backfill.py` (every quarter, `WALK_REV`, `--whole-walk`, `_ca_override_rows` with the old symbol); `all_companies.py` (`renamed`, `rename_to_review`, `not_in_segment`, `lending_groups`, `--store`, `--first-quotes`); `lending_groups.csv`; `all_prices.py` (`left`, `in_order`) and `all_prices.yml` (trial with CCAVENUE).
+* Proofs: `plan/Audit_report.md` 18.15.
+
+### 3A.68 Audit 1, step 12: the backtest and its evidence page, 31 Dec 2026 (#309)
+
+* `engine/backtest.py`: `STOPPED_TRADING_SESSIONS`, `simulate` (`sale_of`, `book_sale`, `stopped_trading`, `closing`), `after_all_tax` (`if_sold`), `walk_forward` (one curve per candidate), `held_stock_years` and `dividend_band_block` called in `run`, `decide` (`raw_close`).
+* `engine/research/backtest_evidence.py`: `rules_note`, `rule_code_sha`, `note_only` (`--note-only`, `--new-figures`), `placebo_stamp`, `_audit_line` over `AUDITED_STATS`, `part_year`, `_sold_row`; `todays_list.honesty_block` and `website/assets/app.js` show the sentence.
+* Published files: only the sentence and the part-year marks are new, no figure. Proofs: `plan/Audit_report.md` 18.16.
 
 ### 3B.0 The news engine in one picture (plain words)
 

@@ -81,16 +81,16 @@ def test_timer_runs_every_five_minutes():
     assert "everyMinutes(5)" in func_body("startDailyRead")
 
 
-def test_daily_start_is_0940_ist():
-    assert const("START_HHMM") == "'09:40'"
+def test_daily_start_is_early_enough_for_either_set():
+    assert const("START_HHMM") == "'07:30'"
     assert const("TZ") == "'Asia/Kolkata'"
     body = func_body("installDailyTrigger")
-    assert "atHour(9)" in body and "nearMinute(40)" in body and "inTimezone(TZ)" in body
+    assert "atHour(7)" in body and "nearMinute(30)" in body and "inTimezone(TZ)" in body
 
 
 def test_late_upload_cutoff_and_hard_stop():
-    assert const("NO_NEW_PAPER_CUTOFF") == "'10:20'"
-    assert const("HARD_STOP") == "'12:30'"
+    assert const("NO_NEW_PAPER_CUTOFF") == "'08:35'"
+    assert const("HARD_STOP") == "'09:00'"        # last_reading, D236
 
 
 def test_daily_request_budget_default_18_and_used_in_stop_check():
@@ -495,15 +495,16 @@ return {calls: env.generateCalls.length, state: s.state, timers: env.readerTrigg
 
 
 def test_ar_n41_per_minute_429_does_not_stop_the_day(tmp_path):
+    """P9-2: it waits for the next run and costs the block no try (before, it was asked again at once and lost one)."""
     r = run_scenario(tmp_path, r"""
 const env = H.makeEnv({totalPages: 24, gemini: (n) => n === 1 ? {code: 429, body: {error: {message: 'Quota exceeded: requests per minute'}}} : null});
 env.addPdf('BS 16-12-2026.pdf', 2000000); env.triggers.push({handler: 'readerTick'});
 const ctx = H.load(GS, env);
 await tick(env, ctx);
 const s = env.summary();
-return {calls: env.generateCalls.length, state: s.state, timers: env.readerTriggers()};
+return {calls: env.generateCalls.length, state: s.state, timers: env.readerTriggers(), attempts: s.papers[0].blocks[0].attempts};
 """)
-    assert r["state"] == "RUNNING" and r["timers"] == 1 and r["calls"] == 2
+    assert r["state"] == "RUNNING" and r["timers"] == 1 and r["calls"] == 1 and r["attempts"] == 0
 
 
 # ---------------------------------------------------------------- AR-N42: split failures keep their real cause
@@ -749,7 +750,7 @@ async function day(env, ctx, until) {          // one tick every 5 minutes from 
 
 
 def test_g258_transient_kind_is_recognised(helpers_ru1):
-    assert helpers_ru1["kinds"] == ["503", "500", "502", "504", "busy", None, None, "timeout", None, None, None,
+    assert helpers_ru1["kinds"] == ["503", "500", "502", "504", "busy", None, None, "timeout", None, "429", None,
                                     None, "busy"]
 
 
@@ -947,7 +948,7 @@ return env.triggers;
     handlers = sorted(t["handler"] for t in r)
     assert handlers == ["scheduleReminder", "someOtherProjectFunction", "startDailyRead"]
     rem = next(t for t in r if t["handler"] == "scheduleReminder")
-    assert rem["hour"] == 8 and rem["minute"] == 30
+    assert rem["hour"] == 7 and rem["minute"] == 15        # before 07:40, the e-mail of the early set
 
 
 def test_g005_schedule_sets_a_one_off_trigger_at_0915_ist(tmp_path):
@@ -1016,7 +1017,7 @@ def test_g005_holidays_equal_the_engine_config():
 
 def test_ru1_setup_steps_name_the_new_permission_and_the_reinstall():
     head = GS[:9000]
-    assert "Send email as you" in head and "installDailyTrigger" in head and "09:15 IST" in head
+    assert "Send email as you" in head and "installDailyTrigger" in head and "07:40 IST" in head
 
 
 RU1_HARNESS = r"""

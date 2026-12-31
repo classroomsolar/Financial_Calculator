@@ -183,7 +183,7 @@ def test_engine_status_carries_the_new_wording(tmp_path):
     doc = valid(run(env(tmp_path)))
     src = doc["pipeline_status"]["sources"]
     assert src["nse_filings_rss"]["error"] == bl.BLOCKED_FROM_CI
-    assert src["red_flags_nse_filings_facts"]["source"] == "branch filings-facts (09:30 reader task, filings step)"
+    assert src["red_flags_nse_filings_facts"]["source"] == "branch filings-facts (GitHub runner)"
 
 
 def test_fy_tax_uses_the_sale_date_not_todays_date_for_the_surcharge_cap(monkeypatch):

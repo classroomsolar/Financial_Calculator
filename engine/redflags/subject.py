@@ -24,6 +24,12 @@ _CORP = re.compile(r"[\s,]+(?:limited|ltd\.?|india|\(india\)|corporation|company
 _NOT_ALONE = {"adani", "aditya", "bajaj", "bank", "bharat", "birla", "central", "general", "godrej", "great", "hdfc",
               "hindustan", "icici", "india", "indian", "jindal", "life", "mahindra", "national", "new", "north", "oil",
               "power", "reliance", "state", "south", "tata", "union", "united", "shipping", "steel", "housing", "one", "yes"}
+# audit 1 (R1): first words that two or more companies of NSE's main market share (all_companies.csv, 30 Dec 2026): "Torrent Power" is
+# not Torrent Pharmaceuticals. The full listed name and the short names of aliases.csv still count
+_SHARED_FIRST = frozenset("""aarti aegis allied anand apollo asahi asian atul azad balkrishna beml bharti black blue bosch brigade canara
+    cholamandalam clean concord cyient dalmia deepak elgi emami embassy finolex global gujarat hero iifl indraprastha inox international jain
+    jubilant jupiter jyoti kalpataru kirloskar krishna lloyds mahanagar muthoot nmdc ntpc phoenix piramal premier prime punjab shree shriram
+    shyam siemens star sundaram supreme swan torrent triveni usha vardhman vedanta vishal waaree welspun zydus""".split())
 _LENDER = re.compile(r"\b(?:bank|financ\w*|housing|capital|insurance|credit|lic|lici|sbi|nbfc|loans?)\b", _I)
 
 
@@ -56,7 +62,11 @@ def names_of(symbol: str | None, *names) -> tuple[str, ...]:
                 break
             n = short
         first = n.split()[0] if n else ""
-        if len(first) >= 4 and first.isalpha() and first.lower() not in _NOT_ALONE:
+        # audit 1 (P1-5): the list writes "Co." and "Corp.", the regulators the whole word
+        out += [w for x in out for w in [re.sub(r"\bCorp\b\.?", "Corporation", re.sub(r"\bCo\b\.?", "Company", x))] if w != x]
+        out += [w for x in out if (m := re.match(r"(?:[A-Z]\.\s*){2,}|(?:[A-Z]\s){2,}", x))      # "J.K. Cement" = "JK Cement" = "J K Cement"
+                for w in (sep.join(re.findall("[A-Z]", m[0])) + " " + x[m.end():].strip() for sep in ("", " "))]
+        if len(first) >= 4 and first.isalpha() and first.lower() not in _NOT_ALONE | _SHARED_FIRST:
             out.append(first)
     if sym:
         out += _known(ALIASES, "alias").get(sym, []) + [sym]
@@ -113,6 +123,9 @@ _UPHELD = re.compile(r"\b(?:uphold\w*|upheld)\b", _I)
 _GOOD_THING = re.compile(r"^(?:\S+\s+){1,2}?(?:the |its |a |an )?(?:\S+\s+){0,2}?(?:resolution plan|stay|relief|settlement|"
                          r"clean chit|acquittal|licen[cs]e|registration|approval|authorisation|authorization|"
                          r"orders? (?:rejecting|dismissing|refusing|quashing|staying))\b", _I)
+# audit 1 (R1): the same said the other way round: "the banking licence was revoked"
+_GOOD_THING_BEFORE = re.compile(r"\b(?:licen[cs]e|certificate of registration|registration|approval|authori[sz]ation|permission)\s+"
+                                r"(?:(?:is|are|was|were|has|have|had|been|being|stands?|gets?|got)\s+){0,3}$", _I)
 # AS-17: "revokes the credit line after default" takes money away; it does not take the default back
 _CREDIT_CUT = re.compile(r"^(?:revo[ck]\w*|withdr\w+)\s+(?:of\s+)?(?:the |its |a |an |all )?(?:\S+\s+){0,2}?"
                          r"(?:credit (?:lines?|facilit\w+|limits?)|lines? of credit|"
@@ -128,6 +141,8 @@ def cue_is_void(clause: str, start: int, end: int, names=()) -> bool:
         return False
     before = clause[:start]
     if _REFUSED_BEFORE.search(before) or _ASKED_BEFORE.search(before) or _NOT_BEFORE.search(before):
+        return True
+    if re.match(r"revok|withdr", cue, _I) and _GOOD_THING_BEFORE.search(before):
         return True
     if not re.search(r"\bstay\b", cue, _I) and (_GOOD_THING.match(clause[start:]) or _CREDIT_CUT.match(clause[start:])):
         return True
@@ -163,10 +178,14 @@ _CLAUSE_CUES = [
     # audit #2 A-F14: "moves NCLT seeking liquidation of vendor ABC": the claim is named by what is asked for, without "against"
     ({"insolvency_or_nclt"}, rf"@C@(?:'s)?\s+(?:has |have |had |also )?{_SUES}\b[^.;:]{{0,60}}?\b(?:seeking|for|to (?:start|initiate|begin))\s+"
                              r"(?:the )?(?:corporate )?(?:insolvency|cirp|liquidation|bankruptcy|winding[- ]up)(?:\s+(?:proceedings|"
-                             r"resolution process|process))?\s+(?:of|against)\s+(?!(?:the |its |a |an )?(?:@C@|company|firm|promoters?|"
-                             r"itself|own|subsidiar\w*|unit|arm)\b)", r"against @C@"),
+                             r"resolution process|process))?\s+(?:of|against)\s+(?!(?:the |its |a |an )?(?:@C@|(?:company|firm|promoters?|"
+                             r"itself|own|subsidiar\w*|unit|arm)\b))", r"against @C@"),     # audit #3 A1: no \b after @C@
     (_LEGAL, r"@C@ is (?:the |a )?(?:complainant|petitioner|informant|not a party)\b", None),
     (_LEGAL, r"\bon a complaint (?:filed |lodged |made )?by @C@", None),
+    # audit 1 (R1): the Enforcement Directorate acts on somebody else and the company is only named later: "ED attaches assets of X,
+    # alleges Acme's funds were routed back"
+    ({"sebi_or_regulator_order"}, r"(?=.*@C@)(?<!@C@ )(?-i:\bED\b) (?:raids?|raided|search(?:es|ed)|summons?|summoned|attach(?:es|ed)|arrests?|arrested|"
+                                  r"questions|questioned|books|booked)\s+(?!(?:(?:[^\s,;]|,(?=\d))+\s+){0,8}?@C@)", r"\b(?:against|on|by) @C@"),
     # the company won, or the order is a purchase order
     ({"sebi_or_regulator_order"}, r"@C@\s+(?:\w+\s+){0,2}?(?:wins?|won|bags?|bagged|secures?|secured|receives?|received|gets)\b"
                                   r"[^.;]{0,60}\border\b(?=[^.;]{0,30}\b(?:from|against|worth|for|of rs)\b)",
@@ -183,12 +202,19 @@ _CLAUSE_CUES = [
     ({"fraud_or_forensic", "debt_default_or_downgrade"},
      r"@C@\s+(?:declares?|declared|classif\w+|tags?|tagged|reports?|reported)\s+(?!(?:its|a|an|the|rs)\b)(?:[^\s.;]+\s+){1,5}?"
      r"(?:accounts?|loans?)\s+(?:as\s+)?(?:an?\s+)?(?:fraud|default\w*|wilful)", None),
+    # audit 1 (R1): the lender names somebody else's account a fraud, with its amount or its name
+    ({"fraud_or_forensic"}, r"@C@\s+(?:has |have )?(?:declares?|declared|classif\w+|tags?|tagged)\s+(?!(?:its|own)\b)(?:[^\s;]+\s+){1,8}?"
+                            r"(?:accounts?|loans?|exposure)\s+(?:as\s+)?(?:an?\s+)?fraud", r"\bagainst @C@"),
     # the company buys somebody out of insolvency
     ({"insolvency_or_nclt"}, r"@C@\s+(?:\w+\s+){0,3}?(?:emerged|declared|selected|named|chosen|is|as)\b[^.;]{0,30}\bresolution applicant", None),
     ({"insolvency_or_nclt"}, r"\bresolution plan (?:submitted |filed |proposed |given )?by @C@|@C@'s (?:\w+ ){0,2}?resolution plan (?:for|to)\b", None),
-    ({"insolvency_or_nclt"}, r"@C@\s+(?:\w+\s+){0,4}?(?:nod|approval|clearance)?\s*(?:to acquire|acquires?|acquired|to buy|takes over)\b", None),
+    ({"insolvency_or_nclt"}, r"@C@\s+(?:\w+\s+){0,4}?(?:nod|approval|clearance)?\s*(?:to acquire|acquires?|acquired|to buy|takes over)\b",
+     # audit 1 (R1): ... but a petition against the company itself stands
+     r"\b(?:insolvency|cirp|bankruptcy|liquidation)\b[^.;]{0,40}\b(?:against|of|on) @C@|\bfac(?:es|ed|ing) (?:an? )?(?:insolvency|bankruptcy|liquidation)\b"),
     # an NCLT step of a merger: the tribunal, not an insolvency
     ({"insolvency_or_nclt"}, r"\b(?:merger|amalgamation|demerger|scheme of arrangement|composite scheme|de-?merg\w*)\b", _INSOLVENCY_WORD),
+    # audit 1 (P1-16): the end of a small subsidiary ("Completion of liquidation of Medistream")
+    ({"insolvency_or_nclt"}, r"\b(?:completion of (?:the )?(?:\w+ )?liquidation|dissolution of)\b", r"\b(?:liquidation|dissolution) of @C@"),
     ({"insolvency_or_nclt"}, r"\bliquidation of (?:an? |the |its )?(?:\w+ ){0,2}?(?:dormant|inactive|non-?operat\w+|defunct)\b", None),
     # somebody else's plant
     ({"plant_shutdown_or_major_accident"}, r"\b(?:suppliers?|vendors?|rivals?|competitors?)'?s?\s+(?:\w+\s+)?"
@@ -203,6 +229,8 @@ _CLAUSE_CUES = [(t, re.compile(p, _I), re.compile(off, _I) if off else None) for
 _LENT = re.compile(r"@C@(?:'s)?\s+(?:home |housing )?loans?\s+(?:fraud|case|scam|default|probe)", _I)
 _IS_TARGET = re.compile(r"\b(?:raid\w*|search(?:es|ed)|book(?:s|ed)|arrest\w*|summon\w*|charg\w*|prob(?:es|ed|ing)|fin(?:es|ed)|"
                         r"penali[sz]\w*|bar(?:s|red)|against|notice to|penalty on)\s+(?:\w+\s+){0,2}@C@(?!(?:'s)?\s+(?:\w+\s+)?loan)", _I)
+# audit 1 (R1): "RBI uncovers X Bank's housing loan fraud": found at the lender by its own regulator
+_FOUND_AT = re.compile(r"\b(?:rbi|reserve bank|sebi|nhb|regulator)\b[^.;]{0,30}\b(?:uncover|flag|detect|find|found)\w*\s+(?:\w+\s+){0,2}@C@", _I)
 # "Infosys maintains guidance; Wipro cuts guidance": another company's cut
 _OTHERS_CUT = re.compile(r"^(?!@C@)[A-Z][\w&.'-]+(?: [A-Z][\w&.'-]+){0,2} (?:cuts?|lowers?|slashes|trims?|reduces?)\b")
 
@@ -218,7 +246,7 @@ def not_about(typ: str, clause: str, full: str, names=()) -> str | None:
                 return "not the company's own event: " + m.group(0).replace(C, "the company")[:80]
     if names:
         whole = mark(full, names)
-        if is_lender(names) and _LENT.search(whole) and not _IS_TARGET.search(whole):
+        if is_lender(names) and _LENT.search(whole) and not _IS_TARGET.search(whole) and not _FOUND_AT.search(whole):
             return "not the company's own event: it is the lender in this case"
         if typ == "guidance_cut" and C in whole and C not in marked and _OTHERS_CUT.search(clause):
             return "not the company's own event: another company's guidance"

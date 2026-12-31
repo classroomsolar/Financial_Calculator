@@ -1,6 +1,6 @@
 // MarketMind daily health summary (plan item HS-1, gap G287; register D147, D178; 24 Dec 2026).
 // A SECOND FILE in Jay's Apps Script project "MarketMind Gemini reader", beside Code.gs (the newspaper reader). One e-mail in
-// plain words about 11:50 IST on every NSE session day and on Saturday: is everything fine, and if not, what to do.
+// plain words on every NSE session day (health_mail of website/data/day_times.json: about 10:05 IST, D215) and on Saturday (about 11:50): is everything fine, and if not, what to do.
 // GitHub never runs this file; the repo holds it so that it is reviewed and tested (engine/tests/test_health_summary_script.py).
 //
 // What it reads, all public, without a token:
@@ -13,13 +13,13 @@
 // a wrong shape is not used. If Gemini is busy, fails or is not set up, the same e-mail goes out without AI. It is never skipped.
 //
 // It does not repeat other mails as new: a problem the health check already mailed today (GitHub's red-run e-mail) and a missing
-// list (the timer's 11:20 mail) are marked as the same problem. If the health check has not run yet (the timer starts it between
-// 11:30 and 12:00), it looks again every 12 minutes, three times, and then sends what it knows and says that the check is missing.
+// list (the timer's own mail) are marked as the same problem. If the health check has not run yet (the timer starts it
+// at health_check), it looks again every 12 minutes, three times, and then sends what it knows and says that the check is missing.
 //
 // It never touches the reader: its own names all start with hs / HS_, its own Script Properties with HS_ (and SUMMARY_MODEL). It does
 // not read the reader's budget, Drive files, lock or GitHub token, refuses the reader's two models, and deletes only its own triggers.
 //
-// ============================== ONE-TIME SETUP FOR JAY (about 5 minutes at the PC; never between 09:30 and 13:00 IST) ==============
+// ============================== ONE-TIME SETUP FOR JAY (about 5 minutes at the PC; never between 07:15 and 13:00 IST) ==============
 // 1. https://script.google.com -> open the project "MarketMind Gemini reader" (NOT "MarketMind timer").
 // 2. Left side: Editor (< >). Next to "Files" press + -> Script -> type the name health_summary -> Enter. A new file
 //    health_summary.gs opens. Do NOT touch Code.gs.
@@ -32,39 +32,46 @@
 // 5. Editor -> health_summary.gs -> choose testHealthSummary in the function list at the top -> Run. If Google asks: Review permissions
 //    -> your account -> Allow. The log must say "Gemini answered: yes" and "test e-mail sent"; an e-mail "[TEST] MarketMind health ..."
 //    arrives. If it says "Gemini answered: NO", the reason is beside it; the daily e-mail still works, without AI.
-// 6. Choose installHealthSummary -> Run. The log must say "installed: healthSummary about 11:50 IST". The Triggers page (clock) then shows
+// 6. Choose installHealthSummary -> Run. The log must say "installed: healthSummary". The Triggers page (clock) then shows
 //    healthSummary beside the reader's startDailyRead and scheduleReminder.
 // To stop it: Triggers page -> delete healthSummary. Another model later: change SUMMARY_MODEL, then run testHealthSummary again.
 // All times in this file are IST.
 // ===================================================================================================================================
 
-var HS_VERSION = 'HS1 2026-12-24';
+var HS_VERSION = 'HS5 2026-12-30';
 var HS_TZ = 'Asia/Kolkata';
 var HS_RAW = 'https://raw.githubusercontent.com/classroomsolar/financial_calculator/';
 var HS_ACTIONS = 'https://github.com/classroomsolar/financial_calculator/actions';
 var HS_RECORDS = 'https://github.com/classroomsolar/financial_calculator/blob/daily-log/health/';
-var HS_RUNBOOK = 'https://github.com/classroomsolar/financial_calculator/blob/main/PROJECT_MASTER.md';
+var HS_RUNBOOK = 'https://github.com/classroomsolar/financial_calculator/blob/main/README.md';
 var HS_GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/';
 var HS_READER_BACKUP_DEFAULT = 'gemini-4-hydrogen';   // the reader's own default second model (Code.gs; a test keeps both equal)
-var HS_CHECK_AFTER = '11:20';                         // before this time the health check cannot know that the list is missing
+// D215: the times of the active set of website/data/day_times.json (hsTimes_); these are the early set, used when it cannot be read
+var HS_CHECK_AFTER = '09:05';                         // list_due: before it the health check cannot know that the list is missing
+var HS_MAIL_AT = '10:05';                             // health_mail
+var HS_SATURDAY_AT = '11:50';                         // Saturday waits for the weekly run
 var HS_RETRY_MINUTES = 12, HS_MAX_RETRIES = 3;
 var HS_AI_MAX_CHARS = 300;
 var HS_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], HS_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-// check name of engine/ops/health_report.py -> [what it means, what to do]. The steps follow the runbook, PROJECT_MASTER.md 5.2 part F.
+// check name of engine/ops/health_report.py -> [what it means, what to do]. The steps follow the runbook, README.md 5.2 part F.
 var HS_WORDS = {
   market_data: ['The closing prices of the last session are not stored, or not verified. Old prices block new buys by themselves.',
     'After 15:30 IST: GitHub app -> Actions -> market-data -> Run workflow. If it fails twice, wait for the next evening.'],
-  evening_run: ['The evening run on the last close did not work, so the ranks and the paper portfolio were not renewed.',
+  evening_run: ['The evening run on the last close did not work (yet), so the ranks and the paper portfolio were not renewed.',
     'After 15:30 IST: GitHub app -> Actions -> daily-run -> Run workflow, mode evening.'],
   ledger_tag: ['A safety copy (a tag) of the paper portfolio is missing. The list is not affected.',
     'After 15:30 IST: GitHub app -> Actions -> the last evening daily-run -> Re-run failed jobs. If it fails again, leave it.'],
   reader: ['No newspaper facts arrived today. The list still comes, with news MISSING.',
-    'Papers in the Drive folder? Open this Apps Script project -> Code.gs -> run restartToday once. No papers uploaded: nothing to do.'],
-  reader_1030: ['At 10:30 IST no newspaper facts had arrived yet.',
-    'Papers in the Drive folder? Open this Apps Script project -> Code.gs -> run restartToday once. No papers uploaded: nothing to do.'],
-  morning_run: ['Today\'s list did not come out. The website still shows the last one. If the timer mailed you at about 11:20 IST that the list is not out yet, this is the same problem.',
+    'Nothing more today: after 09:00 IST no paper is read. Were the papers in the Drive folder before 08:00? Then open this Apps Script project -> Executions and look for a red line.'],
+  reader_1030: ['When the list was due no newspaper facts had arrived yet.',
+    'Nothing more today: after 09:00 IST no paper is read. Were the papers in the Drive folder before 08:00? Then open this Apps Script project -> Executions and look for a red line.'],
+  morning_run: ['Today\'s list did not come out. The website still shows the last one. If the timer mailed you that the list is not out yet, this is the same problem.',
     'Before 15:30 IST: GitHub app -> Actions -> daily-run -> Run workflow, mode morning. After 15:30: wait for the evening list.'],
+  buy_closed: ['Buy is closed on today\'s list because a check of the system did not work, not because no share is good enough.',
+    'Buy nothing new from this list. Before 15:30 IST: GitHub app -> Actions -> daily-run -> Run workflow, mode morning; when the check works again, the new list has its Buys. Still closed: wait for the next list.'],
+  papers_in_list: ['The newspapers were read, but the list on the website was made without them. A red flag from a paper may be missing.',
+    'Before 15:30 IST: GitHub app -> Actions -> daily-run -> Run workflow, mode morning. After 15:30: nothing, the evening list has them.'],
   previous_session: ['The list of the last session never came out; the price data shows that it was a trading day.',
     'Nothing for that day any more. If today\'s list is out, all is well again; if not, start daily-run, mode morning.'],
   nse_filings: ['The company filings from NSE were not read in full today, so a red flag from a filing may be missing on the list.',
@@ -108,6 +115,8 @@ function hsRun_() {
   if (props.getProperty('HS_MAIL_DAY') === date) { Logger.log('health e-mail already sent today'); return; }
   var holidays = weekday ? hsHolidays_(date.slice(0, 4)) : null;
   if (holidays && holidays.indexOf(date) >= 0) { Logger.log('no health e-mail: NSE holiday'); return; }
+  hsTimes_();
+  if (hsWait_(date, weekday ? HS_MAIL_AT : HS_SATURDAY_AT)) return;
   var got = hsRecords_(date), last = got.last;
   if (weekday && !holidays && last && last.session_today === false) { Logger.log('no health e-mail: the health check says that it is no session day'); return; }
   if (!hsFresh_(got, weekday) && hsLookAgain_(props, date)) return;
@@ -132,17 +141,19 @@ function hsLookAgain_(props, date) {
 
 // ---------------------------------------------------------------- run by hand
 function installHealthSummary() {
+  hsTimes_();
   hsDeleteTriggers_('healthSummary');
   hsDeleteTriggers_('healthSummaryRetry');
-  ScriptApp.newTrigger('healthSummary').timeBased().atHour(11).nearMinute(50).everyDays(1).inTimezone(HS_TZ).create();
+  ScriptApp.newTrigger('healthSummary').timeBased().atHour(9).nearMinute(45).everyDays(1).inTimezone(HS_TZ).create();
   var m = hsModel_();
-  Logger.log(HS_VERSION + ' installed: healthSummary about 11:50 IST (NSE session days and Saturday)');
+  Logger.log(HS_VERSION + ' installed: healthSummary (NSE session days about ' + HS_MAIL_AT + ' IST, Saturday about ' + HS_SATURDAY_AT + ' IST)');
   Logger.log(m.ok ? 'SUMMARY_MODEL: ' + m.name : 'the e-mail goes out without AI: ' + m.why);
   Logger.log('triggers of this project: ' + ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); }).join(', '));
 }
 
 // Sends one e-mail now, marked [TEST], from the newest health record of the last days. It sets nothing and installs nothing.
 function testHealthSummary() {
+  hsTimes_();
   var today = hsNow_('yyyy-MM-dd'), date = today, got = null;
   for (var i = 0; i < 6; i++) {
     date = new Date(Date.parse(today + 'T00:00:00Z') - i * 86400000).toISOString().slice(0, 10);
@@ -162,6 +173,21 @@ function hsNow_(pattern) { return Utilities.formatDate(new Date(), HS_TZ, patter
 function hsDay_(date) { var p = String(date).split('-'); return Number(p[2]) + ' ' + HS_MONTHS[Number(p[1]) - 1] + ' ' + p[0]; }
 function hsDeleteTriggers_(name) {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === name) ScriptApp.deleteTrigger(t); });
+}
+
+// The times of the active set (D215), read from the repo at every start.
+function hsTimes_() {
+  var d = hsGet_(HS_RAW + 'main/website/data/day_times.json').doc, t = d && d.sets && d.sets[d.active], ok = /^\d\d:\d\d$/;
+  if (t && ok.test(t.list_due) && ok.test(t.health_mail)) { HS_CHECK_AFTER = t.list_due; HS_MAIL_AT = t.health_mail; }
+}
+
+// The daily trigger comes early enough for every set; when the e-mail is not due yet, a one-off trigger comes back at `at`.
+function hsWait_(date, at) {
+  if (hsNow_('HH:mm') >= at) return false;
+  hsDeleteTriggers_('healthSummaryRetry');
+  ScriptApp.newTrigger('healthSummaryRetry').timeBased().at(new Date(date + 'T' + at + ':00+05:30')).create();
+  Logger.log('the health e-mail is due at ' + at + ' IST: a one-off trigger is set');
+  return true;
 }
 
 // -> {code, doc}: doc = null when the file is not there (404) or cannot be read.
@@ -187,7 +213,7 @@ function hsRecords_(date) {
     why: list.length ? '' : g.code === 404 ? 'There is no health record of today.' : 'The health record of today could not be read (code ' + g.code + ').' };
 }
 
-// Is the newest record late enough to judge the day? Weekday: checked at 11:20 IST or later. Saturday: made after a weekly run.
+// Is the newest record late enough to judge the day? Weekday: checked at list_due or later. Saturday: made after a weekly run.
 function hsFresh_(got, weekday) {
   if (!got.last) return false;
   return weekday ? String(got.last.checked_ist).slice(11, 16) >= HS_CHECK_AFTER : hsWeekly_(got) !== null;
@@ -275,7 +301,7 @@ function hsMail_(date, day, got, status, how) {
       out.push('', n + '. ' + (plain || it.text));
       if (!plain && it.means) out.push('   It means: ' + it.means);
       out.push('   What to do: ' + it.step);
-      if (plain && it.check === 'morning_run') out.push('   If the timer mailed you at about 11:20 IST that the list is not out yet, this is the same problem.');
+      if (plain && it.check === 'morning_run') out.push('   If the timer mailed you that the list is not out yet, this is the same problem.');
       if (it.told) out.push('   Already mailed today by the health check (GitHub\'s red-run e-mail): it is not a second problem.');
       if (it.check !== 'note' && it.check !== 'test') out.push('   (check: ' + it.check + ')');
     });

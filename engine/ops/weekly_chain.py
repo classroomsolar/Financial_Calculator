@@ -225,11 +225,30 @@ def _changes(new: dict, old: dict) -> dict:
     for key, mem in new.items():
         a, b = set(mem), set(old.get(key) or [])
         if a != b:
-            out[key] = {"added": sorted(s for s, _ in a - b), "removed": sorted(s for s, _ in b - a)}
-            if out[key]["added"] == out[key]["removed"]:              # same symbols, an ISIN changed (audit #2 C14)
-                out[key] = {"added": sorted(f"{s} ({i})" for s, i in a - b),
-                            "removed": sorted(f"{s} ({i})" for s, i in b - a)}
+            # a symbol on both sides = its ISIN changed: shown with the old and the new one, also when other stocks came or
+            # went in the same review (audit #2 C14, audit #3 C8)
+            both = {s for s, _ in a - b} & {s for s, _ in b - a}
+            out[key] = {k: sorted(f"{s} ({i})" if s in both else s for s, i in side)
+                        for k, side in (("added", a - b), ("removed", b - a))}
     return out
+
+
+def fetch_problem(fetched_root, committed_root, today: dt.date, fetch_rc: int) -> tuple[bool, int | None]:
+    """audit #3 C4: -> (this week's fetch gave no complete, checked snapshot; age of the committed one in days or None)."""
+    csnap, cmem, age = _newest_snapshot(committed_root), {}, None
+    if csnap is not None:
+        try:
+            cman, cmem = _snapshot(csnap)
+            on = _iso_day(str(cman.get("effective_from") or cman.get("snapshot_date") or "")) or csnap.name
+            age = (today - dt.date.fromisoformat(on)).days
+        except (OSError, ValueError):
+            pass
+    fsnap = _newest_snapshot(fetched_root) if fetch_rc == 0 else None
+    try:
+        ok = fsnap is not None and not set(cmem) - set(_snapshot(fsnap)[1])
+    except (OSError, ValueError):
+        ok = False
+    return not ok, age
 
 
 def index_lists_decision(fetched_root, committed_root, today: dt.date, fetch_rc: int = 0) -> dict:
@@ -391,13 +410,20 @@ def _cli_index_lists_decide(argv) -> int:
     today = dt.date.fromisoformat(a.today) if a.today else dt.datetime.now(IST).date()
     d = index_lists_decision(a.fetched, a.committed, today, a.rc)
     print(("PROPOSE: " if d["open_pr"] else "NO PR: ") + d["reason"])
+    # audit #3 C4: a fetch that brought nothing usable was green and silent every week. Now a warning each time; red (GitHub
+    # mails it) once the committed snapshot is old enough that a refresh is due, two weeks and more before it expires
+    failed, age = fetch_problem(a.fetched, a.committed, today, a.rc)
+    if failed:
+        old = age is None or age >= REFRESH_AFTER_DAYS
+        print(f"::{'error' if old else 'warning'}::index lists (fund overlap) not refreshed: {d['reason']}; the committed snapshot is "
+              + (f"{age} days old" if age is not None else "missing"))
     for k, c in sorted(d["changes"].items()):
         print(f"  {k}: added {c['added']} removed {c['removed']}")
     if a.github_output:
         with open(a.github_output, "a", encoding="utf-8") as fh:
             fh.write(f"open_pr={'true' if d['open_pr'] else 'false'}\n")
             fh.write(f"snapshot={d['snapshot'] or ''}\n")
-    return 0
+    return 1 if failed and old else 0
 
 
 def _cli_index_lists_pr(argv) -> int:

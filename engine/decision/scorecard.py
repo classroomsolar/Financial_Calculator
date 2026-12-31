@@ -2,8 +2,8 @@
 
 Pricing (Jay's decision 10, 10 Dec 2026; ST7-3, G030): each resolved, directional call from the newspapers is
 priced at the session VWAP of the FIRST NSE session that STARTS after the facts were published - the edition day
-itself only if they were published before its 09:15 open, otherwise the next session (the reader publishes about
-10:00, so in practice T+1, fully after publication). No publication time -> the session after the edition date.
+itself only if they were published before its 09:15 open, otherwise the next session (the first facts
+leave before it since D215; those of a late paper after it, so T+1). No publication time -> the session after the edition date.
   VWAP = traded value / RAW volume x the bar's adj_factor (right also when a reviewed demerger factor scales the
          prices but not the volume, G044); volume 0 or no traded value -> the typical price (high + low + close) / 3,
          with a note
@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import datetime as dt
 import functools
+import json
 import math
 import statistics
 from pathlib import Path
@@ -169,20 +170,25 @@ BENCH_DIR = Path(__file__).resolve().parents[1] / "config" / "benchmarks"
 
 @functools.lru_cache(maxsize=4)
 def _tri_from(folder: str) -> tuple:
+    """-> (points, reason or None, the manifest's review_by or None)"""
     try:
         from algo.data import load_benchmark_dir
         res = load_benchmark_dir(folder)
+        man = json.loads((Path(folder) / "manifest.json").read_text(encoding="utf-8"))
     except Exception as e:                       # noqa: BLE001 - a missing / broken folder: horizons MISSING, no crash
-        return (), f"benchmark folder not readable: {type(e).__name__}"
+        return (), f"benchmark folder not readable: {type(e).__name__}", None
     pts = ((res.get("TRI") or {}).get(TRI_INDEX) or {}).get("points") or {}
     if not pts:
-        return (), f"no {TRI_INDEX} TRI in {folder}"
-    return tuple(sorted(pts.items())), None
+        return (), f"no {TRI_INDEX} TRI in {folder}", None
+    return tuple(sorted(pts.items())), None, man.get("review_by")
 
 
-def default_tri(folder=None) -> tuple[dict, str | None]:
-    """The committed NIFTY 50 TRI ({date: level}, None) or ({}, reason)."""
-    pts, err = _tri_from(str(folder or BENCH_DIR))
+def default_tri(folder=None, *, asof: str | None = None) -> tuple[dict, str | None]:
+    """The committed NIFTY 50 TRI ({date: level}, None) or ({}, reason). audit #4 A15: files past their review date are not
+    used here either (load_benchmark_dir does not look at the date)."""
+    pts, err, review_by = _tri_from(str(folder or BENCH_DIR))
+    if asof and review_by and str(asof) > str(review_by):
+        return {}, f"benchmark files out of date since {review_by} (manifest review_by): not used"
     return dict(pts), err
 
 
@@ -210,7 +216,7 @@ def build(calls: list[dict], *, bars_adj, index_bars: list[dict], calendar: list
     None = the committed file in engine/config/benchmarks. -> {"rows", "active", "rules", "shrunk"}."""
     tri_err = None
     if tri is None:
-        tri, tri_err = default_tri()
+        tri, tri_err = default_tri(asof=asof)
     tri = {d: v for d, v in (tri or {}).items() if d <= asof}
     hz_min = int(cfg.get("horizon_min_calls", cfg.get("min_calls_to_show", 20)))
     cal_asof = [d for d in calendar if d <= asof]

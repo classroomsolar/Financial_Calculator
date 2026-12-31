@@ -128,7 +128,8 @@
     });
   }
 
-  function init() {
+  // load = the page's getJson: it gives up on a file that does not answer (audit 1, P11-6)
+  function init(load) {
     pop = document.getElementById('helpPop'); popBody = document.getElementById('helpPopBody');
     popTitle = document.getElementById('helpPopTitle'); popClose = document.getElementById('helpPopClose');
     popClose.addEventListener('click', close);
@@ -147,8 +148,7 @@
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
     new MutationObserver(function () { if (H.ready) decorate(document); }).observe(document.body, { childList: true, subtree: true });
-    return fetch('data/glossary.json', { cache: 'no-store', credentials: 'same-origin' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    return load('data/glossary.json')
       .then(function (g) { if (!g || !g.terms) throw new Error('glossary.json has no terms'); H.terms = g.terms; H.ready = true; decorate(document); })
       .catch(function (err) { H.error = String(err); });
   }

@@ -12,6 +12,7 @@ ENGINE = Path(__file__).resolve().parents[1]
 REPO = ENGINE.parent
 sys.path.insert(0, str(ENGINE))
 from ops import schedule_guard as g  # noqa: E402
+from ops.day_times import T as TIMES  # noqa: E402
 
 WF = REPO / ".github" / "workflows"
 DAILY = (WF / "daily_run.yml").read_text(encoding="utf-8")
@@ -48,7 +49,7 @@ def cron_ist(cron):
 
 # ---------------------------------------------------------------- (c) odd-minute crons AFTER the timer's slots
 def test_github_crons_are_odd_minutes_about_20_minutes_after_the_timer():
-    slots = {g.CRON_MD_MAIN: "19:05", g.CRON_MD_BACKUP: "22:05", g.CRON_MORNING_BACKUP: "10:45", g.CRON_WEEKLY: "09:05"}
+    slots = {g.CRON_MD_MAIN: "19:05", g.CRON_MD_BACKUP: "22:05", g.CRON_WEEKLY: "09:05"}
     assert sorted(crons(MD)) == sorted(g.MD_CRONS) and sorted(crons(DAILY)) == sorted(g.DAILY_CRONS)
     for cron, timer in slots.items():
         minute = int(cron.split()[0])
@@ -57,10 +58,12 @@ def test_github_crons_are_odd_minutes_about_20_minutes_after_the_timer():
         gap = cron_ist(cron) - (hh * 60 + mm)
         assert 16 <= gap <= 30, (cron, timer, gap)       # after the +-15 min Apps Script window, same slot
     assert g.CRON_MD_MAIN == "57 13 * * 1-5" and g.CRON_MD_BACKUP == "57 16 * * 1-5"     # 19:27 / 22:27 IST
-    assert g.CRON_MORNING_BACKUP == "37 5 * * 1-5" and g.CRON_WEEKLY == "57 3 * * 6"      # 11:07 / Sat 09:27 IST
+    # D215: the timer's backup is a one-off at an exact minute, so GitHub's cron may follow 5 minutes later
+    assert cron_ist(g.CRON_MORNING_BACKUP) - (TIMES["backup"].hour * 60 + TIMES["backup"].minute) == 5
+    assert g.CRON_MORNING_BACKUP == "21 3 * * 1-5" and g.CRON_WEEKLY == "57 3 * * 6"      # 08:51 / Sat 09:27 IST
     # the run-name still names the mode for the skip checks
     run_name = next(ln for ln in DAILY.splitlines() if ln.startswith("run-name:"))
-    assert "github.event.schedule == '37 5 * * 1-5' && 'morning'" in run_name
+    assert "github.event.schedule == '21 3 * * 1-5' && 'morning'" in run_name
     assert "github.event.schedule == '57 3 * * 6' && 'weekly'" in run_name
     assert "trigger ${{ github.event_name == 'workflow_dispatch' && inputs.trigger || github.event_name }}" in run_name
     assert g.run_mode({"display_title": "daily-run mode morning trigger timer attempt 1"}) == "morning"
@@ -233,13 +236,13 @@ def test_apps_script_file_matches_rules():
                        ("health_check.yml", "{ trigger: 'timer', slot: 'reader_1030' }"),
                        ("filings_fetch.yml", "{ trigger: 'timer' }")):
         assert f"dispatch_('{wf}', {inputs})" in js, (wf, inputs)
-    for h, m in ((19, 5), (22, 5), (10, 45), (9, 5), (11, 45), (23, 15)):
+    for h, m in ((19, 5), (22, 5), (6, 30), (7, 0), (7, 30), (9, 5), (21, 30), (23, 15)):
         assert f".atHour({h}).nearMinute({m})" in js
     assert "day >= 1 && day <= 5" in js and "day === 6" in js
 
 
 def test_no_test_reads_project_master_for_the_timer():
-    """G108: the tests read the .gs file, never a copy in PROJECT_MASTER.md (its runbook 5.2 has its own test since RB-1)."""
+    """G108: the tests read the .gs file, never a copy in PROJECT_MASTER.md (the runbook is in README.md since 29 Dec 2026)."""
     me = Path(__file__).name
     for f in sorted((ENGINE / "tests").glob("test_*.py")):
         text = f.read_text(encoding="utf-8")
@@ -283,54 +286,36 @@ def test_health_check_slots_send_trigger_timer():
     assert "isWeekday_()" in hc and "dispatch_('health_check.yml', { trigger: 'timer', slot: 'daily' })" in hc
 
 
-def test_reader_alert_one_daily_trigger_and_a_one_off_at_1031():
-    """G008 + lead ruling (17 Dec 2026, D99 (9): the Gemini reader may use ~70 of the ~90 daily trigger-runtime
-    minutes): NO 5-minute trigger. readerAlert runs once a day (atHour(10).nearMinute(15), about 10:00-10:30 IST); before
-    10:31 it creates ONE one-off trigger readerAlertFire with after(ms until 10:31) and returns; at or after 10:31 it
-    dispatches at once. Weekdays only; a per-date flag means a re-run never dispatches twice."""
+def test_the_morning_times_are_one_off_triggers_never_a_5_minute_one():
+    """G008 + lead ruling (17 Dec 2026, D99 (9): the Gemini reader may use ~70 of the ~90 daily trigger-runtime minutes):
+    NO 5-minute trigger. D215: morningPlan sets a one-off trigger for each morning slot; each one deletes itself first.
+    (What they do is run in test_day_times.py.)"""
     js = apps_script()
-    assert "everyMinutes" not in js
-    ra = fn(js, "readerAlert")
-    assert "if (!isWeekday_()) return;" in ra
-    assert "if (alertDone_()) return;" in ra
-    assert "minutesIst_() >= at" in ra and "var at = alertMinute_();" in ra and "fireReaderAlert_();" in ra
-    assert "10 * 60 + 31" in fn(js, "alertMinute_")                       # 10-9: Jay's time is the default
-    assert "deleteReaderAlertFire_();" in ra                              # never two one-offs pending
-    assert "ScriptApp.newTrigger('readerAlertFire').timeBased().after(ms).create();" in ra
-    assert "(at - minutesIst_()) * 60000" in ra and "secondsIst_() * 1000" in ra
-    rf = fn(js, "readerAlertFire")
-    assert rf.index("deleteReaderAlertFire_();") < rf.index("fireReaderAlert_();")   # cleans up its own trigger first
-    assert "if (!isWeekday_()) return;" in rf
-    fire = fn(js, "fireReaderAlert_")
-    assert "if (alertDone_()) return;" in fire
-    assert "if (dispatch_('health_check.yml', { trigger: 'timer', slot: 'reader_1030' }))" in fire
-    assert "setProperty('READER_ALERT_DAY', today_())" in fire.split("if (dispatch_(")[1]
-    assert "getProperty('READER_ALERT_DAY') === today_()" in fn(js, "alertDone_")
-    cleanup = fn(js, "deleteReaderAlertFire_")
-    assert "getHandlerFunction() === 'readerAlertFire'" in cleanup and "ScriptApp.deleteTrigger(t)" in cleanup
+    assert "everyMinutes" not in js and "READER_ALERT_AT" not in js
+    for name in ("morningBackup", "readerAlert", "morningWatch", "healthCheck"):
+        body = fn(js, name)
+        assert f"deleteTriggers_('{name}');" in body and "sWeekday_()" in body, name
+        assert body.index("deleteTriggers_(") < body.index("dispatch_("), name
 
 
 def test_install_creates_its_triggers_and_never_touches_another_project():
-    """Nine daily triggers (limit 20 per user per script); on a weekday readerAlert adds one short-lived one-off
-    (readerAlertFire) between about 10:00 and 10:31. install() deletes only this project's triggers whose handler is one
-    of the script's own (getProjectTriggers is per project), so the Gemini reader's triggers, in its own Apps Script
-    project (D93), are never touched."""
+    """Eight daily triggers (limit 20 per user per script); on a weekday morningPlan adds four short-lived one-off ones.
+    install() deletes only this project's triggers whose handler is one of the script's own (getProjectTriggers is per
+    project), so the Gemini reader's triggers, in its own Apps Script project (D93), are never touched."""
     js = apps_script()
     inst = fn(js, "install")
     names = re.findall(r"newTrigger\('(\w+)'\)", inst)
-    assert names == ["marketDataMain", "marketDataRetry", "morningBackup", "morningWatch", "weeklySaturday", "healthCheck",
-                     "readerAlert", "filingsNight", "filingsLate"]
-    assert "function filingsEvening" not in js                              # Jay, 22 Dec 2026 (10b): three fetches a weekday
-    assert "var OLD_HANDLERS = ['filingsEvening'];" in js                   # but install() still removes its trigger
-    assert ".newTrigger('readerAlert').timeBased().atHour(10).nearMinute(15).everyDays(1).inTimezone(TZ).create()" in inst
+    assert names == ["marketDataMain", "marketDataRetry", "marketDataEarly", "morningPlan", "morningPlanAgain", "weeklySaturday", "filingsNight",
+                     "filingsLate"]
+    assert "function filingsEvening" not in js and "function readerAlertFire" not in js      # Jay's 10b; D215
+    assert "var OLD_HANDLERS = ['filingsEvening', 'readerAlertFire'];" in js      # but install() still removes their triggers
     assert "HANDLERS.concat(OLD_HANDLERS).indexOf(t.getHandlerFunction()) >= 0" in inst and "ScriptApp.deleteTrigger(t)" in inst
-    m = re.search(r"^var HANDLERS = \[([^\]]*)\];", js, flags=re.M)
-    assert m and re.findall(r"'(\w+)'", m.group(1)) == names + ["readerAlertFire"]
+    m = re.search(r"^var HANDLERS = \[([^\]]*)\]\.concat\(Object\.keys\(MORNING\)\);", js, flags=re.M)
+    assert m and re.findall(r"'(\w+)'", m.group(1)) == names
     assert inst.count(".inTimezone(TZ)") == len(names)
     header = js.split("\nvar API")[0]
-    assert f"{len(names)} triggers" in header and "readerAlertFire" in header and f"({len(names)} expected)" in inst
-    assert "7 triggers" not in header
-    for name in names + ["readerAlertFire"]:
+    assert f"{len(names)} triggers" in header and f"({len(names)} expected)" in inst and "9 triggers" not in js
+    for name in names:
         assert re.search(r"^function " + name + r"\(\)", js, flags=re.M), name
 
 
@@ -447,32 +432,33 @@ def test_weekly_slot_wording_matches_the_weekend_window():
     """G099 (B2-2): the workflow text says the weekly slot skips when a weekly run succeeded THIS WEEKEND (AUD-B-07),
     never "today" (fails on main)."""
     assert "skips if a weekly run succeeded today" not in DAILY
-    assert "this weekend (Sat 00:00 - Mon 09:00 IST)" in DAILY
+    assert "this weekend (Sat 00:00 - Mon morning_from)" in DAILY
     assert "A weekend\n#                      run publishes no list" in DAILY
 
 
 def test_health_check_slot_windows_match_the_script_install_times():
     """The health check's timer_slots windows (engine/ops/health_report.py) and the script's triggers cannot drift: every
-    nearMinute slot's time +/-15 minutes lies inside its window, on the same workflow; readerAlert's window starts at
-    10:30; and schedule_guard's slot list names the same times."""
+    nearMinute slot's time +/-15 minutes lies inside its window, on the same workflow; a one-off morning slot's window
+    holds its exact time of day_times.json; and schedule_guard's slot list names the same times."""
     from ops import health_report as H
-    inst = fn(apps_script(), "install")
-    times = {n: (int(h), int(m)) for n, h, m in re.findall(r"newTrigger\('(\w+)'\).*?atHour\((\d+)\)\.nearMinute\((\d+)\)", inst)}
-    assert len(times) == 9 and times["morningWatch"] == (11, 20)       # 08-8: reads GitHub, no slot of its own
-    names = {"market_data_main": "marketDataMain", "market_data_retry": "marketDataRetry",
+    js = apps_script()
+    times = {n: (int(h), int(m), 15) for n, h, m in
+             re.findall(r"newTrigger\('(\w+)'\).*?atHour\((\d+)\)\.nearMinute\((\d+)\)", fn(js, "install"))}
+    assert len(times) == 8
+    morning = dict(re.findall(r"(\w+): '(\w+)'", re.search(r"^var MORNING = \{(.*)\};", js, re.M).group(1)))
+    assert morning == {"morningBackup": "backup", "readerAlert": "reader_alert", "morningWatch": "watch", "healthCheck": "health_check"}
+    times.update({n: (TIMES[k].hour, TIMES[k].minute, 0) for n, k in morning.items()})
+    names = {"market_data_main": "marketDataMain", "market_data_retry": "marketDataRetry", "market_data_early": "marketDataEarly", "reader_alert": "readerAlert",
              "morning_backup": "morningBackup", "weekly_saturday": "weeklySaturday", "health_check": "healthCheck",
              "filings_night": "filingsNight", "filings_late": "filingsLate"}
-    assert {s[0] for s in H.TIMER_SLOTS} == set(names) | {"reader_alert"}
+    assert {s[0] for s in H.TIMER_SLOTS} == set(names)                 # morningWatch reads GitHub, no slot of its own (08-8)
     for slot, wf, _marker, _days, (h1, m1), (h2, m2) in H.TIMER_SLOTS:
-        if slot == "reader_alert":                     # daily 10:15 +/-15, then a one-off at 10:31
-            assert times["readerAlert"] == (10, 15) and (h1, m1) == (10, 30) and wf == "health_check.yml"
-            continue
-        h, m = times[names[slot]]
-        t = h * 60 + m
-        assert h1 * 60 + m1 <= t - 15 and t + 15 <= h2 * 60 + m2, slot
-        assert f"function {names[slot]}()" in apps_script() and f"dispatch_('{wf}'" in fn(apps_script(), names[slot])
-    sg = {f"{h:02d}:{m:02d}" for n, (h, m) in times.items() if n in ("marketDataMain", "marketDataRetry",
-                                                                     "morningBackup", "weeklySaturday")}
+        h, m, near = times[names[slot]]
+        at = h * 60 + m
+        assert h1 * 60 + m1 <= at - near and at + near + 5 <= h2 * 60 + m2, slot
+        assert f"function {names[slot]}()" in js and f"dispatch_('{wf}'" in fn(js, names[slot])
+    sg = {f"{h:02d}:{m:02d}" for n, (h, m, _) in times.items() if n in ("marketDataMain", "marketDataRetry", "marketDataEarly",
+                                                                        "morningBackup", "weeklySaturday")}
     assert sg == {s[1] for v in g.TIMER_SLOTS.values() for s in v}
 
 

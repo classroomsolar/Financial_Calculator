@@ -64,6 +64,7 @@ if str(ENGINE) not in sys.path:
 import costs_tax  # noqa: E402
 import index_history  # noqa: E402
 import scoring  # noqa: E402
+from decision import prices as live_prices  # noqa: E402  (audit #4 B3: the live dividend / rights stop rule, G158)
 from decision.prices import SURVEILLANCE_SERIES, GapCounter  # noqa: E402  (batch B2: gap rule, BT-07)
 from decision.order_size import min_order_inr, too_small  # noqa: E402  (G174: one minimum order for both engines)
 from market_engine import ema  # noqa: E402
@@ -126,15 +127,23 @@ dividend_amount = dividends.dividend_amount
 dividend_events = dividends.dividend_events
 
 
-def slab_tax_rate(day: str, costs: dict) -> float:
+def investor_surcharge(day: str, costs: dict) -> float:
+    """audit #3 B11: the surcharge of Jay's own setting on `day` (0 today), for the capital-gains tax as well."""
+    rows = (costs.get("investor_income_tax_assumption") or {}).get("surcharge_rate")
+    return float(costs_tax.rate_on(rows, day)[0]) if rows else 0.0
+
+
+def slab_tax_rate(day: str, costs: dict, flags: set | None = None) -> float:
     """04-2 / 03-1: the rate dividends and idle-cash interest are taxed at on `day` = slab x (1 + surcharge) x (1 + cess)
     from costs_tax.json investor_income_tax_assumption (Jay's own setting, ASSUMPTION; the paper clock's rule, G047). A
-    missing slab entry raises: never a silent zero."""
+    missing slab entry raises: never a silent zero. flags (audit #3 B11): a set that collects EXPIRED_RATE of the cess."""
     inv = costs["investor_income_tax_assumption"]
     slab, _ = costs_tax.rate_on(inv["slab_rate"], day)
-    surcharge, _ = costs_tax.rate_on(inv["surcharge_rate"], day)
-    cess, _ = costs_tax.rate_on(costs["capital_gains_listed_equity_and_equity_mf"]["health_education_cess"], day)
-    return float(slab) * (1 + float(surcharge)) * (1 + float(cess))
+    surcharge = investor_surcharge(day, costs)
+    cess, info = costs_tax.rate_on(costs["capital_gains_listed_equity_and_equity_mf"]["health_education_cess"], day)
+    if flags is not None:
+        flags.update(costs_tax._expired_flag("health_education_cess", info))
+    return float(slab) * (1 + surcharge) * (1 + float(cess))
 
 
 AFTER_ALL_TAX_BASIS = ("after costs, capital-gains tax and slab tax on dividends and idle-cash interest (costs_tax.json "
@@ -143,19 +152,26 @@ AFTER_ALL_TAX_BASIS = ("after costs, capital-gains tax and slab tax on dividends
                        "the capital-gains-tax figure they were registered on")
 
 
-def after_all_tax(curve: list, income: list, costs: dict) -> dict:
+IF_SOLD_BASIS = ("the same, and every share still held is sold at the last close: sale costs and the capital-gains tax on the "
+                 "open gains taken off too, as the index-fund line beside it (D255)")
+
+
+def after_all_tax(curve: list, income: list, costs: dict, flags: set | None = None, closing: dict | None = None) -> dict:
     """03-1: the post-tax curve with the slab tax of its dividends and idle-cash interest taken out too. income =
     [(day, rupees)]. At each FY end the account gives up the share t / value of itself, so later growth on the tax money
-    is lost as well."""
+    is lost as well.
+    closing (P4-5): {shares, open_gains_inr, open_gains_tax_inr, sale_costs_inr} of selling all holdings on the last day ->
+    block if_sold, a line of its own; the curve and the other figures stay without that sale."""
     if len(curve) < 2:
         return {"status": "MISSING", "reason": "no equity curve"}
     last = {costs_tax.financial_year(d): (d, v) for d, v in curve}
     keep, total, by_fy, out, due = 1.0, 0.0, {}, [], {}
+    before = 1.0                                             # the share kept before the last day's own slab tax
     for d, g in income:
         fy = costs_tax.financial_year(d)
-        due[fy] = due.get(fy, 0.0) + g * slab_tax_rate(d, costs)
+        due[fy] = due.get(fy, 0.0) + g * slab_tax_rate(d, costs, flags)
     for d, v in curve:
-        fy = costs_tax.financial_year(d)
+        fy, before = costs_tax.financial_year(d), keep
         if d == last[fy][0] and due.get(fy):
             tax = due[fy] * keep
             keep *= 1 - due[fy] / v
@@ -163,8 +179,13 @@ def after_all_tax(curve: list, income: list, costs: dict) -> dict:
             by_fy[fy] = round(tax, 2)
         out.append([d, v * keep])
     m = curve_metrics(out, 0.0)
+    sold = {}
+    if closing is not None:
+        end = out[-1][1] - before * (closing["sale_costs_inr"] + closing["open_gains_tax_inr"])
+        sold = {"if_sold": {**closing, "end_value_inr": round(end, 2), "cagr": curve_metrics(out[:-1] + [[out[-1][0], end]], 0.0)["cagr"],
+                            "basis": IF_SOLD_BASIS}}
     return {"status": "ok", "cagr": m["cagr"], "max_drawdown": m["max_drawdown"], "end_value_inr": round(out[-1][1], 2),
-            "income_inr": round(sum(g for _, g in income), 2), "slab_tax_inr": round(total, 2), "slab_tax_by_fy": by_fy,
+            "income_inr": round(sum(g for _, g in income), 2), "slab_tax_inr": round(total, 2), "slab_tax_by_fy": by_fy, **sold,
             "basis": AFTER_ALL_TAX_BASIS.format(rate=slab_tax_rate(curve[-1][0], costs))}
 
 
@@ -202,6 +223,64 @@ def dividend_gap_check(stock_years: list[dict], index_gap: dict, *, band: float 
     return {"band": band, "rows": out, "all_consistent": all(r["verdict"] == "CONSISTENT" for r in out)}
 
 
+STOPPED_TRADING_SESSIONS = 20     # P4-2 (D255): a held stock without a price for so many sessions running has stopped trading
+DIVIDEND_SUSPECT_GAP = 0.25       # P4-6: dividends of one year above 25% of the price: named, an amount read wrong looks like this
+
+
+def held_stock_years(trades: list, end: str) -> list[tuple[str, int]]:
+    """(symbol, calendar year) of every year in which the run held the stock."""
+    held, out = {}, set()
+    for t in trades:
+        if t["side"] == "buy":
+            held.setdefault(t["symbol"], t["trade_date"])
+        elif t["exit_reason"] not in ("trim", "scale_out_1r") and t["symbol"] in held:
+            a = held.pop(t["symbol"])
+            out |= {(t["symbol"], y) for y in range(int(a[:4]), int(t["trade_date"][:4]) + 1)}
+    for s, a in held.items():
+        out |= {(s, y) for y in range(int(a[:4]), int(end[:4]) + 1)}
+    return sorted(out)
+
+
+def dividend_band_block(data, bench: dict, trades: list, end: str) -> tuple[dict, list[str]]:
+    """P4-6 (D82 #6 (b'), G064): dividend_gap_check on every report, for the stocks the verdict run held, year by year ->
+    (report block, flags). The index gap is NIFTY 50 TRI against PRICE on the same dates; a stock whose prices start inside the
+    year is measured from that day. Nothing is changed by it: rows outside the band are for a person to look at, largest first."""
+    tri, price = (((bench.get(k) or {}).get("NIFTY 50") or {}).get("points") or {} for k in ("TRI", "PRICE"))
+    days = [d for d in sorted(set(tri) & set(price)) if d <= end]
+    basis = ("dividends of the calendar year against the price before each ex-date, beside the same year's gap between the NIFTY 50 "
+             "TRI and the NIFTY 50 (D82 #6): one stock is not the index, so this names rows to look at, it proves no fault")
+    if not days:
+        return {"status": "MISSING", "basis": basis, "reason": "no NIFTY 50 TRI and PRICE file on the same dates"}, ["DIVIDEND_BAND_NOT_CHECKED"]
+
+    def at(d):
+        return days[max(0, bisect.bisect_right(days, d) - 1)]
+    rows, gaps = [], {}
+    for s, y in held_stock_years(trades, end):
+        first = data.adj_dates[s][0]
+        late = first > f"{y}-01-15"
+        a, b = at(first if late else f"{y - 1}-12-31"), at(f"{y}-12-31")
+        label = f"{y} from {first}" if late else str(y)
+        gaps[label] = {"tri_start": tri[a], "tri_end": tri[b], "price_start": price[a], "price_end": price[b]}
+        ev = []
+        for ex, amt, _ in (data.dividends.get(s) or {}).get("events") or ():
+            k = bisect.bisect_left(data.adj_dates[s], ex)
+            if ex[:4] == str(y) and ex <= end and k:
+                ev.append({"exDate": ex, "amount_inr": amt,
+                           "close_before_ex_inr": data.adj_close[s][k - 1] / data.factor_on(s, ex)})
+        rows.append({"symbol": s, "year": label, "events": ev})
+    chk = dividend_gap_check(rows, gaps)
+    review = sorted((r for r in chk["rows"] if r["verdict"] != "CONSISTENT"), key=lambda r: (-r["stock_dividend_gap"], r["symbol"], r["year"]))
+    above = [r for r in review if (r["ratio"] or 0) > chk["band"]]
+    suspect = [r for r in above if r["stock_dividend_gap"] > DIVIDEND_SUSPECT_GAP]
+    flags = [f"DIVIDEND_YEARS_ABOVE_BAND:{len(above)}"] if above else []
+    if len(review) > len(above):
+        flags.append(f"DIVIDEND_YEARS_BELOW_BAND:{len(review) - len(above)}")
+    flags += [f"DIVIDEND_AMOUNT_SUSPECT:{r['symbol']}:{r['year'][:4]}" for r in suspect]
+    return {"status": "ok", "basis": basis, "band": chk["band"], "stock_years": len(rows), "above_band": len(above),
+            "below_band_or_none": len(review) - len(above), "suspect_above_pct_of_price": 100 * DIVIDEND_SUSPECT_GAP,
+            "review": review}, flags
+
+
 # =====================================================================================  data
 def official_industries(dirs=None) -> dict[str, tuple[str, str]]:
     """{symbol: (Industry, file)} from every committed niftyindices constituent CSV (the 'Industry' column is the
@@ -219,6 +298,16 @@ def official_industries(dirs=None) -> dict[str, tuple[str, str]]:
             except (OSError, UnicodeDecodeError, csv.Error):
                 continue
     return out
+
+
+class _RawBars:
+    """The raw bars of one symbol as decision/prices.cash_adjustments reads them."""
+
+    def __init__(self, bars):
+        self.bars = bars
+
+    def raw(self, _sym):
+        return self.bars
 
 
 class Data:
@@ -297,6 +386,9 @@ class Data:
         self.adj_factor: dict[str, dict[str, float]] = {}    # symbol -> {date: adj_factor of the adjusted bar}
         self.dividends: dict[str, dict] = {}                  # symbol -> dividend_events() (batch 6C, 6.5)
         self._raw_pc: dict[str, list] = {}                     # batch B2: raw date/close/prev_close (gap rule)
+        # audit #4 B3: symbol -> dividend / rights ex-dates as the live stop rule reads them (decision/prices.cash_adjustments, G158):
+        # {"read": [{ex_date, kind, share, factor}], "unread": [{ex_date, ...}]}
+        self.cash_events: dict[str, dict] = {}
         self._gapc: dict = {}                                  # symbol -> decision.prices.GapCounter (lazy)
         self.surveillance: dict[str, set] = {}                # symbol -> dates of BE/BZ bars (BT-07, 6A.7)
         for s in self.symbols:
@@ -330,6 +422,7 @@ class Data:
             self.vwap[s] = vw
             self.adj_factor[s] = fac
             self.dividends[s] = dividend_events(self.entry[s])
+            self.cash_events[s] = live_prices.cash_adjustments(_RawBars(raw), s, self.entry[s])
             pre, tot = [0.0], 0.0
             for b in raw:
                 tv = b.get("traded_value")
@@ -445,6 +538,12 @@ class Data:
             return None, "ZERO_VOLATILITY"
         return {"r12": p1 / p13 - 1.0, "r6": p1 / p7 - 1.0, "sigma": math.sqrt(var) * math.sqrt(252),
                 "asof": self.adj_dates[s][i1]}, None
+
+    def unread_cash(self, s: str, since: str, day: str, n: int) -> bool:
+        """rules.decide (G158): a payout after `since` whose amount NSE's text does not give, inside the stock's last n bars."""
+        k = bisect.bisect_right(self.adj_dates[s], day)
+        lo = self.adj_dates[s][max(0, k - n)] if k else day
+        return any(since < c["ex_date"] <= day and c["ex_date"] >= lo for c in self.cash_events[s]["unread"])
 
     def closes_upto(self, s: str, day: str) -> list[float]:
         return self.adj_close[s][:bisect.bisect_right(self.adj_dates[s], day)]
@@ -962,7 +1061,8 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
            excluded=None, cash=None, rate_flags=None, trend_of=None, against_of=None, against_hits=None) -> list:
     """Orders at the close of `day` for the next open (mirror of engine/decision/rules.decide, tested against it).
 
-    view: {symbol: {entry_date, entry_open, high, value, close, fresh, sector}} (rupees / adjusted prices)
+    view: {symbol: {entry_date, entry_open, high, value, close, fresh, sector}} (rupees / adjusted prices); raw_close = the
+    close as it was that day (one share, P4-8)
     rows: Engine.rows() of the latest check date (rank, order, feats, insuff, avoid, liq, qasof, n_ranked)
     Order per held stock (rules.decide): data not fresh -> nothing; stop-loss (D22b, entry or trailing);
     at a rank check: rank exit (D22a) unless the tax-aware delay applies (D22f); trim above trim_above (D22d).
@@ -977,7 +1077,8 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
     trim_check_only (family 7, 6.10f), winner half_at_1r (view scaled / trail, S14), trend skip_downtrend /
     prefer_near_high with trend_of(symbol, day) -> research/trend_filter state (family 6); sector_against half / skip
     with against_of(symbol, day) -> True when the stock's sector view is FALLING on `day` (family 8, DH-4; every buy it
-    touched is appended to against_hits); "ignore" (default) never calls it."""
+    left out is appended to against_hits; a halved order carries halved=True and is counted when it fills); "ignore"
+    (default) never calls it."""
     n_pos = int(st["positions"])
     stop_mode = st.get("stop_mode", "fixed")
     winner = st.get("winner", "today")
@@ -1004,7 +1105,9 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
         p = view[s]
         if not p["fresh"]:
             continue
-        if winner == "half_at_1r" and p.get("scaled"):
+        if p.get("cash_unread"):
+            pass                      # audit #4 B3 (G158): a payout without an amount: no stop and no trim across it for 20 bars
+        elif winner == "half_at_1r" and p.get("scaled"):
             # S14: after the half sale the up-only trail replaces the 18% / 20% stops
             tr = p.get("trail")
             if tr is not None and p["close"] <= tr + 1e-9:
@@ -1050,6 +1153,8 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
                 order("sell", s, "rank_buffer")
                 selling.add(s)
                 continue
+        if p.get("cash_unread"):
+            continue
         if winner == "half_at_1r" and not p.get("scaled") and \
                 p["close"] >= p["entry_open"] * (1 + st["stop_entry"]) - 1e-9:
             order("trim", s, "scale_out_1r", fraction=0.5)          # S14: 1R = entry x stop_entry (18%, D22b)
@@ -1058,7 +1163,8 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
             keep_w = weight if trim_to is None else float(trim_to)       # base: model.json trim_to_weight_pct (D125)
             frac = round(1 - keep_w / (p["value"] / total), 6)
             # audit Q1B M4 + G174 (MB-1): the same guard as live rules.py - one share and the minimum order
-            if not too_small(p["value"] * frac, p["close"], float(st.get("min_order_inr") or 0.0)):
+            # P4-8: one share at the price paid that day; `close` is adjusted for splits that came later
+            if not too_small(p["value"] * frac, p.get("raw_close") or p["close"], float(st.get("min_order_inr") or 0.0)):
                 order("trim", s, "trim", fraction=frac)
     if regime_ok and rows is not None and rows["n_ranked"] >= st["min_universe"] and (cash is None or cash > 0):
         held_after = [s for s in view if s not in selling]
@@ -1090,18 +1196,19 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
             sec = sector_of(s)
             if sec is None or sectors.get(sec, 0) + 1 > cap_n:
                 continue
-            v_ = value
+            v_, halved = value, False
             mode = st.get("sector_against", "ignore")
             if mode != "ignore":
                 if mode not in SECTOR_AGAINST_MODES:
                     raise ValueError(f"unknown sector_against {mode!r}")
                 if against_of is not None and against_of(s, day):
-                    if against_hits is not None:
-                        against_hits.append((s, day))
                     if mode == "skip":
+                        if against_hits is not None:
+                            against_hits.append((s, day))
                         continue
                     v_ = round(value / 2.0, 2)
-            order("buy", s, None, value=v_, sector=sec, qasof=rows["qasof"])
+                    halved = True                # audit #3 B9: counted when it is bought, not when it is ordered
+            order("buy", s, None, value=v_, sector=sec, qasof=rows["qasof"], **({"halved": True} if halved else {}))
             sectors[sec] = sectors.get(sec, 0) + 1
             free -= 1
     return out
@@ -1556,10 +1663,12 @@ class Engine:
                 return trend_filter.trend_state(d_.monthly_closes(sym, d), near_pct)
         against_of, against_hits = None, []
         if st.get("sector_against", "ignore") != "ignore":       # DH-4 family 8: the live sector rule, no look-ahead
-            if getattr(self, "_sector_replay", None) is None:
+            past = bool(st.get("past_members", True))       # audit #3 B8: one replay per kind of membership
+            cache = self.__dict__.setdefault("_sector_replays", {})
+            if past not in cache:
                 from research import grade_replay
-                self._sector_replay = grade_replay.SectorReplay.from_data(d_)
-            against_of = self._sector_replay.against
+                cache[past] = grade_replay.SectorReplay.from_data(d_, members_on=lambda day: self.members(day, past))   # G374
+            against_of = cache[past].against
         interest = overdraft_interest = 0.0
         income: list[tuple[str, float]] = []    # 03-1: dividends and interest by day (slab tax, after_all_tax)
         rate_flags: set[str] = set()            # G062: EXPIRED_RATE flags of every cost / tax constant used
@@ -1568,6 +1677,8 @@ class Engine:
         div_unparsed: dict[tuple, dict] = {}
         gap_open: dict[str, dict] = {}          # symbol -> open episode of a held stock with no bar
         held_gaps, buys_cancelled, expired, dem_exits, no_slot = [], [], [], [], []
+        stop_n, stopped, closing = STOPPED_TRADING_SESSIONS, [], None
+        n_unread = int(self.model.get("cash_event_unread_watch_sessions", live_prices.CASH_EVENT_UNREAD_WATCH_SESSIONS_DEFAULT))
         n_pos = int(st["positions"])                # 01-9: the live limits, 20 positions and 5 per sector (D21)
         cap_n = int(math.floor(st["sector_cap"] * n_pos + 1e-9))
         buys_below_min = []              # G174 (MB-1): buys not placed, smaller than one share / the minimum order
@@ -1581,12 +1692,33 @@ class Engine:
         def nav(day):
             return cash + sum(mark(s, day)[0] for s in pos)
 
+        def sale_of(s, value, day, bucket, frac=1.0):
+            """(cost dict, gain for the tax) of selling `frac` of the holding for `value`; books nothing."""
+            cs = costs_tax.trade_cost("sell", value, day, liquidity_bucket=bucket, slippage_multiplier=slip, constants=costs)
+            rate_flags.update(f for f in cs.get("flags") or [] if f.startswith("EXPIRED_RATE:"))
+            return cs, value - cs["tax_deductible_inr"] - pos[s]["basis"] * pos[s]["fraction"] * frac    # STT out (6A.1)
+
+        def book_sale(s, value, raw_price, day, *, signal, bucket, reason, qasof=None, rank=None, frac=1.0):
+            nonlocal cash
+            cs, gain = sale_of(s, value, day, bucket, frac)
+            cash += value - cs["total_inr"]
+            realised.append({"buy_date": pos[s]["entry_date"], "sell_date": day, "gain_inr": gain})
+            if record_trades:
+                trades.append({"symbol": s, "side": "sell", "signal_date": signal, "trade_date": day,
+                               "price": round(raw_price, 4),
+                               "quantity": round(value / raw_price, 6),           # audit #2 B7: shares of that day
+                               "value_inr": round(value, 2), "cost_inr": round(cs["total_inr"], 4),
+                               "liquidity_bucket": bucket, "fundamentals_asof": qasof,
+                               "buy_date": pos[s]["entry_date"], "realised_gain_inr": round(gain, 2),
+                               "exit_reason": reason, "rank": rank})
+
         def pay_fy(fy, day):
             nonlocal cash, cf_st, cf_lt
             rows = [r for r in realised if costs_tax.financial_year(r["sell_date"]) == fy]
             if not rows and not cf_st and not cf_lt:
                 return
-            res = costs_tax.fy_tax(rows, carried_stcl=cf_st, carried_ltcl=cf_lt, constants=costs)
+            res = costs_tax.fy_tax(rows, carried_stcl=cf_st, carried_ltcl=cf_lt, constants=costs,
+                                   surcharge_rate=investor_surcharge(day, costs))
             rate_flags.update(f for f in res.get("flags") or [] if f.startswith("EXPIRED_RATE:"))
             cf_st, cf_lt = res["carry_forward_stcl"], res["carry_forward_ltcl"]
             tax_by_fy[fy] = {"tax_inr": res["tax_inr"], "carry_forward_stcl": res["carry_forward_stcl"],
@@ -1629,6 +1761,14 @@ class Engine:
                         if prev < u["exDate"] <= day:
                             div_unparsed[(s, u["exDate"])] = {"symbol": s, **u}
                     p = pos[s]
+                    # audit #4 B3: the live stop rule (G158) - a payout is no loss, so every level set before its ex-date (entry,
+                    # highest close, a fixed or trailing stop) moves down with it; money, shares and tax basis do not change
+                    for c in d_.cash_events[s]["read"]:
+                        if prev < c["ex_date"] <= day:
+                            p["cash_k"] *= c["factor"]
+                            for lv in ("high", "stop_px", "trail"):
+                                if p.get(lv) is not None:
+                                    p[lv] *= c["factor"]
                     for ex, amt, purpose in dv.get("events") or ():
                         if prev < ex <= day:
                             raw_shares = p["invested"] * p["fraction"] / p["entry_open"] * d_.factor_on(s, ex)
@@ -1700,9 +1840,12 @@ class Engine:
                     # tax basis WITHOUT STT (6A.1, costs_tax.STT_TAX_RULE): purchase value + the other buy charges
                     pos[s] = {"entry_date": day, "entry_open": aopen, "invested": invest, "fraction": 1.0,
                               "basis": invest + cb["tax_deductible_inr"], "high": None, "sector": o["sector"],
-                              "qty": invest / raw_open, "raw_open": raw_open}
+                              "qty": invest / raw_open, "raw_open": raw_open, "cash_k": 1.0}
+                    if o.get("halved"):
+                        against_hits.append((s, o["signal"]))
                     if stop_mode == "swing_atr":            # RN-2 / S6: fixed from the fill, bars up to the signal
-                        pos[s]["stop_px"] = swing_atr_stop(d_.lows_upto(s, o["signal"]), d_.atr(s, o["signal"]), aopen)
+                        k_ = math.prod(c["factor"] for c in d_.cash_events[s]["read"] if o["signal"] < c["ex_date"] <= day)
+                        pos[s]["stop_px"] = swing_atr_stop([x * k_ for x in d_.lows_upto(s, o["signal"])], d_.atr(s, o["signal"]), aopen)
                     if record_trades:
                         trades.append({"symbol": s, "side": "buy", "signal_date": o["signal"], "trade_date": day,
                                        "price": round(raw_open, 4), "quantity": round(invest / raw_open, 6),
@@ -1715,22 +1858,8 @@ class Engine:
                         continue
                     frac = 1.0 if o["kind"] == "sell" else o["fraction"]
                     value = p["invested"] * p["fraction"] * frac * aopen / p["entry_open"]
-                    cs = costs_tax.trade_cost("sell", value, day, liquidity_bucket=o["bucket"],
-                                              slippage_multiplier=slip, constants=costs)
-                    rate_flags.update(f for f in cs.get("flags") or [] if f.startswith("EXPIRED_RATE:"))
-                    c = cs["total_inr"]
-                    basis = p["basis"] * p["fraction"] * frac
-                    gain = value - cs["tax_deductible_inr"] - basis      # STT out of the sale deductions (6A.1)
-                    cash += value - c
-                    realised.append({"buy_date": p["entry_date"], "sell_date": day, "gain_inr": gain})
-                    if record_trades:
-                        trades.append({"symbol": s, "side": "sell", "signal_date": o["signal"], "trade_date": day,
-                                       "price": round(raw_open, 4),
-                                       "quantity": round(value / raw_open, 6),    # audit #2 B7: shares of that day
-                                       "value_inr": round(value, 2), "cost_inr": round(c, 4),
-                                       "liquidity_bucket": o["bucket"], "fundamentals_asof": o.get("qasof"),
-                                       "buy_date": p["entry_date"], "realised_gain_inr": round(gain, 2),
-                                       "exit_reason": o["reason"], "rank": o.get("rank")})
+                    book_sale(s, value, raw_open, day, signal=o["signal"], bucket=o["bucket"], reason=o["reason"],
+                              qasof=o.get("qasof"), rank=o.get("rank"), frac=frac)
                     p["fraction"] = p["fraction"] * (1 - frac)
                     if o["reason"] == "scale_out_1r":
                         p["scaled"] = True                   # RN-2 / S14: the up-only trail starts at this close
@@ -1748,6 +1877,17 @@ class Engine:
                     ep["to"], ep["sessions"] = day, ep["sessions"] + 1
                 elif s in gap_open:
                     held_gaps.append(gap_open.pop(s))
+            # P4-2: no price for stop_n sessions running = the stock has stopped trading (merged, delisted, suspended). It is
+            # closed at its last price less the sale costs, its place is free. What comes later is not looked at here.
+            for s in sorted(x for x, ep in gap_open.items() if x in pos and ep["sessions"] >= stop_n):
+                ep, (value, close, _) = gap_open[s], mark(s, day)
+                raw = close / d_.factor_on(s, ep["valued_at_close_of"])
+                book_sale(s, value, raw, day, signal=day, reason="stopped_trading",
+                          bucket=_bucket((((last_rows or {}).get("liq") or {}).get(s) or {}).get("rank")))
+                stopped.append({"symbol": s, "last_price_of": ep["valued_at_close_of"], "closed_on": day,
+                                "sessions_without_price": ep["sessions"], "price": round(raw, 4), "value_inr": round(value, 2)})
+                pending = [o for o in pending if o["symbol"] != s]
+                del pos[s]
             for s in [x for x in gap_open if x not in pos]:
                 held_gaps.append(gap_open.pop(s))
             total = nav(day)
@@ -1758,8 +1898,19 @@ class Engine:
                 pay_fy(fy, day)
                 total = nav(day)
             if nxt is None:
+                carried = (cf_st, cf_lt)
                 pay_fy(fy, day)                  # last, partial FY: accrued at the end date
                 total = nav(day)
+                if pay_tax and record_trades:    # P4-5: what selling every holding today would cost, nothing is booked
+                    sales = {s: sale_of(s, mark(s, day)[0], day, _bucket((((last_rows or {}).get("liq") or {}).get(s) or {}).get("rank")))
+                             for s in sorted(pos)}
+                    tax = costs_tax.fy_tax([r for r in realised if costs_tax.financial_year(r["sell_date"]) == fy]
+                                           + [{"buy_date": pos[s]["entry_date"], "sell_date": day, "gain_inr": g} for s, (_, g) in sales.items()],
+                                           carried_stcl=carried[0], carried_ltcl=carried[1], constants=costs,
+                                           surcharge_rate=investor_surcharge(day, costs))["tax_inr"]
+                    closing = {"shares": len(sales), "open_gains_inr": round(sum(g for _, g in sales.values()), 2),
+                               "sale_costs_inr": round(sum(c["total_inr"] for c, _ in sales.values()), 2),
+                               "open_gains_tax_inr": round(tax - (tax_by_fy.get(fy) or {}).get("tax_inr", 0.0), 2)}
             curve.append([day, round(total, 2)])
             if nxt is None:
                 break
@@ -1773,14 +1924,16 @@ class Engine:
             view = {}
             for sym in pos:
                 val, close, fresh = mark(sym, day)
+                e_now = pos[sym]["entry_open"] * pos[sym]["cash_k"]       # the entry as the stop rules read it (G158)
+                lv = {"raw_close": close / d_.factor_on(sym, day), "entry_open": e_now, "cash_unread": d_.unread_cash(sym, pos[sym]["entry_date"], day, n_unread)}
                 if need_atr:
                     a = d_.atr(sym, day)
                     if pos[sym].get("scaled") and pos[sym]["high"] is not None:
-                        pos[sym]["trail"] = scale_out_trail(pos[sym].get("trail"), entry=pos[sym]["entry_open"],
+                        pos[sym]["trail"] = scale_out_trail(pos[sym].get("trail"), entry=e_now,
                                                             high=pos[sym]["high"], atr=a)
-                    view[sym] = {**pos[sym], "value": val, "close": close, "fresh": fresh, "atr": a}
+                    view[sym] = {**pos[sym], **lv, "value": val, "close": close, "fresh": fresh, "atr": a}
                 else:
-                    view[sym] = {**pos[sym], "value": val, "close": close, "fresh": fresh}
+                    view[sym] = {**pos[sym], **lv, "value": val, "close": close, "fresh": fresh}
             buy_day = is_check or (st["refill"] == "on_day" and rows is not None)
             regime_ok = buy_day and rows is not None and self.regime(day, st["regime"]) == "RISK_ON"
 
@@ -1790,7 +1943,8 @@ class Engine:
 
             # W3.4: a stock held when its demerger window starts is sold at the window's first open (20 sessions
             # before the ex-date, so the unadjusted ex-date drop never enters the result)
-            pend_sell = {o["symbol"] for o in pending if o["kind"] in ("sell", "trim")}
+            # audit #3 B7: a waiting trim sells a part only; the full exit takes its place
+            pend_sell = {o["symbol"] for o in pending if o["kind"] == "sell"}
             for sym in sorted(pos):
                 w = self.in_demerger_window(sym, nxt)
                 if w and sym not in pend_sell:
@@ -1807,6 +1961,10 @@ class Engine:
                               cash=cash, rate_flags=rate_flags, trend_of=trend_of, against_of=against_of,
                               against_hits=against_hits)
         held_gaps += list(gap_open.values())
+        for x in stopped:                                   # P4-2: said openly when it traded again after all
+            k = bisect.bisect_right(d_.adj_dates[x["symbol"]], x["closed_on"])
+            again = d_.adj_dates[x["symbol"]][k] if k < len(d_.adj_dates[x["symbol"]]) else None
+            x["traded_again_on"] = again if again and again <= self.end else None
         st_g = lt_g = 0.0                                   # RN-2 family 2: STCG / LTCG of the realised sales
         for r in realised:
             lt, _ = costs_tax.is_long_term_info(r["buy_date"], r["sell_date"], costs)
@@ -1814,13 +1972,14 @@ class Engine:
                 lt_g += r["gain_inr"]
             else:
                 st_g += r["gain_inr"]
+        all_tax = {"after_all_tax": after_all_tax(curve, income, costs, rate_flags, closing)} if pay_tax and record_trades else {}
         return {"curve": curve, "trades": trades, "tax_by_fy": tax_by_fy,
                 "gains_split": {"short_term_gain_inr": round(st_g, 2), "long_term_gain_inr": round(lt_g, 2)},
                 "cash_interest_inr": round(interest, 2), "overdraft_interest_inr": round(overdraft_interest, 2),
                 "rate_flags": sorted(rate_flags),
-                "held_across_gaps": held_gaps,
+                "held_across_gaps": held_gaps, "stopped_trading": stopped,
                 "dividends_inr": round(dividends_inr, 2), "dividend_credits": div_credits,
-                **({"after_all_tax": after_all_tax(curve, income, costs)} if pay_tax and record_trades else {}),
+                **all_tax,
                 "dividends_not_included": sorted(div_missing.values(), key=lambda m: m["symbol"]),
                 "dividend_amount_unparsed": [div_unparsed[k] for k in sorted(div_unparsed)],
                 "buys_cancelled_no_bar": buys_cancelled, "buys_cancelled_no_slot": no_slot, "orders_expired_unfilled": expired,
@@ -2364,7 +2523,7 @@ def index_fund_shadow(tri_curve: list, *, index_key: str, costs: dict | None, fu
     held_days = (dt.date.fromisoformat(d1) - day0).days
     load = end_val * vals["exit_load_pct"] / 100.0 if held_days <= vals["exit_load_within_days"] else 0.0  # SIDs: "on or before N days"
     gain = end_val - load - start
-    tax = costs_tax.fy_tax([{"buy_date": d0, "sell_date": d1, "gain_inr": gain}], constants=costs)
+    tax = costs_tax.fy_tax([{"buy_date": d0, "sell_date": d1, "gain_inr": gain}], constants=costs, surcharge_rate=investor_surcharge(d1, costs))
     lt, lt_flags = costs_tax.is_long_term_info(d0, d1, costs)
     after = end_val - load - tax["tax_inr"]
     yrs = held_days / 365.25
@@ -2415,6 +2574,8 @@ MODEL_COVERAGE = [
     ("weekly_check_d40", "TESTED", "ranks acted on only at the week's last session (D40: midweek = WATCH)"),
     ("buy_top_n_hold_rank", "TESTED", "model.json sell_rules buy_top_n / hold_rank"),
     ("stop_loss_entry_and_high", "TESTED", "18% from entry, 20% from high, on the close, filled at the next open"),
+    ("stop_loss_dividend_rights", "TESTED", "G158: a dividend / rights amount NSE's text gives moves the entry and the peak by its "
+                                            "factor on the ex-date; without an amount no stop or trim for 20 sessions (audit #4 B3)"),
     ("trim_above_weight", "TESTED", "trim above trim_above_weight_pct back to trim_to_weight_pct (10%, D125), default_settings"),
     ("sector_cap", "TESTED", "25% of positions per sector"),
     ("ltcg_delay_band", "TESTED", "ranks 41-50 wait up to 30 days for LTCG"),
@@ -2611,7 +2772,9 @@ def walk_forward(eng, candidates: dict, start: str, end: str, step_years: int = 
     """O034 / deliverable D-03: expanding-window walk-forward. For each test fold (step_years long, from start +
     step_years), the candidate with the best post-tax CAGR on [start, last session before the fold] is chosen - only
     data up to that session is used - and its result over the fold is the segment of its own continuous post-tax curve
-    (start .. fold end) between the session before the fold and the fold's last session. Only the variant CHOICE is
+    between the session before the fold and the fold's last session. That curve is ONE run over the whole window (P4-4): a run
+    that ends with the fold takes the tax of the unfinished financial year off its last day, and the next fold paid it again.
+    A day loop never reads a later day, so the segment knows nothing from after its end. Only the variant CHOICE is
     re-made each year; no parameter is fitted. candidates: {name: Settings}. Research only."""
     cal = [d for d in eng.cal if start <= d <= end]
     bounds = []
@@ -2627,6 +2790,10 @@ def walk_forward(eng, candidates: dict, start: str, end: str, step_years: int = 
     folds, chain, chain_model = [], 1.0, 1.0
     names = sorted(candidates)
     model_name = "model" if "model" in candidates else None
+    whole = {}
+    for n in names if bounds else ():
+        eng.set_window(start, end)
+        whole[n] = dict(map(tuple, eng.simulate(candidates[n], pay_tax=True, record_trades=False)["curve"]))
     for i, b in enumerate(bounds):
         train_end = cal[cal.index(b) - 1]
         test_end = cal[cal.index(bounds[i + 1]) - 1] if i + 1 < len(bounds) else cal[-1]
@@ -2639,8 +2806,7 @@ def walk_forward(eng, candidates: dict, start: str, end: str, step_years: int = 
         chosen = sorted(ok, key=lambda n: (-scores[n], n != model_name, n))[0] if ok else None
 
         def seg(n):
-            eng.set_window(start, test_end)
-            pts = dict(map(tuple, eng.simulate(candidates[n], pay_tax=True, record_trades=False)["curve"]))
+            pts = whole[n]
             return pts[test_end] / pts[train_end] - 1.0 if pts.get(train_end) else None
 
         r = seg(chosen) if chosen else None
@@ -2656,7 +2822,8 @@ def walk_forward(eng, candidates: dict, start: str, end: str, step_years: int = 
         eng.set_window(*old)
     yrs = (dt.date.fromisoformat(end) - dt.date.fromisoformat(start)).days / 365.25
     return {"rule": "expanding window; the best post-tax CAGR on all data before each fold picks the variant for the "
-                    "fold (O034, D-03); only the choice is re-made, nothing is fitted",
+                    "fold (O034, D-03); only the choice is re-made, nothing is fitted; the fold's result is read from the "
+                    "variant's one curve over the whole window, so every tax bill counts once",
             "label": ("under 5 years - low power, information only" if yrs < 5 else "information only"),
             "window_years": round(yrs, 4), "step_years": step_years, "candidates": names, "folds": folds,
             "chained_test_return": _r(chain - 1.0, 6) if folds else None,
@@ -2695,7 +2862,7 @@ def family8_block(fam: dict | None) -> dict:
 # G254 (a), MB-1b: before the sectoral index back-fill only PROXY sectors (read from the industry's own stocks in the
 # backtest data, D131 (6)) can be 'against'; index-mapped sectors give NO_DATA there (the old note said no buy at all)
 FAMILY8_NOTE = ("before the sectoral index history in the store (the back-fill, gate P8) only PROXY sectors - read "
-                "from the industry's own stocks in the backtest data (D131 (6)) - can be 'against'; index-mapped sectors "
+                "from the industry's own index members of that day (D131 (6), G374) - can be 'against'; index-mapped sectors "
                 "give NO_DATA there, so the three variants differ mostly from the back-fill's first usable session")
 SECTOR_AGAINST_COUNT_FIELD = {"half": "sector_against_buys_at_half_size", "skip": "sector_against_candidates_skipped"}
 
@@ -2789,6 +2956,8 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     d_post = main_runs["default_50q_50m"]["post"]
     if d_post["held_across_gaps"]:
         flags.append(f"POSITIONS_VALUED_AT_LAST_CLOSE_ACROSS_GAP:{len(d_post['held_across_gaps'])}")
+    if d_post["stopped_trading"]:
+        flags.append(f"POSITIONS_CLOSED_STOPPED_TRADING:{len(d_post['stopped_trading'])}")
     if d_post["buys_cancelled_no_bar"]:
         flags.append(f"BUYS_CANCELLED_NO_EQ_BAR:{len(d_post['buys_cancelled_no_bar'])}")
     if d_post["orders_expired_unfilled"]:
@@ -3084,8 +3253,10 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     review["source_gap_handling"] = {
         "rule": "W3.1d: a session with no EQ bar is not tradable - a buy whose fill session has no bar is cancelled "
                 "(never carried across the gap); a held stock with no bar is valued at its last close and listed here; "
-                "a sell/trim waits up to max_fill_wait_sessions and is listed as expired if still unfilled.",
-        "default_50q_50m_post_tax": {k: d_post[k] for k in ("held_across_gaps", "buys_cancelled_no_bar", "buys_cancelled_no_slot",
+                "a sell/trim waits up to max_fill_wait_sessions and is listed as expired if still unfilled. P4-2: after "
+                f"{STOPPED_TRADING_SESSIONS} sessions without a price the holding is closed at its last price less the sale costs "
+                "(stopped_trading; traded_again_on is filled when it traded again later).",
+        "default_50q_50m_post_tax": {k: d_post[k] for k in ("held_across_gaps", "stopped_trading", "buys_cancelled_no_bar", "buys_cancelled_no_slot",
                                                              "orders_expired_unfilled")}}
     review["demerger_windows"] = {
         "rule": f"W3.4: no official demerger ratio / cost split from the NSE MCP get_corporate_actions (actionType OTHER, "
@@ -3122,6 +3293,8 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         "default_50q_50m_post_tax_credits": len(d_post["dividend_credits"]),
         "not_included": d_post["dividends_not_included"],
         "amount_unparsed": d_post["dividend_amount_unparsed"]}
+    review["dividends"]["band"], band_flags = dividend_band_block(eng.d, eng.bench, d_post["trades"], end)     # P4-6
+    flags += band_flags
     # G046 (D15, ST7-7): review-by-exception replaces the old blanket flag ADJUSTED_SERIES_NOT_HUMAN_REVIEWED
     review["series_review"] = eng.series_review_status()
     unreviewed = [p for p in eng.review_pending if "review" not in p]
@@ -3147,6 +3320,7 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
               "QUALITY_PIT_RECONSTRUCTED_VERIFY", "SECTOR_IS_TODAYS_CLASSIFICATION",
               "REGIME_SOURCE:" + ("PRICE_FILE" if (eng.bench.get("PRICE") or {}).get("NIFTY 50") else "STORE_FROM_2024-10-07")]
     flags += exchange_rate_flags(eng.costs, start, end)      # Audit A (AUD-A-12): from the dated entries, not fixed
+    flags += costs_tax.assumed_broker_rates(eng.costs, start, end)       # P4-3: Groww's charge of today in past years
     regime_detail = eng.regime_detail(win_days, eng.check_days(base))
     if regime_detail["unknown_check_days"]:
         flags.append(f"REGIME_UNKNOWN_CHECK_DAYS:{regime_detail['unknown_check_days']}")

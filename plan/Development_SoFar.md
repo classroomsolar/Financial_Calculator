@@ -2,6 +2,8 @@
 
 > **Build order and names: `plan/Plan.md` (D91, 14 Dec 2026; re-planned 16 Dec 2026 as a queue Jay drives plus dated gates, D104).** This file is now the detailed spec per gap ID; its batch names are old names (mapping: `plan/Plan.md` section 5). B7-1 (RU-1) and B7-3 (RU-3) are re-scoped by D106 (`plan/Gaps_list.md` section 21).
 
+> **28 Dec 2026 (D213-D227):** the reader times, the Nifty 500 and the quality lists in this file describe the engine of today. The 14 points that change them are in `plan/Plan.md` 3y, the order of work in 3z (D228); the gaps are G383-G400. The site then has fresh data by 09:00 IST on every NSE working day.
+
 **Workflow step 8 (Jay, 13 Dec 2026).** Read `plan/Decision_Register.md` first. This file is the researched build plan
 for every gap whose "Goes to" in `plan/Gaps_list.md` section 18.1 is 8 (106 rows) plus the step-8 part of the 5 split
 rows (G022, G053, G071, G104, G110), and the new rows found since (G127; G128 and G129 found in this step). Future items
@@ -16,7 +18,7 @@ rows (G022, G053, G071, G104, G110), and the new rows found since (G127; G128 an
   interactions - this plan does not repeat the solution text; read the 18.1 row of each gap ID), `plan/Decision_Register.md`
   (incl. I.7 ST7-1..ST7-10, D79, D80, D81), `plan/Audit_report.md`, `plan/Development_Report.md`,
   `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv`, CLAUDE.md; GitHub runs and jobs API (minutes, read 13 Dec 2026).
-  `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md` are old records (sources only).
+  `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md` are short since 29 Dec 2026 (D234); their last full texts: `git show c107f56:<file>`.
 * **How it was made (skills):** superpowers:writing-plans (this plan); india-quant-engine (engine rows),
   india-wealth-dashboard (website rows); file:line checks on `main` by the lead; superpowers:verification-before-completion
   and one independent verifier agent (section 12) before the merge. Firecrawl not used (D34). No engine code changed.

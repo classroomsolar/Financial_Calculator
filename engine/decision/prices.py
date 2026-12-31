@@ -85,7 +85,8 @@ def load_universe(path) -> list[dict]:
                 raise ValueError(f"duplicate symbol {sym} in {p}")
             seen.add(sym)
             fin = (r.get("is_financial") or "").strip().lower() in ("yes", "true", "1")
-            out.append({"symbol": sym, "name": (r.get("company_name") or "").strip() or None,
+            out.append({"symbol": sym, "isin": (r.get("isin") or "").strip().upper() or None,
+                        "name": (r.get("company_name") or "").strip() or None,
                         "sector": (r.get("sector") or "").strip() or None,
                         "industry": (r.get("industry") or "").strip() or None,
                         "macro_sector": (r.get("macro_sector") or "").strip() or None,
@@ -259,6 +260,21 @@ def unexplained_dates(entry: dict) -> list[str]:
     no such event in NSE's list), without the ones a reviewer CLEARED (PriceStore drops those)."""
     return sorted({f.split()[1] for f in (entry or {}).get("flags") or []
                    if f.startswith(f"{ca_overrides.UNEXPLAINED_MOVE} ") and len(f.split()) > 1})
+
+
+def break_dates(entry: dict) -> list[str]:
+    """audit #3 A6: every date across which the adjusted series is not one series (unadjusted demerger, residual or
+    unexplained jump). A one-day return over such a date is no return of the stock (sector_trend.proxy_levels)."""
+    return sorted({*demerger_dates(entry), *residual_dates(entry)})
+
+
+def without_cleared(sym: str, entry: dict | None) -> dict:
+    """audit #3 B4: a store entry without the jump flags the series review CLEARED, as PriceStore.entry gives it (for a
+    reader of the plain manifest)."""
+    e = entry or {}
+    done = {f"{RESIDUAL_FLAG} {d}" for s, d in cleared_residuals() if s == sym} | \
+        {f"{ca_overrides.UNEXPLAINED_MOVE} {d}" for s, d in ca_overrides.cleared_moves() if s == sym}
+    return {**e, "flags": [f for f in e["flags"] if f not in done]} if done and e.get("flags") else e
 
 
 def series_cut(entry: dict, asof: str) -> str | None:

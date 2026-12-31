@@ -12,6 +12,67 @@
         "status": "VERIFIED",
         "source": "https://zerodha.com/charges/",
         "note": "Zerodha equity delivery brokerage is zero. Other brokers differ; override per broker. Effective date is the start of the 2020-2026 backtest window; earlier history not checked."
+      },
+      {
+        "value": 0.001,
+        "effective_from": "2021-01-01",
+        "status": "ASSUMPTION",
+        "source": "https://groww.in/pricing",
+        "checked_on": "2026-12-30",
+        "note": "Groww's charge of 30 Dec 2026 used for earlier years (D249): Groww's page gives no start date and its past charges were not checked, so this is an assumption. 2021-01-01 = before the first day of the price store."
+      },
+      {
+        "value": 0.001,
+        "effective_from": "2026-12-30",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; same review day as the other trading charges.",
+        "status": "VERIFIED",
+        "source": "https://groww.in/pricing",
+        "as_printed": "Rs 20 or 0.1% per executed order, whichever is lower, minimum Rs 5",
+        "checked_on": "2026-12-30",
+        "note": "P4-3 (audit 1), D249: Jay's broker is Groww (D212). Share of the order's value, never less than brokerage_min_inr and never more than brokerage_max_inr; 18% GST comes on top (gst_rate). The Zerodha entry above is history. effective_from = the day the page was read."
+      }
+    ],
+    "brokerage_min_inr": [
+      {
+        "value": 5.0,
+        "effective_from": "2021-01-01",
+        "status": "ASSUMPTION",
+        "source": "https://groww.in/pricing",
+        "checked_on": "2026-12-30",
+        "note": "Groww's charge of 30 Dec 2026 used for earlier years (D249): Groww's page gives no start date and its past charges were not checked, so this is an assumption. 2021-01-01 = before the first day of the price store."
+      },
+      {
+        "value": 5.0,
+        "effective_from": "2026-12-30",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; same review day as the other trading charges.",
+        "status": "VERIFIED",
+        "source": "https://groww.in/pricing",
+        "as_printed": "minimum Rs 5",
+        "checked_on": "2026-12-30",
+        "note": "P4-3, D249: the least brokerage of one order, before GST."
+      }
+    ],
+    "brokerage_max_inr": [
+      {
+        "value": 20.0,
+        "effective_from": "2021-01-01",
+        "status": "ASSUMPTION",
+        "source": "https://groww.in/pricing",
+        "checked_on": "2026-12-30",
+        "note": "Groww's charge of 30 Dec 2026 used for earlier years (D249): Groww's page gives no start date and its past charges were not checked, so this is an assumption. 2021-01-01 = before the first day of the price store."
+      },
+      {
+        "value": 20.0,
+        "effective_from": "2026-12-30",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; same review day as the other trading charges.",
+        "status": "VERIFIED",
+        "source": "https://groww.in/pricing",
+        "as_printed": "Rs 20 or 0.1% per executed order, whichever is lower",
+        "checked_on": "2026-12-30",
+        "note": "P4-3, D249: the most brokerage of one order, before GST."
       }
     ],
     "stt_buy_rate": [
@@ -171,7 +232,7 @@
         "source": "https://gstcouncil.gov.in/sites/default/files/2024-04/finance_act_2019.pdf",
         "source_title": "The Finance Act, 2019 (No. 7 of 2019, 21 February 2019), Chapter IV, Part I 'Amendments to the Indian Stamp Act, 1899' (sections 11-21); copy of the Act on the GST Council's government site",
         "as_printed": "Schedule I, Article 56A 'Security other than debentures', (b) 'transfer of security other than debenture on delivery basis' 0.015%; new section 9A(1)(a): on a sale through a stock exchange the duty is collected 'by the stock exchange or a clearing corporation authorised by it, from its buyer'",
-        "commencement": "Section 11: Part I comes into force on the date the Central Government appoints by notification. Ministry of Finance (PIB, 30 Jun 2020): the amendments 'will come into effect from tomorrow, i.e. 1st July, 2020 vide notifications dated 30th March, 2020' - https://pib.gov.in/PressReleasePage.aspx?PRID=1635399 (the notification's own S.O. number was not read; not cited).",
+        "commencement": "Section 11: Part I comes into force on the date the Central Government appoints by notification. Ministry of Finance (PIB, 30 Jun 2020): the amendments 'will come into effect from tomorrow, i.e. 1st July, 2020 vide notifications dated 30th March, 2020' - https://pib.gov.in/PressReleasePage.aspx?PRID=1635399 (G058, 27 Dec 2026: the number is S.O. 1226(E), dated 30 March 2020; it changes S.O. 115(E) of 8 January 2020 from 1 April to 1 July 2020. Read in SCC Online's report https://www.scconline.com/blog/post/2020/03/30/provisions-of-finance-act-2019-amending-indian-stamp-act-to-come-into-force-from-1-07-2020/, which links the gazette copy egazette.nic.in/WriteReadData/2020/218957.pdf; the gazette file itself did not open).",
         "retrieved": "2026-12-11 IST (WebFetch)",
         "secondary_source_before_6c": "https://zerodha.com/charges/",
         "note": "0.015% on the buy side only, delivery. Batch 6C (6.7): primary sources replace the broker page; value unchanged. Before 1 Jul 2020 stamp duty was state-wise (not sourced here; rate_on flags such dates APPROXIMATE). No later amendment of Article 56A(b) was found in a web search on 11 Dec 2026."
@@ -227,6 +288,25 @@
         "status": "VERIFIED",
         "source": "https://support.zerodha.com/category/account-opening/resident-individual/ri-charges/articles/what-do-dp-charges-mean",
         "note": "Zerodha: Rs 3.50 CDSL + Rs 9.50 Zerodha + GST, per scrip per sell day. Broker-specific. Current value applied to the whole backtest window; past DP rates not checked."
+      },
+      {
+        "value": 23.6,
+        "effective_from": "2021-01-01",
+        "status": "ASSUMPTION",
+        "source": "https://groww.in/pricing",
+        "checked_on": "2026-12-30",
+        "note": "Groww's charge of 30 Dec 2026 used for earlier years (D249): Groww's page gives no start date and its past charges were not checked, so this is an assumption. 2021-01-01 = before the first day of the price store."
+      },
+      {
+        "value": 23.6,
+        "effective_from": "2026-12-30",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; same review day as the other trading charges.",
+        "status": "VERIFIED",
+        "source": "https://groww.in/pricing",
+        "as_printed": "Depository Rs 3.5 (male) + Groww Rs 16.5, sell side; 18% GST on DP charges",
+        "checked_on": "2026-12-30",
+        "note": "P4-3, D249: (3.50 + 16.50) x 1.18 = Rs 23.60 per share and sale, GST inside. The Zerodha entry above is history. Below Rs 100 of value Groww takes no part of its own; the engine sells nothing that small."
       }
     ],
     "slippage_rate_assumption": [
@@ -410,9 +490,22 @@
         "effective_from": "2025-04-01",
         "valid_until": "2027-03-31",
         "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
-        "status": "SECONDARY",
-        "source": "https://taxguru.in/income-tax/rebate-section-87a-tax-benefits-updates-fy-2025-26.html",
-        "note": "New-regime rebate (now s.156) is not available against tax on STCG/LTCG at special rates."
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/brief-on-budget",
+        "note": "New-regime rebate (now s.156) is not available against tax on STCG/LTCG at special rates. G058, 27 Dec 2026: the department's page replaces a news page; the value is the same.",
+        "read_on": "2026-12-27",
+        "law": "Income Tax Department, brief on the Budget 2025-26 (Finance Act 2025): under the new regime of s.115BAC, income taxed at special rates (it names s.111A and s.112) is left out when the s.87A rebate is worked out."
+      },
+      {
+        "value": false,
+        "effective_from": "2026-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-156-88",
+        "law": "Income-tax Act 2025, s.156(3): the rebate of s.156(2) 'shall not exceed income-tax payable as per the rates provided in section 202(1)'. Tax on listed shares and equity funds is charged at the rates of s.196 and s.198, not of s.202(1), so the rebate cannot reduce it.",
+        "read_on": "2026-12-27",
+        "note": "G058: the new Act's own section; the value is the same as before 1 Apr 2026. The second sentence of 'law' is the reading of the section, not its words."
       }
     ],
     "loss_carry_forward_years": [
@@ -421,9 +514,11 @@
         "effective_from": "2000-04-01",
         "valid_until": "2027-03-31",
         "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
-        "status": "SECONDARY",
-        "source": "RESEARCH_UPGRADE_SPEC.md section 4.4",
-        "note": "Only if the return is filed by the due date. STCL sets off against STCG and LTCG; LTCL only against LTCG."
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-74-64",
+        "note": "Only if the return is filed by the due date. STCL sets off against STCG and LTCG; LTCL only against LTCG. G058, 27 Dec 2026: read from the department's page of the 1961 Act (year 2025); it replaces a project file as source, same value. The page does not show since when the eight years apply, so the start date 2000-04-01 was not re-read.",
+        "read_on": "2026-12-27",
+        "law": "Income-tax Act 1961, s.74(2): no loss is carried forward for more than eight assessment years after the year in which it was first computed; s.74(1)(a) and (b): a short-term loss is set off against any capital gain, a long-term loss only against a long-term gain."
       },
       {
         "value": 8,
@@ -489,7 +584,7 @@
   "index_fund_tax_shadow": {
     "_about": "Batch 6A.8 (review C1 #8, D38/D39): the index-fund tax shadow benchmark = the matching factor TRI less the fund's expense ratio (daily accrual), with investor tax only on redemption at the end (STCG/LTCG by holding period and the rates of capital_gains_listed_equity_and_equity_mf above; no tax on the fund's internal rebalancing). Every value below is null until step 6.9 fills it from the AMC factsheet with its source and date; engine/backtest.py index_fund_shadow() then reports the shadow as NOT_COMPUTED (missing, never zero).",
     "_added_on": "2026-12-10",
-    "_status": "FILLED 20 Dec 2026 (G267): exit loads read from each scheme's own SID - 11 of 14 funds VERIFIED, 3 MISSING (Bandhan Momentum 30 150591, Bandhan Quality 30 153114, SBI Quality 30 153555; reasons in exit_loads_all_funds); the three shadow funds are NIL per their SIDs, so with the AMFI TERs every shadow input is VERIFIED and index_fund_shadow() computes. Before: PARTLY FILLED 18 Dec 2026 (MB-1b): expense_ratio_pct from AMFI's TER page; exit loads null -> NOT_COMPUTED",
+    "_status": "FILLED 20 and 27 Dec 2026 (G267, G050): exit loads read from each scheme's own SID - 13 of 14 funds VERIFIED, 1 MISSING (SBI Quality 30 153555; reason in exit_loads_all_funds); direct-plan TER VERIFIED for all 14 funds; the three shadow funds are NIL per their SIDs, so with the AMFI TERs every shadow input is VERIFIED and index_fund_shadow() computes. Before: PARTLY FILLED 18 Dec 2026 (MB-1b): expense_ratio_pct from AMFI's TER page; exit loads null -> NOT_COMPUTED",
     "funds": {
       "NIFTY 50 TRI": {
         "expense_ratio_pct": {
@@ -598,7 +693,7 @@
       }
     },
     "scheme_ter": {
-      "_about": "MB-1b (G050 rest, G231; 18 Dec 2026): the direct-plan TER (% a year) of each index fund of engine/config/mf_watchlist.csv, keyed by its AMFI scheme code, as AMFI's TER page lists it. The TER page carries no AMFI scheme code: each row is matched by fund house + index name (the 'scheme' field). Read by the probe only; a person copies a value here in a reviewed pull request (CLAUDE.md rule 2). Used by research/fund_check.proxy_rolling (G231, the PROXY line of a young fund) and to choose the shadow fund below. review_by: AMFI lists TERs month by month - re-read next month (judgement).",
+      "_about": "MB-1b (G050 rest, G231; 18 Dec 2026): the direct-plan TER (% a year) of each index fund of engine/config/mf_watchlist.csv, keyed by its AMFI scheme code, as AMFI's TER page lists it. The TER page carries no AMFI scheme code: each row is matched by fund house + index name (the 'scheme' field). Read by the probe only; a person copies a value here in a reviewed pull request (CLAUDE.md rule 2). Used by research/fund_check.proxy_rolling (G231, the PROXY line of a young fund) and to choose the shadow fund below. review_by: AMFI lists TERs month by month - re-read next month (judgement). G050, 27 Dec 2026: the two UTI funds are not in AMFI's list and come from the fund house's own page.",
       "120716": {
         "value": 0.22,
         "effective_from": "2026-12-17",
@@ -610,12 +705,15 @@
         "tracks": "NIFTY 50"
       },
       "148703": {
-        "value": null,
-        "effective_from": null,
-        "status": "TO_FILL",
-        "source": "not in the AMFI TER rows of benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST (strCat 50 'Other Scheme - Index Funds'): the scheme may be listed under another category; nothing guessed",
-        "checked_on": "2026-12-18",
-        "tracks": "NIFTY200 Momentum 30"
+        "value": 0.71,
+        "effective_from": "2026-11-30",
+        "status": "VERIFIED",
+        "source": "UTI Mutual Fund's own scheme page https://www.utimf.com/mutual-funds/uti-nifty200-momentum-30-index-fund, 'Daily TER (%)', Direct; the page gives its data as on 30 Nov 2026",
+        "checked_on": "2026-12-27",
+        "review_by": "2027-01-31",
+        "scheme": "UTI Nifty200 Momentum 30 Index Fund",
+        "tracks": "NIFTY200 Momentum 30",
+        "note": "G050: AMFI's list of index funds had no row for this scheme on 18 Dec 2026, so the fund house's own page is used. Its day (30 Nov) is earlier than the AMFI rows' (14 to 17 Dec)."
       },
       "150591": {
         "value": 0.73,
@@ -688,12 +786,15 @@
         "tracks": "NIFTY200 Momentum 30"
       },
       "152859": {
-        "value": null,
-        "effective_from": null,
-        "status": "TO_FILL",
-        "source": "not in the AMFI TER rows of benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST (strCat 50 'Other Scheme - Index Funds'): the scheme may be listed under another category; nothing guessed",
-        "checked_on": "2026-12-18",
-        "tracks": "NIFTY200 Quality 30"
+        "value": 0.63,
+        "effective_from": "2026-11-30",
+        "status": "VERIFIED",
+        "source": "UTI Mutual Fund's own scheme page https://www.utimf.com/mutual-funds/uti-nifty200-quality-30-index-fund, 'Daily TER (%)', Direct; the page gives its data as on 30 Nov 2026",
+        "checked_on": "2026-12-27",
+        "review_by": "2027-01-31",
+        "scheme": "UTI Nifty200 Quality 30 Index Fund",
+        "tracks": "NIFTY200 Quality 30",
+        "note": "G050: AMFI's list of index funds had no row for this scheme on 18 Dec 2026, so the fund house's own page is used. Its day (30 Nov) is earlier than the AMFI rows' (14 to 17 Dec)."
       },
       "153114": {
         "value": 0.51,
@@ -737,7 +838,7 @@
       }
     },
     "exit_loads_all_funds": {
-      "_about": "G267 (G050 rest, D141 (1); 20 Dec 2026): the exit load of each index fund of engine/config/mf_watchlist.csv that is NOT one of the three shadow funds above (those are in funds.<index>.exit_load_pct), keyed by AMFI scheme code, read in one sourced pass from the scheme's own Scheme Information Document (SID) on sebi.gov.in, the AMC's own website or (one fund, said in its note) AMFI's copy of the SID. exit_load_pct = % of the redemption value; exit_load_within_days = days from allotment; NIL -> 0 and 0. A factsheet, an aggregator or memory is never a source: a fund whose clause was not read stays null with status MISSING and the reason. review_by: the same convention as the TER rows (SIDs are updated yearly and loads can change by addendum - re-read then). Display / research input only; never an order.",
+      "_about": "G267 (G050 rest, D141 (1); 20 Dec 2026): the exit load of each index fund of engine/config/mf_watchlist.csv that is NOT one of the three shadow funds above (those are in funds.<index>.exit_load_pct), keyed by AMFI scheme code, read on 20 and 27 Dec 2026 from the scheme's own Scheme Information Document (SID) on sebi.gov.in, the AMC's own website or (said in the row) AMFI's copy of the SID. exit_load_pct = % of the redemption value; exit_load_within_days = days from allotment; NIL -> 0 and 0. A factsheet, an aggregator or memory is never a source: a fund whose clause was not read stays null with status MISSING and the reason. review_by: the same convention as the TER rows (SIDs are updated yearly and loads can change by addendum - re-read then). Display / research input only; never an order.",
       "148703": {
         "scheme": "UTI Nifty200 Momentum 30 Index Fund",
         "tracks": "NIFTY200 Momentum 30",
@@ -753,15 +854,15 @@
       "150591": {
         "scheme": "Bandhan NIFTY200 Momentum 30 Index Fund",
         "tracks": "NIFTY200 Momentum 30",
-        "exit_load_pct": null,
-        "exit_load_within_days": null,
-        "effective_from": null,
-        "status": "MISSING",
-        "source": null,
-        "source_text": null,
-        "checked_on": "2026-12-20",
+        "exit_load_pct": 0.0,
+        "exit_load_within_days": 0,
+        "effective_from": "2026-11-30",
+        "status": "VERIFIED",
+        "source": "Scheme Information Document, Bandhan Nifty200 Momentum 30 Index Fund, dated November 30, 2026 - https://portal.amfiindia.com/spages/13140.pdf (AMFI's copy of the SID) - Part I Highlights item XI and Part III D 'Load Structure' (p. 23)",
+        "source_text": "Exit Load: Nil",
+        "checked_on": "2026-12-27",
         "review_by": "2027-01-31",
-        "reason": "No SID / KIM of this scheme could be read on 20 Dec 2026: web searches found Bandhan SIDs on sebi.gov.in dated 29 May 2025 only for other schemes (Nifty 500 Momentum 50 - 1750161042857.pdf, Nifty 100, Nifty 50, Nifty Bank, Midcap 150, Smallcap 250, Alpha 50, Nifty 50 ETF, Business Cycle, Innovation); the bandhanmutual.com fund pages need JavaScript, so no document link could be read; aggregator pages are not a source. Next: read the SID from bandhanmutual.com's downloads in a browser and add it in a reviewed pull request."
+        "note": "The fund house's own page (bandhanmutual.com, Bandhan Nifty200 Momentum 30 Index Fund) also shows Exit Load Nil."
       },
       "152931": {
         "scheme": "Baroda BNP Paribas Nifty200 Momentum 30 Index Fund",
@@ -845,15 +946,16 @@
       "153114": {
         "scheme": "Bandhan Nifty 200 Quality 30 Index Fund",
         "tracks": "NIFTY200 Quality 30",
-        "exit_load_pct": null,
-        "exit_load_within_days": null,
-        "effective_from": null,
-        "status": "MISSING",
-        "source": null,
-        "source_text": null,
-        "checked_on": "2026-12-20",
+        "exit_load_pct": 0.25,
+        "exit_load_within_days": 15,
+        "effective_from": "2026-11-30",
+        "status": "VERIFIED",
+        "source": "Scheme Information Document, Bandhan Nifty 200 Quality 30 Index Fund, dated November 30, 2026 - https://portal.amfiindia.com/spages/14071.pdf (AMFI's copy of the SID) - Part I Highlights item XI (about p. 8) and Part III D 'Load Structure' (about p. 28)",
+        "source_text": "0.25% if redeemed on or before 15 days from the allotment date. Nil if redeemed after 15 days from the allotment date.",
+        "checked_on": "2026-12-27",
         "review_by": "2027-01-31",
-        "reason": "No SID / KIM of this scheme could be read from an allowed host on 20 Dec 2026: no copy found on sebi.gov.in (the Bandhan SIDs found there are other schemes); the bandhanmutual.com fund and NFO pages need JavaScript, so no document link could be read; the only copies found were on personalfn.com (an aggregator, not a source). Next: read the SID from bandhanmutual.com's downloads in a browser and add it in a reviewed pull request."
+        "boundary": "on_or_before: the load applies when redeemed on or before the stated day (the clause's own words)",
+        "note": "The fund house's own launch page (bandhanmutual.com/nfo/bandhan-nifty-200-quality-30-index-fund/) gives the same words."
       },
       "153546": {
         "scheme": "ICICI Prudential Nifty200 Quality 30 Index Fund",
@@ -876,9 +978,9 @@
         "status": "MISSING",
         "source": null,
         "source_text": null,
-        "checked_on": "2026-12-20",
+        "checked_on": "2026-12-27",
         "review_by": "2027-01-31",
-        "reason": "No SID / KIM of this scheme could be read on 20 Dec 2026: the sebi.gov.in SID found (mutualfundfile/dec-2024/1734343840027.pdf) is the SBI Nifty 200 Quality 30 ETF - a different, listed scheme whose exit load is 'Not applicable'; the AMFI SID copies tried (spages 14240, 14241, 14242, 14477) are other schemes; the sbimf.com SID address tried failed to load. Next: read the index fund's SID from sbimf.com and add it in a reviewed pull request."
+        "reason": "Tried again on 27 Dec 2026: the fund's Key Information Memorandum of its launch (May 2025) is on sbimf.com, but that site does not let the file be read automatically; a search extract of it reads 0.25% on or before 15 days, then Nil. The file itself and the current SID were not read, so no value is entered. No copy was found on sebi.gov.in or AMFI's portal (the SBI SIDs found there are other schemes). Next: open the current SID from sbimf.com by hand and add it in a reviewed pull request."
       }
     }
   },

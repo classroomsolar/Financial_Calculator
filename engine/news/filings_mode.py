@@ -3,7 +3,7 @@ digest task is retired, 9 Dec 2026). Stdlib only.
 
 The reader task's filings sub-agent (red-flag rules: india-745-morning-digest skill) reads the NSE filings RSS feeds
 with engine/news/filings_fetch.py and publishes the red-flag filings it found as FACTS, with the same pattern as the
-newspaper reader (engine/news/session_mode.py publish). A GitHub runner got HTTP 200 on all six feeds on 11 and
+newspaper reader (removed on 29 Dec 2026). A GitHub runner got HTTP 200 on all six feeds on 11 and
 12 Dec 2026; the runner route (Jay's choice #1 (a), D82) is built in plan item RU-2.
 
   python engine/news/filings_mode.py check   --in /tmp/filings_in_D.json --date D
@@ -38,6 +38,7 @@ if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 REPO = ENGINE.parent
 
+from news import branch_fetch  # noqa: E402
 from ops import nodeploy  # noqa: E402
 from redflags import filings  # noqa: E402
 
@@ -66,8 +67,8 @@ def check(path, date: str) -> tuple[int, list[dict]]:
     names = filings.universe_names()
     resolve = None
     try:                                    # the newspaper resolver (aliases, short names) as the second name test
-        from news import output as news_output, session_mode
-        resolve = session_mode.make_resolver(news_output.load_config(ENGINE / "config" / "news_reader.json")).resolve
+        from news import output as news_output, resolver as news_resolver
+        resolve = news_resolver.from_config(news_output.load_config(ENGINE / "config" / "news_reader.json")).resolve
     except Exception as e:  # noqa: BLE001
         print(f"check: note the resolver could not be loaded ({type(e).__name__}); names are compared directly")
     if not names:
@@ -89,7 +90,7 @@ def check(path, date: str) -> tuple[int, list[dict]]:
     return 0, items
 
 
-SESSION_ID = re.compile(r"[A-Za-z0-9_.-]{1,80}")     # G009: same rule as session_mode.SESSION_ID
+SESSION_ID = re.compile(r"[A-Za-z0-9_.-]{1,80}")     # G009
 
 
 def publish(path, date: str, *, repo: Path = REPO, remote: str = "origin", now: dt.datetime | None = None,
@@ -111,7 +112,11 @@ def publish(path, date: str, *, repo: Path = REPO, remote: str = "origin", now: 
     tmp = Path(tempfile.mkdtemp(prefix="filings_pub_"))
     wt = tmp / "wt"
     try:
-        if _git(["fetch", "-q", remote, BRANCH], repo, runner).returncode == 0:
+        state = branch_fetch.fetch(repo, remote, BRANCH, runner=runner, sleep=sleep)
+        if state == "error":                 # audit #4 D15: no answer is not "no such branch"
+            print(f"publish: branch {BRANCH} could not be read - nothing published")
+            return 1
+        if state == "ok":
             r = _git(["worktree", "add", "-q", "-B", BRANCH, str(wt), "FETCH_HEAD"], repo, runner)
         else:
             _git(["branch", "-D", BRANCH], repo, runner)

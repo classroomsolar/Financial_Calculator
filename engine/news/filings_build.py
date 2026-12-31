@@ -6,7 +6,7 @@ made after the close would be lost by a single morning fetch):
            the fallback), whatever the price job does (audit findings 08-2, 10-1)
   morning  daily_run mode morning, before the data-branch checkout
 Each fetch serves ONE file, the next morning's: evening / late -> the next NSE session; morning -> today. Window: from
-the morning fetch of the session before that date (runner/proof.log), else 09:00 IST of that session, so a filing made
+the morning fetch of the session before that date (runner/proof.log), else morning_from of that session, so a filing made
 in market hours is in the next file (06-4, audit 21 Dec 2026; before: from 15:30, and it was in no file). A filing seen
 twice is merged by its link.
 
@@ -65,9 +65,11 @@ if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 REPO = ENGINE.parent
 
-from decision import calendar  # noqa: E402
+from decision import calendar, latest21  # noqa: E402
+from news import branch_fetch  # noqa: E402
 from news import filings_fetch as ff  # noqa: E402
 from ops import nodeploy  # noqa: E402
+from ops.day_times import T  # noqa: E402
 from redflags import filings, rules, subject  # noqa: E402
 
 IST = filings.IST
@@ -82,7 +84,7 @@ STATE_SCHEMA = "filings-runner-state-1.0"
 EXACT_ROUTES = frozenset({"EXACT_SYMBOL", "EXACT_NAME", "ALIAS", "SHORT_NAME", "ALL_NSE_NAME", "ALL_NSE_SYMBOL"})
 # a feed whose every item is one event type (the feed is the disclosure itself)
 TYPE_BY_FEED = {"Reason For Encumbrance": "pledge_increase"}
-WINDOW_FROM = dt.time(9, 0)            # 06-4: the session before the file date, when its morning fetch is not recorded
+WINDOW_FROM = T["morning_from"]        # 06-4: the session before the file date, when its morning fetch is not recorded (never later than that fetch)
 MORNING_FROM = dt.time(9, 0)           # an evening / late fetch that starts after midnight but before 09:00 serves today
 PUSH_TRIES = 5
 PUSH_RETRY_SLEEP_S = 15
@@ -143,7 +145,7 @@ def _failed_in(r: dict) -> list[str]:
 
 def window_start(target: dt.date, holidays: dict | None, records=()) -> dt.datetime:
     """The first morning fetch made on the NSE session before `target` that read every feed (runner/proof.log), else
-    09:00 IST of that session (06-4): what was filed after that fetch is in no earlier file."""
+    WINDOW_FROM of that session (06-4): what was filed after that fetch is in no earlier file."""
     d = previous_session(target, holidays)
     times = [t for r in records if r.get("slot") == "morning" and r.get("target_date") == d.isoformat()
              and r.get("published") is True and not _failed_in(r) for t in [_fetched(r)] if t and t.date() == d]
@@ -183,17 +185,24 @@ def standing_feeds(target: dt.date, cov: dict, raw: dict) -> dict:
     return {**raw, "feeds": feeds, "feed_notes": notes}
 
 
-def coverage(target: dt.date, records: list[dict]) -> tuple[dict, list[str]]:
+def coverage(target: dt.date, records: list[dict], holidays: dict | None = None) -> tuple[dict, list[str]]:
     """What the fetches made for `target` read -> ({slot: {fetched_at_ist, feeds {name: state}}}, gaps) (06-5).
     records = the proof.log records of that date (published ones), this fetch included, oldest first. Gaps:
       "<slot> fetch"        no such fetch (the morning one must be made on the date itself; it is a gap until then). A
                             late fetch on the evening's own day also covers the evening: NSE's feed keeps the whole day
       "<feed> on <date>"    the feed's last read on that calendar day failed: what was filed that day may be lost
+      "fetch of <date>"     no fetch on a day without trading between the last session and the file date (audit 1, P1-10)
     An earlier day's failure is never repaired by a later day's fetch, because the feed then no longer holds it.
     G349: a failed try never replaces a good one of the same slot and calendar day. The good state stays, and
     "failed_try" {fetched_at_ist, read_until {feed: time of its last good read}} says until when it holds."""
     recs = sorted((r for r in records if r.get("target_date") == target.isoformat() and r.get("slot") in SLOTS
                    and r.get("published") is True and _fetched(r)), key=_fetched)
+    # audit 1 (R3): an evening or late fetch that GitHub started after midnight saw only the new day's feed: what NSE filed that
+    # evening is in no file, so it does not count as that fetch (the same rule as judge_proof)
+    # audit 1 (P1-10): and it must be the evening of the last session: Saturday's fetch does not hold Friday's filings
+    eve = previous_session(target, holidays)
+    seen_on = {_fetched(r).date() for r in recs if _fetched(r).time() >= MORNING_FROM}
+    by_night = {r["slot"] for r in recs if _fetched(r).date() == eve and _fetched(r).time() >= MORNING_FROM}
     cov, days = {}, {}
     for r in recs:
         feeds = {n: (f or {}).get("state") for n, f in (r.get("feeds") or {}).items()}
@@ -201,11 +210,15 @@ def coverage(target: dt.date, records: list[dict]) -> tuple[dict, list[str]]:
         for n, st in feeds.items():
             days.setdefault(_fetched(r).date(), {})[n] = st
     gaps = []
-    late_same_day = any(r["slot"] == "late" and _fetched(r).date() < target for r in recs)
-    if "evening" not in cov and not late_same_day:
+    if not by_night & {"evening", "late"}:
         gaps.append("evening fetch")
-    if "late" not in cov:
+    if "late" not in by_night:
         gaps.append("late fetch")
+    d = eve + dt.timedelta(days=1)
+    while d < target:
+        if d not in seen_on:
+            gaps.append(f"fetch of {d.isoformat()}")
+        d += dt.timedelta(days=1)
     if not any(r["slot"] == "morning" and _fetched(r).date() == target for r in recs):
         gaps.append("morning fetch")
     last_day = max(days, default=None)
@@ -234,6 +247,38 @@ def company_of(title: str) -> str:
     return " ".join((title or "").split(" - ")[0].split())[:COMPANY_MAX]
 
 
+# "https://nsearchives.nseindia.com/corporate/JKCEMENT_29122026181500_Notice.pdf": NSE's own file name begins with the symbol,
+# mostly; some firms' files carry a user name ("jessydenny_..."), so the name must agree
+_LINK_SYMBOL = re.compile(r"/corporate/([A-Z0-9&-]+?)(\d*)_\d{8,}")
+
+
+def resolve_filing(resolve, company: str, link: str | None, names: dict) -> dict:
+    """audit 1 (P1-5): the company of an NSE feed item. The resolver first; when it finds nothing: the listed name itself (the list of
+    names that papers use for two companies is not for NSE's own titles), then the symbol in NSE's file name, when the name agrees."""
+    if not company:
+        return {"status": "UNRESOLVED", "nse_symbol": None, "detail": "no name"}
+    try:
+        rec = resolve(company)
+    except Exception as e:  # noqa: BLE001 - a resolver fault never makes a symbol
+        rec = {"status": "UNRESOLVED", "nse_symbol": None, "detail": f"resolver error {type(e).__name__}"}
+    if rec.get("nse_symbol"):
+        return rec
+    from news.resolver import GENERIC_TAIL, SHORT_BLOCK, norm
+    mine = norm(company)
+    same = [s for s, n in names.items() if norm(n) == mine]
+    if len(same) == 1:
+        return {"status": "EXACT_NAME", "nse_symbol": same[0], "detail": "listed name"}
+    m = _LINK_SYMBOL.search(link or "")
+    for sym in ((m[1] + m[2], m[1]) if m else ()):
+        if sym in names:
+            a, b = ([w for w in norm(t).split() if w not in GENERIC_TAIL] for t in (company, names[sym]))
+            if a and b and a[0] == b[0] and (a[0] not in SHORT_BLOCK or len(set(a) & set(b)) >= 2):
+                return {"status": "EXACT_SYMBOL", "nse_symbol": sym, "by_link": True,
+                        "detail": "symbol in NSE's file name, the name agrees"}
+            break
+    return rec
+
+
 def _word_span(text: str, kw: str) -> tuple[int, int] | None:
     i = text.lower().find((kw or "").lower())
     if not kw or i < 0:
@@ -259,10 +304,11 @@ def item_types(it: dict) -> list[tuple[str, str | None]]:
         return [(TYPE_BY_FEED[feed], None)]
     desc = it.get("description") or ""
     text = f"{it.get('title') or ''} - {desc}" if desc else (it.get("title") or "")
-    if rules.about_trading_by_others(text):
-        return []                       # trading in the company's shares by other people (rules.filing_evidence)
-    found = rules.classify(text, names=subject.names_of(None, company_of(it.get("title") or "")))
-    return [(t, keyword_phrase(text, v["keyword"])) for t, v in sorted(found.items()) if not v["negated"]]
+    names = subject.names_of(None, company_of(it.get("title") or ""))
+    found = rules.classify(text, names=names)
+    # audit #4 A1: judged for each event, as in rules.filing_evidence; an order on the company itself is stored
+    return [(t, keyword_phrase(text, v["keyword"])) for t, v in sorted(found.items())
+            if not v["negated"] and not rules.traded_by_others(t, text, names)]
 
 
 def title_for(company: str, description: str, feed: str, kw: str | None) -> str:
@@ -297,9 +343,10 @@ def summary_for(feed: str, typ: str, kw: str | None) -> str:
     return s
 
 
-def facts_from_raw(raw: dict, *, resolve) -> tuple[list[dict], dict]:
+def facts_from_raw(raw: dict, *, resolve, names: dict | None = None) -> tuple[list[dict], dict]:
     """Raw fetch output -> (fact items, report {flagged, unresolved, skipped})."""
     out, unresolved, skipped = [], [], 0
+    names = filings.universe_names() if names is None else names
     for it in raw.get("items") or []:
         types = item_types(it)
         if not types:
@@ -307,10 +354,7 @@ def facts_from_raw(raw: dict, *, resolve) -> tuple[list[dict], dict]:
             continue
         feed = it["feed"]
         company = company_of(it.get("title") or "")
-        try:
-            rec = resolve(company) if company else {"status": "UNRESOLVED", "nse_symbol": None, "detail": "no name"}
-        except Exception as e:  # noqa: BLE001 - a resolver fault never makes a symbol
-            rec = {"status": "UNRESOLVED", "nse_symbol": None, "detail": f"resolver error {type(e).__name__}"}
+        rec = resolve_filing(resolve, company, it.get("link"), names)
         sym = rec.get("nse_symbol")
         if not sym or rec.get("status") not in EXACT_ROUTES:
             unresolved.append({"feed": feed, "company": company, "types": [t for t, _ in types],
@@ -321,8 +365,9 @@ def facts_from_raw(raw: dict, *, resolve) -> tuple[list[dict], dict]:
         whole = len(desc) < ff.DESC_MAX          # 06-3: a description the fetch had to cut can never confirm
         for typ, kw in types:
             sure = feed not in TYPE_BY_FEED and whole and rules.filing_confirms(typ, full, subject.names_of(sym, company))
-            out.append({"symbol": sym, "company": company, "type": typ,
-                        "title": title_for(company, it.get("description") or "", feed, kw),
+            # audit 1 (P1-14): the branch is public: no PAN, e-mail address or telephone number out of NSE's text (D174)
+            out.append({"symbol": sym, "company": latest21._clean(names.get(sym, company) if rec.get("by_link") else company), "type": typ,
+                        "title": latest21._clean(title_for(company, it.get("description") or "", feed, kw))[:TITLE_MAX],
                         "link": it["link"], "published_ist": it["published_ist"],
                         "summary": summary_for(feed, typ, kw), "source": f"NSE-RSS {feed}",
                         "link_kind": it.get("link_kind", "feed"), "date_kind": it.get("date_kind", "published"),
@@ -339,8 +384,11 @@ EVENT_FEED = "Board Meetings"
 EVENT_SOURCE = f"NSE-RSS {EVENT_FEED}"
 EVENT_KINDS = ("RESULTS", "BOARD_MEETING")
 SKIP_REASONS = ("NO_DESCRIPTION", "NO_DATE_IN_TEXT", "DATE_NOT_TIED_TO_MEETING", "AMBIGUOUS_MEETING_DATE",
-                "MEETING_DATE_OUT_OF_RANGE", "UNRESOLVED")
+                "MEETING_DATE_OUT_OF_RANGE", "MEETING_CANCELLED", "MEETING_POSTPONED", "UNRESOLVED")
 EVENT_FIELDS = ("symbol", "company", "kind", "meeting_date", "date_text", "link", "feed_date", "source", "summary")
+# audit #4 A7: a notice that cancels or moves a meeting also says which date is off; redfeed.load_events takes that date of an
+# earlier notice away. Optional list doc["events_off"]: files made before it stay valid.
+OFF_FIELDS = ("symbol", "company", "meeting_date", "link", "feed_date")
 EVENT_RANGE_DAYS = (60, 120)      # a meeting date more than 60 days before / 120 days after the feed date is refused
 EVENTS_MAX = 500
 _MON = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov",
@@ -354,12 +402,90 @@ _DATE_PATTERNS = (
     (re.compile(r"\b(\d{1,2})[\-/.](\d{1,2})[\-/.](\d{4})\b"), ("d", "n", "y")),      # Indian order: day first
 )
 # the words just before a date that make it the meeting date ("held on", "scheduled on", "meeting date:")
-_TIED = re.compile(r"meeting\b[^.;|]{0,80}?(?:\bon|\bdate\s*[:\-]?)\s*"
-                   r"(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s*)?$", re.I)
+_DAY = r"(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s*)?(?:the\s+)?"       # "on Tuesday, the 12th January" (audit 1, R3)
+_TIED = re.compile(r"(?:meeting\b[^.;|]{0,160}?(?:\bon|\bdate\s*[:\-]?)|\bdate of (?:the )?(?:board )?meeting(?:\s+is|\s*[:\-])?)\s*"
+                   + _DAY + "$", re.I)
 # a date right after these words is a period end, a record date or the letter's own date, never the meeting date
 _NOT_MEETING = re.compile(r"\b(?:ended|ending|period|quarter|year|half|record|ex-?date|closure|dated|letter|"
-                          r"intimation|submitted|published)\b[^.;|]{0,12}$", re.I)
+                          r"intimation|submitted|published)\b(?:[^.;|]{0,12}|\s+(?:on\s+)?" + _DAY + ")$", re.I)
 _RESULTS = re.compile(r"\bresults?\b", re.I)
+# audit #3 D3: the meeting itself is called off or moved ("cancellation of shares", "deferred tax" are other things)
+# audit #4 D6: "deferred tax" and "deferred revenue" are items of the accounts, nobody moves a meeting with them
+_MOVED_WORD = (r"(?:postponed|pre-?poned|re-?scheduled|adjourned|deferred(?! (?:tax|revenue|income|payment|consideration|"
+               r"compensation|liabilit|asset|annuit|premium|expen|share|stock)))")
+# the words from the LAST "meeting" up to the word that calls it off: a date in between is a date that is off
+_CANCELLED = re.compile(r"\bmeeting\b(?P<mid>(?:(?!\bmeeting\b)[^.;|]){0,160}?)\b(?:cancell?ed|called off|withdrawn)\b", re.I)
+_CANCELLING = re.compile(r"\bcancell?(?:ation|ed|ing)(?: of)?(?: the| its)?(?: \w+){0,3} meeting\b", re.I)
+# "... 30-Dec-2026 and the record date is cancelled": something else is off, not the meeting (in doubt the date stays, it blocks)
+_OTHER_OFF = re.compile(r"(?:,|\b(?:and|but|while|hence))\s+(?:\w+\s+){0,3}(?:notice|intimation|letter|announcement|record|ex-?date|"
+                        r"closure|window|issue|dividend|buy-?back|bonus|split|agm|egm|committee|proposal)\b|\bnot (?:been )?$", re.I)
+# the meeting of somebody else: "the audit committee meeting", "the meeting of the creditors"
+_NOT_BOARD = re.compile(r"\b(?:committee|general|members|shareholders|creditors|lenders)\W+$", re.I)
+_NOT_BOARD_OF = re.compile(r"\s*of (?:the )?(?:\w+ ){0,4}(?:committee|members|shareholders|creditors|lenders)\b", re.I)
+# the words before the date of the meeting that takes the place of a cancelled one
+_INSTEAD = re.compile(r"\b(?:will|shall|now|new date|revised date)\b[^.;|\d]{0,60}$", re.I)
+# audit 1 (P1-17): "change in date of Board Meeting from ... to ...", "will now be held on", "advanced from ... to ..."
+_MOVED = re.compile(rf"\bchange (?:in|of) (?:the )?date of(?: the| its)?(?: \w+){{0,3}} meeting\b|\bmeeting\b[^.;|]{{0,160}}?\b(?:will|shall) now be held\b|"
+                    rf"\bmeeting\b[^.;|]{{0,160}}?\badvanced\b|\bmeeting\b[^.;|]{{0,160}}?\b{_MOVED_WORD}\b|\b{_MOVED_WORD}(?: the| its)?(?: \w+){{0,3}} meeting\b|"
+                    r"\b(?:postponement|pre-?ponement|re-?scheduling|adjournment) of(?: the| its)?(?: \w+){0,3} meeting\b", re.I)
+# the words before a date that is the OLD one in such a notice, and before the new one
+_OLD_DATE = re.compile(r"\b(?:from|instead of|earlier|originally|previously|in place of|in lieu of)\b[^.;|\d]{0,40}$|"
+                       r"(?<!re-)(?<!now )\bscheduled (?:for|on|to be held on)\s*$", re.I)
+_NEW_DATE = re.compile(r"\b(?:to|till|until|on|for|now)\s*(?:be held on\s*)?" + _DAY + "$", re.I)
+# audit 1 (R3): "to be held on 12-Jan-2027 instead of 05-Jan-2027": moved, without a word for it
+_INSTEAD_OF = re.compile(r"\b(?:instead of|in place of|in lieu of|and not)\s*(?:on\s+)?" + _DAY + "$", re.I)
+
+
+# audit #4 D6: "the record date is changed to 05-Jan-2027": a date these words speak of, up to the next "meeting"
+_OTHER_DATE = re.compile(r"\b(?:record date|ex-?date|book closure|trading window|cut-?off date|payment date)\b"
+                         r"(?:(?!\bmeeting\b)[^.;|]){0,60}$", re.I)
+_NAMED = re.compile(r"\bmeeting\b[^.;|]{0,80}?(?<!\bas )(?:\b(?:on|of|for|from)|\bdate\s*[:\-]?)\s*"
+                    + _DAY + "$", re.I)
+
+
+def _other(before: str) -> bool:
+    return bool(_NOT_MEETING.search(before) or _OTHER_DATE.search(before))
+
+
+def _moved_to(text: str, dates: list) -> dict:
+    """The new date(s) of a postponed or preponed meeting: the ones after the word that moves it, never the old one."""
+    end = _MOVED.search(text).end()             # audit #4 D6: the word that moves the MEETING, not the first such word
+    out = {}
+    for s, _e, d, words in dates:
+        before = text[max(0, s - 120):s]
+        if s > end and _NEW_DATE.search(before) and not _OLD_DATE.search(before) and not _other(before):
+            out.setdefault(d, words)
+    return out or _in_its_place(text, dates, end)
+
+
+def _in_its_place(text: str, dates: list, end: int) -> dict:
+    """The date(s) after `end` that the text gives for the meeting that takes the place: "will now be held on", "new date:"."""
+    out = {}
+    for s, _e, d, words in dates:
+        before = text[max(0, s - 120):s]
+        if s > end and _INSTEAD.search(before) and not _OLD_DATE.search(before) and not _other(before):
+            out.setdefault(d, words)
+    return out
+
+
+def _cancelled(text: str, dates: list) -> tuple[bool, set, dict]:
+    """Is the meeting called off -> (yes or no, the dates that are off, the date(s) of a meeting in its place)."""
+    off, end = set(), None
+    for m in _CANCELLED.finditer(text):
+        inside = [x for x in dates if m.start() < x[0] < m.end()]
+        tail = text[inside[-1][1]:m.end("mid")] if inside else m.group("mid")
+        if _NOT_BOARD.search(text[:m.start()]) or _NOT_BOARD_OF.match(m.group("mid")) or _OTHER_OFF.search(tail):
+            continue
+        end = m.end() if end is None else end
+        off |= {d for s, _e, d, _w in inside if not _other(text[max(0, s - 120):s])}
+    for m in _CANCELLING.finditer(text):
+        end = m.end() if end is None else end
+        if not re.search(r"schedul|pone|adjourn", m.group(0), re.I):      # "cancellation and rescheduling of ... to <new date>"
+            off |= {d for s, _e, d, _w in dates if s >= m.end() and re.fullmatch(r"[^.,;|\d]{0,60}", text[m.end():s])
+                    and not _other(text[max(0, s - 120):s])}
+    if end is None:
+        return False, set(), {}
+    return True, off, {d: w for d, w in _in_its_place(text, dates, end).items() if d not in off}
 
 
 def _dates_in(text: str) -> list[tuple[int, int, dt.date | None, str]]:
@@ -384,25 +510,57 @@ def meeting_date(text: str, feed_date: dt.date | None = None) -> tuple[str | Non
     the date words as written). Rules: a calendar date tied to the word "meeting" ("held on", "scheduled on",
     "meeting date:") counts; a date right after a period / record / letter word never does; two different tied dates
     = ambiguous; none = skipped with its reason. Never guessed (D111 (11), G173)."""
+    return _read_meeting(text, feed_date)[0]
+
+
+def dates_off(text: str, feed_date: dt.date | None = None) -> list[str]:
+    """The meeting date(s) this notice itself names as cancelled or moved away from (audit #4 D6, A7). In doubt none: a date
+    that stays only blocks a Buy, a date wrongly taken away would hide a results day."""
+    return _read_meeting(text, feed_date)[1]
+
+
+def _read_meeting(text: str, feed_date: dt.date | None) -> tuple[tuple, list[str]]:
     text = " ".join((text or "").split())
     if not text:
-        return None, "NO_DESCRIPTION", None
+        return (None, "NO_DESCRIPTION", None), []
     dates = [x for x in _dates_in(text) if x[2] is not None]
-    if not dates:
-        return None, "NO_DATE_IN_TEXT", None
-    tied = {}
+    tied, named = {}, {}
+    plain, swapped = set(), set()                       # dates of no other thing; dates another one takes the place of
     for s, _e, d, words in dates:
         before = text[max(0, s - 120):s]
-        if _TIED.search(before) and not _NOT_MEETING.search(before):
+        if _other(before):
+            continue
+        plain.add(d)
+        if _INSTEAD_OF.search(before) and tied:
+            swapped.add(d)
+            continue
+        if _TIED.search(text[max(0, s - 220):s]):
             tied.setdefault(d, words)
+        if _NAMED.search(before) or _OLD_DATE.search(before):
+            named[d] = named.get(d, True) and bool(re.search(r"\bdate\s*[:\-]?\s*$", before, re.I))
+    moved = _moved_to(text, dates) if _MOVED.search(text) else None
+    called_off, off, instead = _cancelled(text, dates)
+    if called_off:                                       # audit #3 D3: no meeting, so no date
+        # audit #4 D6: also when the meeting that is off was moved before; only a date given in its place counts
+        tied = {d: w for d, w in {**(moved or {}), **instead}.items() if d not in off}
+        if not off and len(plain) == 1:                  # audit 1 (R3): the date of the company's own letter does not count
+            off = set(named)                             # "The meeting was to be held on ... . The meeting has been cancelled."
+    elif moved is not None:                              # never the old date: the new one, or none when it is not given
+        # a bare "MEETING DATE: ..." field of a moved meeting can be the old or the new one: not known, so it is not off
+        tied, off = moved, {d for d, field in named.items() if not field}
+    elif swapped:
+        off = swapped
+    off = sorted(d.isoformat() for d in off - set(tied))
     if not tied:
-        return None, "DATE_NOT_TIED_TO_MEETING", None
+        why = "MEETING_CANCELLED" if called_off else "NO_DATE_IN_TEXT" if not dates else \
+            "MEETING_POSTPONED" if moved is not None else "DATE_NOT_TIED_TO_MEETING"
+        return (None, why, None), off
     if len(tied) > 1:
-        return None, "AMBIGUOUS_MEETING_DATE", None
+        return (None, "AMBIGUOUS_MEETING_DATE", None), []
     d, words = next(iter(tied.items()))
     if feed_date is not None and not (-EVENT_RANGE_DAYS[0] <= (d - feed_date).days <= EVENT_RANGE_DAYS[1]):
-        return None, "MEETING_DATE_OUT_OF_RANGE", words[:40]
-    return d.isoformat(), None, words[:40]
+        return (None, "MEETING_DATE_OUT_OF_RANGE", words[:40]), []
+    return (d.isoformat(), None, words[:40]), off
 
 
 # ---------------------------------------------------------------- G175 (NR-3): masked shape of a description
@@ -444,7 +602,7 @@ def masked_shape(text: str, feed_date: dt.date | None = None) -> dict:
         tied = False
         for s, _e, _d, _w in reads:
             ctx = text[max(0, s - 120):s]
-            tied = tied or bool(_TIED.search(ctx) and not _NOT_MEETING.search(ctx))
+            tied = tied or bool(_TIED.search(ctx) and not _other(ctx))
         tokens.append({"before": before, "shape": _token_shape(tok), "rule_reads": bool(reads), "tied": tied})
     out = {"len": len(text), "tokens": tokens, "verdict": "PARSED" if day else why}
     if day:
@@ -505,18 +663,16 @@ def event_summary(kind: str, day: str) -> str:
             "the case against (results soon), never a red flag. Verify on the NSE link.")
 
 
-def events_from_raw(raw: dict, *, resolve) -> tuple[list[dict], list[dict]]:
+def events_from_raw(raw: dict, *, resolve, names: dict | None = None) -> tuple[list[dict], list[dict], list[dict]]:
     """The Board Meetings feed items of one fetch -> (dated events, skipped [{symbol|None, company, link,
-    feed_date, reason}]). EXACT resolver routes only (as the red-flag facts, D108 (6))."""
-    events, skipped = [], []
+    feed_date, reason}], dates that are off [{OFF_FIELDS}]). EXACT resolver routes only (as the red-flag facts, D108 (6))."""
+    events, skipped, off = [], [], []
+    names = filings.universe_names() if names is None else names
     for it in raw.get("items") or []:
         if it.get("feed") != EVENT_FEED:
             continue
         company = company_of(it.get("title") or "")
-        try:
-            rec = resolve(company) if company else {"status": "UNRESOLVED", "nse_symbol": None}
-        except Exception:  # noqa: BLE001 - a resolver fault never makes a symbol
-            rec = {"status": "UNRESOLVED", "nse_symbol": None}
+        rec = resolve_filing(resolve, company, it.get("link"), names)
         sym = rec.get("nse_symbol") if rec.get("status") in EXACT_ROUTES else None
         base = {"symbol": sym, "company": company, "link": it.get("link"), "feed_date": it.get("published_ist")}
         if sym is None:
@@ -528,6 +684,7 @@ def events_from_raw(raw: dict, *, resolve) -> tuple[list[dict], list[dict]]:
             fd = None
         desc = it.get("description") or ""
         day, why, words = meeting_date(desc, fd)
+        off += [{**base, "meeting_date": d} for d in dates_off(desc, fd)]
         if day is None:
             skipped.append({**base, "reason": why})
             continue
@@ -535,16 +692,28 @@ def events_from_raw(raw: dict, *, resolve) -> tuple[list[dict], list[dict]]:
         events.append({"symbol": sym, "company": company, "kind": kind, "meeting_date": day, "date_text": words,
                        "link": it.get("link"), "feed_date": it.get("published_ist"), "source": EVENT_SOURCE,
                        "summary": event_summary(kind, day)})
-    return events, skipped
+    return events, skipped, off
 
 
-def _merge_events(old: list, new: list) -> list[dict]:
-    """Old (already published) first, then new; one row per (symbol, kind, meeting date), the earliest notice kept."""
+def last_off(rows) -> dict:
+    """{(symbol, meeting date): the time of the last notice that took this date away}."""
     out = {}
+    for o in rows:
+        k = (o["symbol"], o["meeting_date"])
+        out[k] = max(out.get(k, ""), o["feed_date"])
+    return out
+
+
+def _merge_events(old: list, new: list, off: list = ()) -> list[dict]:
+    """Old (already published) first, then new; one row per (symbol, kind, meeting date), the earliest notice kept - but one
+    that names the date again after it was called off comes before the ones older than that (audit #4 A7)."""
+    out, gone = {}, last_off(off)
     for e in list(old) + list(new):
         k = (e["symbol"], e["kind"], e["meeting_date"])
-        if k not in out or str(e["feed_date"]) < str(out[k]["feed_date"]):
-            out[k] = e
+        rank = (str(e["feed_date"]) < gone.get((e["symbol"], e["meeting_date"]), ""), str(e["feed_date"]))
+        if k not in out or rank < out[k][0]:
+            out[k] = (rank, e)
+    out = {k: e for k, (_r, e) in out.items()}
     return sorted(out.values(), key=lambda e: (e["meeting_date"], e["symbol"], e["kind"]))[:EVENTS_MAX]
 
 
@@ -555,8 +724,20 @@ def _merge_skipped(old: list, new: list) -> list[dict]:
     return sorted(out.values(), key=lambda s: (str(s.get("feed_date")), str(s.get("company"))))[:EVENTS_MAX]
 
 
+def _merge_off(old: list, new: list) -> list[dict]:
+    out = {(o["symbol"], o["meeting_date"], o["link"], o["feed_date"]): o for o in list(old) + list(new)}
+    return sorted(out.values(), key=lambda o: (o["feed_date"], o["symbol"], o["meeting_date"]))[-EVENTS_MAX:]
+
+
+def _is_date(text: str) -> bool:
+    try:
+        return bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", text)) and dt.date.fromisoformat(text) is not None
+    except ValueError:
+        return False
+
+
 def check_events(doc: dict) -> list[str]:
-    """Problems with the optional events / events_skipped of a filings file ([] = valid; a file without them, e.g.
+    """Problems with the optional events / events_skipped / events_off of a filings file ([] = valid; a file without them, e.g.
     the Claude edition, is valid)."""
     probs = []
     if not isinstance(doc, dict):
@@ -591,6 +772,15 @@ def check_events(doc: dict) -> list[str]:
             probs.append(f"{p}: feed_date must be an IST time on or before the file date {day}")
         if len(e["summary"].split()) > 40 or len(e["date_text"]) > 40 or len(e["company"]) > COMPANY_MAX:
             probs.append(f"{p}: summary over 40 words, date_text over 40 or company over {COMPANY_MAX} characters")
+    off = doc.get("events_off", [])
+    if not isinstance(off, list) or len(off) > EVENTS_MAX:
+        return probs + [f"events_off must be a list of {EVENTS_MAX} or fewer"]
+    for i, o in enumerate(off):
+        if not isinstance(o, dict) or set(o) != set(OFF_FIELDS) or not all(isinstance(x, str) and x for x in o.values()) \
+                or not filings.SYMBOL_RE.match(o["symbol"]) or not _is_date(o["meeting_date"]) \
+                or not filings.IST_RE.match(o["feed_date"]) or o["feed_date"][:10] > day:
+            probs.append(f"events_off[{i}]: needs exactly the fields {list(OFF_FIELDS)}: an NSE symbol, a date and an IST time "
+                         f"on or before {day}")
     for i, s in enumerate(sk):
         if not isinstance(s, dict) or s.get("reason") not in SKIP_REASONS or not s.get("company"):
             probs.append(f"events_skipped[{i}]: needs company and a reason from {list(SKIP_REASONS)}")
@@ -600,7 +790,7 @@ def check_events(doc: dict) -> list[str]:
 
 
 def build(raw: dict, date: str, *, resolve, names: dict | None, now: dt.datetime, old_items=(),
-          mode: str = filings.RUNNER_MODE, old_events=(), old_skipped=(), covered=None, truncated=()) -> tuple[dict, dict]:
+          mode: str = filings.RUNNER_MODE, old_events=(), old_skipped=(), old_off=(), covered=None, truncated=()) -> tuple[dict, dict]:
     """Raw fetch output (+ the facts already published for `date`) -> (filings_<date>.json document, report).
     Every item goes through filings.check_input (the Claude route's own checks, incl. the company-name test).
     NR-2 (G173): the Board Meetings items also give dated events (doc["events"]) and their skips
@@ -614,15 +804,19 @@ def build(raw: dict, date: str, *, resolve, names: dict | None, now: dt.datetime
     rep["facts_new"] = sum(1 for i in valid if _key(i) not in old_keys)
     doc = filings.build_doc(date, valid, raw.get("feeds"), now, feed_notes=raw.get("feed_notes") or None, mode=mode, truncated=truncated,
                             **({"coverage": covered[0], "gaps": covered[1]} if covered else {}))
-    ev, sk = events_from_raw(raw, resolve=resolve)
+    ev, sk, off = events_from_raw(raw, resolve=resolve)
     note = doc.pop("note")
-    doc["events"] = _merge_events(old_events, ev)
+    off = _merge_off(old_off, off)
+    doc["events"] = _merge_events(old_events, ev, off)
     doc["events_skipped"] = _merge_skipped(old_skipped, sk)
+    if off:
+        doc["events_off"] = off
     doc["note"] = note
     bad = check_events(doc)
     if bad:                       # never publish a bad event row: drop the events, keep the red-flag facts
         rep["rejected"] = rep["rejected"] + [f"events: {b}" for b in bad[:10]]
         doc["events"], doc["events_skipped"] = [], []
+        doc.pop("events_off", None)
     rep["events"], rep["events_skipped"] = len(doc["events"]), len(doc["events_skipped"])
     return doc, rep
 
@@ -664,7 +858,8 @@ def next_state(raw: dict, prev: dict | None, slot: str) -> dict:
         st = (raw.get("feeds") or {}).get(name)
         has_undated = any(i.get("feed") == name and i.get("date_kind") == "fetched" for i in raw.get("items") or [])
         # audit #2 A-F9: a feed that is empty once ("quiet") keeps its ids too, else its old filings come back as new ones
-        if st == "undated" or has_undated or (st in ("failed", "quiet") and prev_seen.get(name)):
+        # audit #3 D8: in every other state as well, as long as the feed has ids (one dated item had wiped them)
+        if st == "undated" or has_undated or prev_seen.get(name):
             seen[name] = list(ids)
     return {"schema_version": STATE_SCHEMA, "last_fetch_ist": raw.get("fetched_at_ist"), "last_slot": slot,
             "seen": dict(sorted(seen.items()))}
@@ -750,10 +945,18 @@ def _git(args, cwd, runner=subprocess.run):
     return runner(["git", *args], cwd=str(cwd), capture_output=True, text=True)
 
 
-def read_branch(repo: Path, remote: str, paths, runner=subprocess.run) -> dict:
+class BranchUnreadable(RuntimeError):
+    """The remote gave no answer: not the same as "no such branch"."""
+
+
+def read_branch(repo: Path, remote: str, paths, runner=subprocess.run, sleep=time.sleep) -> dict:
     """{path: text or None} from the remote filings-facts head (None = branch or file not there)."""
     out = {p: None for p in paths}
-    if _git(["fetch", "-q", remote, BRANCH], repo, runner).returncode != 0:
+    # audit #4 D15: asked again after a network fault - without the seen ids the old undated filings come back as new
+    state = branch_fetch.fetch(repo, remote, BRANCH, runner=runner, sleep=sleep)
+    if state == "error":                   # audit 1 (R3): still no answer after every try
+        raise BranchUnreadable(BRANCH)
+    if state != "ok":
         return out
     for p in paths:
         r = _git(["show", f"FETCH_HEAD:{p}"], repo, runner)
@@ -771,7 +974,13 @@ def publish_files(compose, *, allowed: set, message: str, repo: Path, remote: st
         tmp = Path(tempfile.mkdtemp(prefix="filings_runner_"))
         wt = tmp / "wt"
         try:
-            if _git(["fetch", "-q", remote, BRANCH], repo, runner).returncode == 0:
+            state = branch_fetch.fetch(repo, remote, BRANCH, runner=runner, sleep=sleep, tries=1)
+            if state == "error":             # audit #4 D15: no answer is not "no such branch"; the next round asks again
+                why = "the branch could not be read"
+                if attempt < PUSH_TRIES - 1:
+                    sleep(PUSH_RETRY_SLEEP_S)
+                continue
+            if state == "ok":
                 r = _git(["worktree", "add", "-q", "-B", BRANCH, str(wt), "FETCH_HEAD"], repo, runner)
             else:
                 _git(["branch", "-D", BRANCH], repo, runner)
@@ -866,7 +1075,14 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
     day = target.isoformat()
     facts_path = (f"{PROOF_DIR}/{day}/filings_{day}.json" if mode == "proof" else f"{day}/filings_{day}.json")
     if publish:
-        got = read_branch(repo, remote, [STATE_PATH, PROOF_LOG], runner)
+        try:
+            got = read_branch(repo, remote, [STATE_PATH, PROOF_LOG], runner, sleep)
+        except BranchUnreadable:
+            # without the seen ids every old undated filing would come back as a new red flag: nothing is published, the run is
+            # red, and the next fetch reads the same feeds again
+            why = f"branch {BRANCH} could not be read (no answer from the remote)"
+            print(f"{'::warning::' if mode == 'proof' else '::error::'}NSE filings runner ({mode} mode) not published: {why}")
+            return (0 if mode == "proof" else 1), {"slot": slot, "mode": mode, "target_date": day, "published": False, "publish_note": why}
         state, past = _json_or_none(got[STATE_PATH]), proof_records(got[PROOF_LOG])
     else:
         out_dir = Path(out_dir or tempfile.mkdtemp(prefix="filings_runner_out_"))
@@ -909,11 +1125,12 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
         this = {"target_date": day, "slot": slot, "fetched_at_ist": raw["fetched_at_ist"], "feeds": counts,
                 "published": True}
         made = proof_records(log_old) + [this]
-        covered = coverage(target, made)
+        covered = coverage(target, made, holidays)
         doc, brep = build(standing_feeds(target, covered[0], raw), day, covered=covered, truncated=cut_feeds(target, made), resolve=resolve, names=names, now=now, old_items=old_items,
                           old_events=[e for d in (old_doc if ok_old else None, proof_doc) if d for e in d.get("events") or []],
                           old_skipped=[e for d in (old_doc if ok_old else None, proof_doc) if d
-                                       for e in d.get("events_skipped") or []])
+                                       for e in d.get("events_skipped") or []],
+                          old_off=[e for d in (old_doc if ok_old else None, proof_doc) if d for e in d.get("events_off") or []])
         rep.update(flagged=brep["flagged"], unresolved=brep["unresolved"], rejected=brep["rejected"],
                    facts_items=len(doc["items"]), facts_new=brep["facts_new"], status=doc["status"])
         on_branch = (root / STATE_PATH).read_text(encoding="utf-8") if (root / STATE_PATH).exists() else None

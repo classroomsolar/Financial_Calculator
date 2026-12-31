@@ -29,6 +29,7 @@ import math
 import random
 import re
 import statistics
+import subprocess
 import sys
 from pathlib import Path
 
@@ -82,10 +83,17 @@ def costs_block() -> dict:
             "source": "engine/config/costs_tax.json trading_costs_equity_delivery_nse"}
 
 
+def part_year(y: int, first: str, last: str) -> bool:
+    """AUD-A-10: the first / last year of a window is a part-year by the evidence bar's own rule (data starts after 7 Jan / ends
+    before 25 Dec)."""
+    edge = getattr(ev, "YEAR_EDGE_DAYS", 7)
+    return bool((int(first[:4]) == y and first > f"{y}-01-{edge:02d}") or (int(last[:4]) == y and last < f"{y}-12-{31 - edge + 1:02d}"))
+
+
 def cost_drag(trades: list, curve: list) -> dict:
     """G144: the yearly cost-drag line = the calendar year's trade costs (sum of cost_inr of the run's fills) / the
     year's average capital (mean of the run's curve values that year), in percent. A year without curve points has
-    no row (no made-up capital); no trades or no curve -> MISSING."""
+    no row (no made-up capital); no trades or no curve -> MISSING. partial (P4-9) = a part-year: the costs of its days only."""
     caps: dict[int, list[float]] = {}
     for d, v in curve or []:
         caps.setdefault(int(str(d)[:4]), []).append(float(v))
@@ -99,6 +107,7 @@ def cost_drag(trades: list, curve: list) -> dict:
         avg = statistics.fmean(caps[y])
         if avg > 0:
             rows.append({"year": y, "costs_inr": round(costs.get(y, 0.0), 2), "avg_capital_inr": round(avg, 2),
+                         "partial": part_year(y, str(curve[0][0])[:10], str(curve[-1][0])[:10]),
                          "cost_drag_pct": 100.0 * costs.get(y, 0.0) / avg})
     basis = ("yearly cost drag = the calendar year's trade costs (costs_tax.trade_cost on every fill) / the year's "
              "average capital (mean of the model's after-tax curve values that year), percent")
@@ -344,7 +353,7 @@ def legs(curve: list) -> dict:
 
 
 # ------------------------------------------------------------------ MB-4: Performance page blocks (G048, G049)
-YOUR_EXECUTION_LABEL = ("fills at the day's average price (T+1 VWAP) - closest to how you order from the ~10:40 list")
+YOUR_EXECUTION_LABEL = ("fills at the day's average price (T+1 VWAP) - closest to how you order from the morning list")
 
 
 def your_execution(report: dict) -> dict:
@@ -387,8 +396,7 @@ def year_rows(model_curve: list, n50_curve: list, blend_curve: list) -> dict:
     for y in years:
         frm, to = base["model_post_tax"][0], e["model_post_tax"][y][0]
         row = {"year": y, "from": frm, "to": to}
-        row["partial"] = bool((int(first[:4]) == y and first > f"{y}-01-{edge:02d}")
-                              or (int(last[:4]) == y and last < f"{y}-12-{31 - edge + 1:02d}"))
+        row["partial"] = part_year(y, first, last)
         for k in lines:
             b, end = base[k], e[k].get(y)
             ok = b is not None and end is not None and b[1] > 0 and b[0] == frm and end[0] == to
@@ -599,8 +607,45 @@ def trial_inventory(report: dict, earlier_report: dict | None = None, history: l
             "var_basis": "variance of the per-month Sharpe ratios of the monthly EXCESS return vs the NIFTY 50 TRI "
                          "(the observed statistic's basis), one per run with a monthly series; runs without one (and "
                          "the algo strategies) count in n_trials only (Audit A, AUD-A-06)",
+            # audit #4 B1: the report keeps this inventory without `runs`; these two are what with_algo_runs needs of them
+            "without_algo": _without_algo(rows),
             "runs": [{k: r.get(k) for k in ("source", "file", "path", "label", "cagr", "sharpe_annual",
                                             "sharpe_excess_per_month")} for r in rows]}
+
+
+def _without_algo(rows: list[dict]) -> dict:
+    """The runs that are not algo runs: how many, and the monthly Sharpe ratio of each one that has a monthly series."""
+    own = [r for r in rows if r.get("source") != "algo_stats"]
+    return {"runs": len(own), "sharpes_per_month": [r["sharpe_excess_per_month"] for r in own if r.get("sharpe_excess_per_month") is not None]}
+
+
+def with_algo_runs(rec: dict, report: dict, algo_stats: dict | None) -> dict:
+    """audit #3 B15: a recorded trial inventory with its algo runs taken from `algo_stats` instead. Without algo_stats, or
+    with a file that has no monthly series, the inventory as recorded. audit #4 B1: a stored report has no `runs` list, only
+    `without_algo`; one written before that has neither, and then nothing is guessed: the reports' folder must be given."""
+    ar = algo_runs(algo_stats)
+    if not ar:
+        return dict(rec)
+    bc = ((report.get("benchmarks") or {}).get(N50) or {}).get("equity_curve") or []
+    bm = {m: v for m, v in monthly_returns(bc).items() if m in full_months(bc)}
+    cols = ("source", "file", "path", "label", "cagr", "sharpe_annual", "sharpe_excess_per_month")
+    own = _without_algo(rec["runs"]) if "runs" in rec else rec.get("without_algo")
+    if own is None:
+        raise ValueError("the trial inventory recorded in this report does not hold its single runs (written before 29 Dec 2026), so "
+                         "the algo runs of --algo-stats cannot be counted in it: give the earlier reports with --trial-history "
+                         "(branch backtest-log), or leave --algo-stats out")
+    new = [{**dict.fromkeys(cols), "source": "algo_stats", "label": a["label"],
+              "sharpe_excess_per_month": excess_sharpe_per_month(a["monthly"], bm)} for a in ar[0]]
+    extra = [dict(t) for t in rec["earlier"]]
+    for t in extra:
+        if t.get("id") == EARLIER_TRIALS[1]["id"]:
+            t.update(runs=ar[1], runs_with_series=len(ar[0]), note=ar[2], scale_out_compare_runs=scale_out_compare_runs(algo_stats))
+    srs = own["sharpes_per_month"] + [r["sharpe_excess_per_month"] for r in new if r["sharpe_excess_per_month"] is not None]
+    more, n = sum(int(t["runs"]) for t in extra), own["runs"] + len(new)
+    runs = {"runs": [r for r in rec["runs"] if r.get("source") != "algo_stats"] + new} if "runs" in rec else {}
+    return {**rec, "n_trials": n + more, "n_trials_algo": len(ar[0]) + ar[1], "earlier": extra, **runs,
+            "var_trial_sharpe_per_month": statistics.pvariance(srs) if len(srs) > 1 else None,
+            "runs_in_variance": len(srs), "runs_without_monthly_series": n - len(srs) + more}
 
 
 # ------------------------------------------------------------------ placebo (same engine, random entries)
@@ -714,6 +759,9 @@ def switch_on_test1(model: dict, n50: dict, blend: dict, tier: dict, all_tax: di
     evaluated - never 'met' on a figure with tax still to pay."""
     ok = (all_tax or {}).get("status") == "ok"
     src = all_tax if ok else model
+    sold = (all_tax or {}).get("if_sold") if ok else None      # P4-5: every holding sold on the last day, as the index-fund line
+    if sold:
+        src = {**all_tax, "cagr": sold["cagr"]}
     mc, nc, bc = src.get("cagr"), n50.get("cagr"), blend.get("cagr")
     md, bd = src.get("max_drawdown"), blend.get("max_drawdown")
 
@@ -734,7 +782,8 @@ def switch_on_test1(model: dict, n50: dict, blend: dict, tier: dict, all_tax: di
     return {"rule": "D39 test 1: the repaired backtest, after all costs and Indian tax, beats the NIFTY 50 TRI and the "
                     "50/50 Momentum 30 + Quality 30 TRI blend, has a max drawdown no worse than the blend's + 5 "
                     "points, and passes the PROVISIONAL < 10Y tier (D45)", "parts": parts, "status": status,
-            "model_basis": "after costs and all tax (capital gains, dividends, interest)" if ok else
+            "model_basis": "after costs and all tax (capital gains, dividends, interest), every share sold on the last day" if sold else
+                           "after costs and all tax (capital gains, dividends, interest)" if ok else
                            "after costs and capital-gains tax only: slab tax on dividends and interest not worked out"}
 
 
@@ -751,7 +800,9 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
     xs = [x for _, x in ex]
     rec = report.get("trial_inventory")
     if history is None and earlier_report is None and isinstance(rec, dict) and (rec.get("history") or {}).get("given"):
-        trials = dict(rec)          # AR-D31: the cumulative inventory backtest.py --trial-history recorded in the report
+        # AR-D31: the cumulative inventory backtest.py --trial-history recorded in the report; audit #3 B15: a newer
+        # algo_stats.json given here replaces its algo part (it was left out without a word)
+        trials = with_algo_runs(rec, report, algo_stats)
     else:
         trials = trial_inventory(report, earlier_report, history, algo_stats)
     pl_vals = (placebo or {}).get("values") or []
@@ -777,7 +828,7 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
             "model_after_costs_before_tax": {"cagr": pre.get("cagr"), "max_drawdown": pre.get("max_drawdown"),
                                              "status": "ok" if pre.get("cagr") is not None else "MISSING",
                                              "costs": "net"},
-            "model_after_all_tax": _all_tax_row(all_tax)}
+            "model_after_all_tax": _all_tax_row(all_tax), **_sold_row(all_tax)}
     for k in (N50, MOM, QUAL, BLEND):
         b = bench.get(k) or {}
         rows[k] = {"cagr": b.get("cagr"), "max_drawdown": b.get("max_drawdown"), "status": b.get("status", "MISSING"),
@@ -858,6 +909,12 @@ def _all_tax_row(b: dict) -> dict:
     ok = b.get("status") == "ok"
     return {"cagr": b.get("cagr") if ok else None, "max_drawdown": b.get("max_drawdown") if ok else None,
             "status": b.get("status"), "reason": None if ok else b.get("reason"), "costs": "net"}
+
+
+def _sold_row(b: dict) -> dict:
+    """P4-5: the line 'every share sold on the last day', when the report carries it (its largest fall is the line above's)."""
+    x = b.get("if_sold") if b.get("status") == "ok" else None
+    return {"model_after_all_tax_if_sold": {"cagr": x["cagr"], "max_drawdown": None, "status": "ok", "reason": None, "costs": "net"}} if x else {}
 
 
 def _per_regime_of(report: dict, mcurve: list, n50c: list, bench_dir=None) -> dict:
@@ -1202,6 +1259,8 @@ def verdict_file(report: dict, doc: dict, report_name: str, report_location: str
         "reviewed_on": str(dt.date.fromisoformat(str(reviewed_on))),
         "rank_model": {
             "report": report_name, "report_location": report_location,
+            "engine_commit": report.get("engine_commit"), "rules_sha256": rule_code_sha(),
+            **({"rules_note": doc["rules_note"]} if doc.get("rules_note") else {}),
             "report_fields": "verdict.result, verdict.failed_criteria, variants.default_50q_50m.metrics.post_tax.cagr, "
                              "benchmarks['NIFTY 50 TRI'].cagr, config.start / config.end",
             "basis": "post-tax default_50q_50m, point-in-time quality lists, percentile ranks, weekly check, regime gate on",
@@ -1210,6 +1269,7 @@ def verdict_file(report: dict, doc: dict, report_name: str, report_location: str
             "model_return_pct_per_year_after_tax": pct(m["cagr"]),
             "model_return_basis": "after costs and capital-gains tax - the figure the pass criteria were registered on",
             "model_return_pct_per_year_after_all_tax": pct((doc.get("after_all_tax") or {}).get("cagr")),
+            "model_return_pct_per_year_after_all_tax_if_sold": pct(((doc.get("after_all_tax") or {}).get("if_sold") or {}).get("cagr")),
             "after_all_tax_basis": (doc.get("after_all_tax") or {}).get("basis")
             or (doc.get("after_all_tax") or {}).get("reason"),
             "benchmark": N50,
@@ -1245,8 +1305,69 @@ def _verdict_your_execution(doc: dict) -> dict:
 # Blocks of the page file entered by hand (never computed here) that a re-run of this tool keeps: `latest_rerun` = a
 # newer backtest run whose report is not on backtest-log / not audited yet, copied from the register row (MB-4).
 HAND_BLOCKS = ("latest_rerun",)
+# P4-1: the files that make the rules of the test. When one of them changed after the report was made, the page and the verdict line
+# say so (rules_note) until a new report is published.
+RULE_FILES = ("engine/backtest.py", "engine/costs_tax.py", "engine/scoring.py", "engine/config/model.json", "engine/config/costs_tax.json")
+NEW_FIGURES = "new figures come with the next test run"
+
+
+def _git(*args) -> str | None:
+    try:
+        return subprocess.run(["git", "-C", str(ENGINE.parent), *args], capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def rules_note(commit: str | None, new_figures: str = NEW_FIGURES) -> str | None:
+    """None = no file of RULE_FILES changed since `commit` (the engine_commit of the report). Else the sentence the page and
+    Today's list show. A commit git cannot find (shallow clone) is said, never taken for 'unchanged'."""
+    day = _git("log", "-1", "--format=%cI", str(commit)) if commit and re.fullmatch(r"[0-9a-f]{7,40}", str(commit)) else None
+    changed = _git("diff", "--name-only", str(commit), "--", *RULE_FILES) if day else None
+    if changed is None:
+        return f"Not checked whether the rules of the test changed after this report was made; {new_figures}."
+    if not changed:
+        return None
+    ist = dt.datetime.fromisoformat(day).astimezone(dt.timezone(dt.timedelta(hours=5, minutes=30)))
+    return (f"Made with the rules and charges of {ist.day} {ist:%b %Y}. They have changed since, so a test run now gives other figures and can fail other criteria; "
+            f"{new_figures}.")
+
+
+def rule_code_sha(root: Path | None = None) -> str:
+    """One sha256 over the program files of RULE_FILES and the model's own test settings. Not over costs_tax.json: a yearly rate typed
+    in by the runbook must never turn a test red (D249)."""
+    import backtest
+    root = Path(root or ENGINE.parent)
+    h = hashlib.sha256()
+    for f in RULE_FILES[:3]:
+        h.update((root / f).read_bytes().replace(b"\r\n", b"\n"))
+    model = json.loads((root / RULE_FILES[3]).read_text(encoding="utf-8"))
+    h.update(json.dumps(dict(backtest.default_settings(model)), sort_keys=True, default=str).encode())
+    return h.hexdigest()
+
+
+def note_only(verdict_path: Path, site_path: Path, new_figures: str) -> int:
+    """--note-only: the published figures stay as they are; the sentence of rules_note is written into both files or taken out."""
+    v, d = (json.loads(Path(x).read_text(encoding="utf-8")) for x in (verdict_path, site_path))
+    m = v["rank_model"]
+    if m.get("report") != d.get("report"):
+        print("--note-only: the verdict file and the page name different reports")
+        return 2
+    note = rules_note(m.get("engine_commit") or str(m["report"]).removesuffix(".json").split("_")[-1], new_figures)
+    for x in (m, d):
+        x.pop("rules_note", None)
+        if note:
+            x["rules_note"] = note
+    for x in (d.get("cost_drag") or {}).get("rows") or []:                      # P4-9, on a page written before the mark
+        x.setdefault("partial", part_year(x["year"], d["window"]["from"], d["window"]["to"]))
+    for path, doc in ((verdict_path, v), (site_path, d)):
+        Path(path).write_text(json.dumps(doc, indent=1, ensure_ascii=True) + "\n", encoding="utf-8")
+    print(f"rules note: {note or 'none, the rules are those of the report'}")
+    return 0
+
+
 SITE_NAMES = {"model_after_costs_and_tax": "Model (after costs and capital-gains tax)",
               "model_after_all_tax": "Model (after costs and all tax: capital gains, dividends, interest)",
+              "model_after_all_tax_if_sold": "Model (after costs and all tax, every share sold on the last day)",
               "model_after_costs_before_tax": "Model (after costs, before tax)"}
 
 
@@ -1261,6 +1382,7 @@ def site_json(doc: dict, report_location: str) -> dict:
     cd = doc.get("cost_drag") or {"status": "MISSING", "reason": "not in the evidence doc", "rows": []}
     sw = doc["switch_on_test1"]
     return {"schema": "performance-evidence-1.0", "report": doc["report"], "report_location": report_location,
+            **({"rules_note": doc["rules_note"]} if doc.get("rules_note") else {}),
             "window": doc["window"], "rows": rows,
             # G144 (S1): what the numbers are after, and the yearly cost-drag line (percent only, no rupees)
             "costs": doc.get("costs") or costs_block(),
@@ -1275,7 +1397,7 @@ def site_json(doc: dict, report_location: str) -> dict:
                                   for k, v in (doc.get("per_regime") or
                                                {"status": "MISSING", "reason": "not in the evidence doc"}).items()}),
             "cost_drag": {"status": cd.get("status"), "basis": cd.get("basis"), "reason": cd.get("reason"),
-                          "rows": [{"year": x["year"], "cost_drag_pct": r(x["cost_drag_pct"])}
+                          "rows": [{"year": x["year"], "cost_drag_pct": r(x["cost_drag_pct"]), "partial": x.get("partial")}
                                    for x in cd.get("rows") or []]},
             "bootstrap_range_yearly_excess": {"lo": r(doc["bootstrap_range_yearly_excess"]["lo"]),
                                               "hi": r(doc["bootstrap_range_yearly_excess"]["hi"]),
@@ -1288,7 +1410,8 @@ def site_json(doc: dict, report_location: str) -> dict:
             "switch_on_test1": {"status": sw["status"],
                                 "parts": {k: v["met"] for k, v in sw["parts"].items()}},
             "step5_audit": "W4 report: AUDIT_CONFIRMED (9 Dec 2026); this re-run: PENDING (backtest audit)",
-            "after_all_tax": _clean({k: (r(v) if k in ("cagr", "max_drawdown") else v)
+            "after_all_tax": _clean({k: (r(v) if k in ("cagr", "max_drawdown") else
+                                         {"cagr": r(v["cagr"]), "basis": v["basis"]} if k == "if_sold" else v)
                                      for k, v in (doc.get("after_all_tax") or
                                                   {"status": "MISSING", "reason": "not in the evidence doc"}).items()
                                      if not k.endswith("_inr") and k != "slab_tax_by_fy"}),
@@ -1353,13 +1476,19 @@ def _clean(o):
     return o
 
 
-def _audit_line(old_line: str, old_t, new_t, day: str) -> str:
-    """The hand-written audit line of the same report, kept - but when the evidence statistics are not the audited ones any
-    more, the line says so (03-1 to 03-10): an audit never covers a number worked out after it."""
-    if not isinstance(old_t, (int, float)) or not isinstance(new_t, (int, float)) or abs(old_t - new_t) < 0.006 \
-            or AFTER_AUDIT in old_line:
+AUDITED_STATS = {"t_stat": "t-value", "placebo_percentile": "percentile", "deflated_sharpe": "deflated Sharpe", "n_trials": "number of trials",
+                 "bootstrap_range_yearly_excess": "90% range", "switch_on_test1": "switch-on test 1", "reading": "reading"}
+
+
+def _audit_line(old_line: str, old: dict, new: dict, day: str) -> str:
+    """The hand-written audit line of the same report, kept - but when a published statistic is not the audited one any more, the
+    line says which (03-1 to 03-10; P4-7: all of AUDITED_STATS, not the t-value alone): an audit never covers a number worked out
+    after it. old / new = the published values as the file holds them; one the old file does not have is not compared."""
+    diff = [name for k, name in AUDITED_STATS.items() if old.get(k) is not None and old[k] != new.get(k)]
+    if not diff or AFTER_AUDIT in old_line:
         return old_line
-    return f"{old_line}. {AFTER_AUDIT} {day}: the backtest run is the audited one, these statistics were not part of that audit"
+    return (f"{old_line}. {AFTER_AUDIT} {day} ({', '.join(diff)}): the backtest run is the audited one, these statistics were not "
+            "part of that audit")
 
 
 AFTER_AUDIT = "Evidence statistics worked out again on"
@@ -1373,7 +1502,7 @@ def write_site_json(doc: dict, report_location: str, site_path: Path, report_nam
     try:     # MB-4: keep the hand-written audit line (same report) and the hand-entered blocks (latest_rerun)
         old = json.loads(site_path.read_text(encoding="utf-8"))
         if old.get("report") == report_name and old.get("step5_audit"):
-            sdoc["step5_audit"] = _audit_line(old["step5_audit"], old.get("t_stat"), sdoc["t_stat"], day or _today())
+            sdoc["step5_audit"] = _audit_line(old["step5_audit"], old, _clean(sdoc), day or _today())
         for k in HAND_BLOCKS:     # a hand block about THIS report is superseded by the tool's own numbers
             v = old.get(k)
             if isinstance(v, dict) and v.get("report") != report_name:
@@ -1386,7 +1515,7 @@ def write_site_json(doc: dict, report_location: str, site_path: Path, report_nam
 def _comparison_in_order(rows: dict) -> dict:
     """A stored evidence doc is written with sorted keys: put the comparison rows back in build()'s order (model rows,
     the index TRIs, the blend, the shadows) and give a row written before G144 its costs kind (net / index / fund)."""
-    order = ["model_after_costs_and_tax", "model_after_costs_before_tax", "model_after_all_tax", N50, MOM, QUAL, BLEND]
+    order = ["model_after_costs_and_tax", "model_after_costs_before_tax", "model_after_all_tax", "model_after_all_tax_if_sold", N50, MOM, QUAL, BLEND]
     order += [k for k in rows if k.startswith("index fund shadow")]
     order += [k for k in rows if k not in order]
     out = {}
@@ -1406,7 +1535,7 @@ def _reuse(a, rp: Path, report: dict) -> int:
     doc = _clean({**doc, **report_blocks(report, Path(a.benchmarks)), "report": rp.name})
     doc["after_all_tax"] = _clean(all_tax_block(report, a.all_tax_store, a.benchmarks))
     doc["comparison"] = _comparison_in_order({**(doc.get("comparison") or {}), **_shadow_rows(doc["index_fund_shadow"]),
-                                              "model_after_all_tax": _all_tax_row(doc["after_all_tax"])})
+                                              "model_after_all_tax": _all_tax_row(doc["after_all_tax"]), **_sold_row(doc["after_all_tax"])})
     c = doc["comparison"]
     if c.get(N50) and c.get(BLEND) and doc.get("provisional_tier"):
         doc["switch_on_test1"] = switch_on_test1(c["model_after_costs_and_tax"], c[N50], c[BLEND],
@@ -1414,6 +1543,7 @@ def _reuse(a, rp: Path, report: dict) -> int:
     doc["reused"] = {"evidence": Path(a.reuse_evidence).name, "recomputed": list(REPORT_BLOCKS) + ["after_all_tax", "switch_on_test1"],
                      "rule": "placebo, bootstrap, deflated Sharpe and trial inventory exactly as stored (audited); the "
                              "listed blocks recomputed from the report and the committed benchmark files (MB-1b)"}
+    doc["rules_note"] = rules_note(report.get("engine_commit"), a.new_figures)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     ep = out / f"evidence_{report.get('run_id') or rp.stem}.json"
@@ -1424,15 +1554,25 @@ def _reuse(a, rp: Path, report: dict) -> int:
     return 0
 
 
+def placebo_stamp(report: dict) -> dict:
+    """P4-7: which report the random lists belong to; written into placebo_<run>.json and compared before a file is used again."""
+    return {"report_sha256": report.get("report_sha256"), "run_id": report.get("run_id"),
+            "store_manifest_sha256": (report.get("inputs") or {}).get("store_manifest_sha256"),
+            "engine_commit": report.get("engine_commit")}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--report", required=True)
+    ap.add_argument("--report", help="the backtest report (needed for everything but --note-only)")
+    ap.add_argument("--note-only", action="store_true", help="P4-1: only write the sentence 'made with the rules of ...' into --verdict-out and "
+                                                            "--site-json (or take it out); no figure changes")
+    ap.add_argument("--new-figures", default=NEW_FIGURES, help="P4-1: the end of that sentence, when the next figures are known")
     ap.add_argument("--store", help="market-data checkout (needed for the placebo runs)")
     ap.add_argument("--benchmarks", default=str(ENGINE / "config" / "benchmarks"))
     ap.add_argument("--out", default=str(ENGINE / "reports"))
     ap.add_argument("--placebos", type=int, default=1000)
     ap.add_argument("--workers", type=int, default=1)
-    ap.add_argument("--placebo-file", help="reuse the placebo_<run>.json of an earlier call (same report)")
+    ap.add_argument("--placebo-file", help="reuse the placebo_<run>.json of an earlier call; refused when it is not of this report (P4-7)")
     ap.add_argument("--earlier-report", help="the Step 4 report (its runs count as trials)")
     ap.add_argument("--trial-history", help="AR-D31: folder of every earlier backtest report (branch backtest-log); "
                                             "all their distinct runs count as trials (D44 'every trial')")
@@ -1450,6 +1590,11 @@ def main(argv=None) -> int:
                                              "as audited; only the report-only blocks (REPORT_BLOCKS) are added or "
                                              "recomputed. Writes the evidence doc and --site-json; never the verdict file")
     a = ap.parse_args(argv)
+    if a.note_only:
+        return note_only(Path(a.verdict_out or ENGINE / "config" / "backtest_verdict.json"),
+                         Path(a.site_json or ENGINE.parent / "website" / "data" / "performance_evidence.json"), a.new_figures)
+    if not a.report:
+        ap.error("--report is needed")
     rp = Path(a.report)
     report = json.loads(rp.read_text(encoding="utf-8"))
     if a.reuse_evidence:
@@ -1457,12 +1602,22 @@ def main(argv=None) -> int:
     placebo = None
     if a.placebo_file:
         placebo = json.loads(Path(a.placebo_file).read_text(encoding="utf-8"))
+        if placebo.get("belongs_to") != placebo_stamp(report) or not report.get("report_sha256"):
+            print(f"--placebo-file: {a.placebo_file} does not say that it belongs to {rp.name} (report, store and engine commit); "
+                  "run the random lists again")
+            return 2
     elif a.placebos > 0:
         if not a.store:
             print("--store is needed for the placebo runs (or --placebos 0)")
             return 2
+        import backtest
+        have, want = backtest._sha_file(Path(a.store) / "manifest.json"), placebo_stamp(report)["store_manifest_sha256"]
+        if want and have != want:
+            print(f"--store: {a.store} is not the price store of {rp.name} (manifest sha256 differs)")
+            return 2
         placebo = run_placebos(Path(a.store), Path(a.benchmarks), report["config"]["start"], report["config"]["end"],
                                a.placebos, a.workers)
+        placebo["belongs_to"] = placebo_stamp(report)
     earlier = json.loads(Path(a.earlier_report).read_text(encoding="utf-8")) if a.earlier_report else None
     w4 = json.loads(Path(a.w4).read_text(encoding="utf-8")) if a.w4 else None
     hist = None
@@ -1472,6 +1627,7 @@ def main(argv=None) -> int:
     algo = load_algo_stats(Path(a.algo_stats)) if a.algo_stats else None
     doc = _clean(build(report, placebo, earlier, report_name=rp.name, w4=w4, history=hist, algo_stats=algo,
                        bench_dir=Path(a.benchmarks), all_tax_store=a.all_tax_store))
+    doc["rules_note"] = rules_note(report.get("engine_commit"), a.new_figures)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     ep = out / f"evidence_{report.get('run_id') or rp.stem}.json"
@@ -1488,10 +1644,8 @@ def main(argv=None) -> int:
             for k in ("audit", "audit_source"):
                 if k in orm:
                     vdoc["rank_model"][k] = orm[k]
-            m = re.search(r"t-statistic (-?[0-9.]+);", orm.get("reading") or "")
-            if orm.get("audit_source") and m:
-                vdoc["rank_model"]["audit_source"] = _audit_line(orm["audit_source"], float(m[1]), round(doc["t_stat"], 2),
-                                                                 a.reviewed_on or _today())
+            if orm.get("audit_source"):
+                vdoc["rank_model"]["audit_source"] = _audit_line(orm["audit_source"], orm, vdoc["rank_model"], a.reviewed_on or _today())
             if old.get("reviewed_on"):
                 vdoc["reviewed_on"] = old["reviewed_on"]
     except (OSError, ValueError):

@@ -187,7 +187,7 @@ def test_feed_over_cap_is_marked_truncated(capsys):
     assert "truncated 2001>2000" in out["feed_notes"]["Announcements"]
     assert out["truncated"] == ["Announcements"]
     assert sum(1 for i in out["items"] if i["feed"] == "Announcements") == 2000
-    assert ff.load_config()["max_items_per_feed"] == 2000                 # the cap stays 2,000 (step 12)
+    assert ff.load_config()["max_items_per_feed"] == 6000                 # D185 (4): 2,236 items on 28 Dec 2026
 
 
 def test_cut_body_is_failed_but_readable_items_kept():

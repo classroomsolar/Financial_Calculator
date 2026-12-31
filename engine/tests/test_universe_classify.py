@@ -8,8 +8,6 @@ import json
 import subprocess
 from pathlib import Path
 
-import pytest
-
 from universe import classify, constituents, symbol_master as sm
 
 ENGINE = Path(__file__).resolve().parents[1]
@@ -207,17 +205,11 @@ def test_install_from_git_reads_branch_market_data(tmp_path):
     assert not ok and "failed" in msg and not (tmp_path / "y.csv").exists()
 
 
-def test_reader_prepare_line_never_fails():
-    from news import session_mode
-    line = session_mode.equity_list_line(installer=lambda repo: (_ for _ in ()).throw(OSError("no git")))
-    assert line.startswith("NSE equity list (NF-3): not installed")
-    assert "installed - ok" in session_mode.equity_list_line(installer=lambda repo: (True, "ok"))
-
-
-def test_resolver_loads_the_master_without_code_change_and_both_readers_agree(tmp_path):
-    """NF-2's factory reads the file NF-3 writes (same path key, same columns); the Claude reader's and the
-    gemini-import resolvers give the same record for every name."""
-    from news import gemini_import, session_mode
+def test_resolver_loads_the_master_without_code_change_and_every_reader_path_agrees(tmp_path):
+    """NF-2's factory reads the file NF-3 writes (same path key, same columns); the shared resolver and the
+    gemini-import resolver give the same record for every name."""
+    from news import gemini_import
+    from news.resolver import from_config
     cfg = json.loads((ENGINE / "config" / "news_reader.json").read_text(encoding="utf-8"))
     syms = synthetic_symbols()
     syms["SPICEJETX"] = "EQ"                     # SYNTHETIC; the real SPICEJET is absent from the list
@@ -228,15 +220,15 @@ def test_resolver_loads_the_master_without_code_change_and_both_readers_agree(tm
     cfg2 = {**cfg, "resolver": {**r, "symbol_master": str(REPO / r["symbol_master"]),
                                 "aliases": str(REPO / r["aliases"]), "ambiguous": str(REPO / r["ambiguous"]),
                                 "nse_equity_list": str(tmp_path / sm.CSV_NAME)}}
-    claude = session_mode.make_resolver(cfg2, tmp_path)
+    shared = from_config(cfg2, tmp_path)
     gemini = gemini_import.make_resolver(cfg2, tmp_path)
     cases = [("Omaxe", None), ("Omaxe Ltd", None), ("SpiceJet", None), ("Reliance Industries", None),
              ("Some Unknown Co", None), ("Tata Motors", None)]
     for text, tick in cases:
-        assert claude.resolve(text, tick) == gemini.resolve(text, tick), text
-    assert claude.resolve("Omaxe Ltd")["status"] == "ALL_NSE_NAME"
-    assert claude.resolve("Omaxe")["nse_symbol"] == "OMAXE"
-    assert claude.resolve("SpiceJet")["status"] == "NOT_IN_NSE_EQUITY_LIST"
+        assert shared.resolve(text, tick) == gemini.resolve(text, tick), text
+    assert shared.resolve("Omaxe Ltd")["status"] == "ALL_NSE_NAME"
+    assert shared.resolve("Omaxe")["nse_symbol"] == "OMAXE"
+    assert shared.resolve("SpiceJet")["status"] == "NOT_IN_NSE_EQUITY_LIST"
 
 
 def test_symbol_master_file_is_never_committed():

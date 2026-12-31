@@ -28,6 +28,7 @@ import copy
 import json
 import math
 import re
+from fractions import Fraction
 from pathlib import Path
 
 import costs_tax
@@ -443,10 +444,11 @@ def test_sample_file_conforms_to_contract_and_passes_the_validator():
 def test_sample_tax_constants_are_an_exact_copy_of_costs_tax_json():
     mod = _sample_module()
     s = _load("sample_latest_2_1.json")
-    assert s["tax_constants"] == mod.tax_constants_for(s["data_asof"])
+    costs = mod.sample_costs()                          # the entries of its own day: a renewal adds later ones (P8-1)
+    assert s["tax_constants"] == mod.tax_constants_for(s["data_asof"], costs)
     v = _load("test_vectors.json")
     for day, block in v["constants"].items():
-        assert block == mod.tax_constants_for(day), day
+        assert block == mod.tax_constants_for(day, costs), day
 
 
 # ---------------- shared vectors (AD4) ----------------
@@ -595,15 +597,14 @@ def _py_cost_basis(h, row):
     evs = [e for e in ca["events"] if e["kind"] in ("SPLIT", "BONUS") and buy < e["ex_date"] <= close_date]
     if any(e["factor"] is None for e in evs):
         return "UNKNOWN_FACTOR", None, None, None
-    f = math.prod(e["factor"] for e in evs)
+    f = math.prod((Fraction(str(e["factor"])).limit_denominator(100) for e in evs), start=Fraction(1))      # P10-8: 0.3333 is 1/3
     q = qty / f
-    if abs(q - round(q)) <= 0.001 * q:          # published factors are rounded to 4 decimals
-        q = round(q)
-    return ("ADJUSTED" if evs and f != 1 else "NONE"), f, qty * cost / q, q
+    q = int(q) if q.denominator == 1 else float(q)
+    return ("ADJUSTED" if evs and f != 1 else "NONE"), float(f), qty * cost / q, q
 
 
 def test_cost_basis_vectors_match_python():
-    assert [v["id"] for v in V["cost_basis"]] == [f"CB{i}" for i in range(1, 12)]
+    assert [v["id"] for v in V["cost_basis"]] == [f"CB{i}" for i in range(1, 15)]
     assert all(v["holding"]["cost_basis"] == "original" for v in V["cost_basis"][:7])      # the corporate-action rules
     for v in V["cost_basis"]:
         status, f, entry, qty = _py_cost_basis(v["holding"], v["row"])
@@ -952,7 +953,7 @@ def test_no_sample_fallback_once_the_real_file_is_loaded():
     assert "function sampleRowsAllowed() { return !useReal() || S.filesOrigin === 'SAMPLE'; }" in APP
     assert "var b = sampleRowsAllowed() && S.sample &&" in APP and "if (S.sample && sampleRowsAllowed()) lists.push([S.sample.mf_navs || [], 'SAMPLE']);" in APP
     assert "if (useReal() && !(sampleRowsAllowed() && /^SMPL_/.test(sym)))\n      return { h: null, o: 'NONE', reason:" in APP
-    assert "add(realList ? S.sample.watchlist.filter(function (w) { return w.symbol === S.stock; }) : S.sample.watchlist, 'SAMPLE')" in APP
+    assert "function allSymbols()" not in APP and 'id="stockPick"' not in (SITE / "index.html").read_text(encoding="utf-8")      # UI-3 (D225): the symbol drop-down and its SAMPLE list are gone
     # every section the strip checks is one the contract lets the website read
     reads = {k.split("[")[0].split(".")[0] for v in CONTRACT["x-website-reads"].values() for k in v}
     sections = re.findall(r"'([a-z_]+)'", re.search(r"var SECTIONS_21 = \[([^\]]*)\]", APP).group(1))
@@ -1039,7 +1040,7 @@ def test_holdings_csv_optional_columns_are_documented_on_the_page_and_in_the_glo
     # audit batch 5: the optional mark for an algo position (blank = not an algo position)
     assert "<code>algo_strategy</code>" in INDEX_HTML and "algo_strategy_column" in GLOSSARY
     assert "Blank (the default) = not an algo position" in GLOSSARY["algo_strategy_column"]["definition"]
-    assert "var COST_BASIS_VALUES = { broker_adjusted: 1, original: 1 };" in CORE and "var MF_KINDS = { equity: 1, debt: 1, liquid: 1 };" in CORE
+    assert "var COST_BASIS_VALUES = { broker_adjusted: 1, original: 1 };" in CORE and "var MF_KINDS = { equity: 1, debt: 1, liquid: 1, commodity: 1 };" in CORE
     for term in ("cost_basis_convention", "weight_base", "mf_kind", "trail_partial", "rank_exit_pending"):
         assert term in GLOSSARY, term
     g = GLOSSARY["cost_basis_convention"]["definition"]
@@ -1086,7 +1087,7 @@ def test_freshness_vectors_match_python_and_the_page_uses_the_pure_function():
     by = {v["id"]: v["expect"] for v in V["freshness"]}
     assert by["FV1"]["stale"] is False and by["FV2"]["stale"] is False and by["FV3"]["stale"] is True and by["FV4"]["stale"] is True
     fresh = APP.split("function freshness()")[1].split("function weeklyCheck()")[0]
-    assert "W.freshnessView(S.real, nowIst(), { loadError: S.realErr })" in fresh          # 09-11: the IST day AND time
+    assert "W.freshnessView(S.real, nowIst(), { loadError: S.realErr, times: S.times })" in fresh          # 09-11: the IST day AND time
     assert "gen !== today" not in APP, "the old 'not generated today = stale' rule is back"
     assert "function freshnessView(latest, nowIst, opts)" in CORE and "freshnessView: freshnessView" in CORE
 
@@ -1150,7 +1151,7 @@ def test_weight_base_exemption_and_exposure_vectors_match_python():
 def test_rank_exit_is_weekly_on_the_page():
     """WEB-07: D22a is a weekly rule (engine/decision/rules.py). The page reads the file's weekly_check."""
     assert "st.engine_mode ? st.engine_mode.weekly_check === true : null" in APP and "weeklyCheck: weekly" in APP
-    assert "if (worse && ctx.weeklyCheck !== true) {" in CORE and "code: 'RANK_EXIT_PENDING', rule: 'D22a', severity: 'WATCH'" in CORE
+    assert "if (worse && ctx.weeklyCheck !== true && !kept) {" in CORE and "code: 'RANK_EXIT_PENDING', rule: 'D22a', severity: 'WATCH'" in CORE
     assert "RANK_EXIT_PENDING: 'rank_exit_pending'" in APP
     pipe = (ROOT / "engine" / "decision" / "pipeline.py").read_text(encoding="utf-8")
     assert '"weekly_check": weekly' in pipe and "weekly = cal.is_week_end_session(asof, holidays)" in pipe
@@ -1208,14 +1209,15 @@ def test_d13_wording_the_backtest_is_a_quality_score_not_a_lock():
 
 
 def test_stale_wording_is_gone():
-    """WEB-12: lists are published about 10:40 IST in market hours; quality = NSE Indices quality lists; pledge is a
+    """WEB-12, D215: lists are published by 09:00 IST, before the market opens; quality = NSE Indices quality lists; pledge is a
     red flag, not a gate; magazines are read too."""
     site_text = INDEX_HTML + APP + json.dumps(GLOSSARY)
     for old in ("before the 9:15 AM NSE open", "Before the 9:15 AM", "before 9:15 AM", "Before the 9:15 AM open", "by 07:30", "07:30 job",
                 "cash conversion", "no promoter pledge", "Any promoter pledge blocks a buy", "all four papers every morning",
                 "the four papers you upload", "generated today (IST).", "real 6-stock list", "preview what Step 3 will fill in"):
         assert old not in site_text, old
-    assert "about 10:40 IST" in INDEX_HTML and "about 10:40 IST" in GLOSSARY["data_asof"]["definition"]
+    assert INDEX_HTML.count("<span data-list-by>by 09:00 IST</span>") == 6 and "[data-list-by]" in APP      # the switch reaches every place
+    assert not re.search(r"10:[34]0", INDEX_HTML) and "before the market opens" in GLOSSARY["data_asof"]["definition"]
     assert "NSE Indices' quality lists" in INDEX_HTML and "magazine" in INDEX_HTML
     assert "pledge_increase" in GLOSSARY["pledge_gate"]["definition"] and "not a required input" in GLOSSARY["pledge_gate"]["definition"]
     assert "generated today" not in GLOSSARY["stale_data"]["definition"].replace("NOT stale", "")
@@ -1970,7 +1972,7 @@ def test_sw3d_price_history_file_and_no_cache_fetches():
     assert "getText('data/price_history.json')" in APP and "W.priceHistoryPair(S.real, S.phDoc, S.phErr)" in APP
     assert "S.real.price_history" not in APP                       # the page never reads latest.json's old copy itself
     fetches = re.findall(r"fetch\(u, \{ cache: '([a-z-]+)'", APP)
-    assert fetches == ["no-cache", "no-cache"], fetches
+    assert fetches == ["no-cache"], fetches                         # one fetch: getJson reads through getText (P11-6)
     assert "no-store" not in APP
     core = (SITE / "assets" / "wealth_core.js").read_text(encoding="utf-8")
     assert "phDoc.data_asof !== latest.data_asof || phDoc.generated_at_ist !== latest.generated_at_ist" in core
@@ -2027,6 +2029,70 @@ def test_trim_two_lots_vector_is_per_instrument():
         dates = [l["buy_date"] for l in e["lines"]]
         assert dates == sorted(dates), v["id"]
     assert "W.trimLots(" in APP and "groupWeight" in APP
+
+
+def test_cash_in_weight_base_vectors_match_an_independent_calculation():
+    """G376 (D22d, D194): "Sell some" counts the money left of the box, as the paper portfolio does. Exact fractions, worked out
+    here from the holdings alone; the trim is checked by trying the shares one by one, not with the page's formula."""
+    from fractions import Fraction as Fr
+    seen = set()
+    for v in V["cash_in_weight_base"]:
+        e, hs, rules = v["expect"], v["holdings"], v["rules"]
+        paid = sum(h["quantity"] * h["avg_cost"] for h in hs if h["type"] == "STOCK")          # funds are not in the box
+        state = ("EMPTY" if not v["box"] else "NOT_KNOWN" if v.get("skipped") else "OVER" if paid > v["box"] else "OK")
+        left = v["box"] - paid if state == "OK" else 0
+        assert (state, state == "OK", left) == (e["state"], e["cash_counted"], e["cash_in_base"]), v["id"]
+        worth = lambda h: h["quantity"] * (h["avg_cost"] if h["price"] is None else h["price"])     # noqa: E731
+        counted = [h for h in hs if h["type"] == "STOCK" or h.get("mf_kind") == "equity"]
+        base = sum(worth(h) for h in counted)
+        assert (base, base + left) == (e["weight_base"], e["full_base"]), v["id"]
+        trim = {}
+        for sym in dict.fromkeys(h["id"] for h in hs):
+            lots = [h for h in hs if h["id"] == sym]
+            own = sum(worth(h) for h in lots)
+            if sym in e["weights"]:
+                w = e["weights"][sym]
+                assert (w is None) if lots[0] not in counted else math.isclose(own / (base + left) * 100, w, abs_tol=1e-4), (v["id"], sym)
+            if lots[0]["type"] != "STOCK" or any(h["price"] is None for h in lots):
+                continue
+            if Fr(own, base + left) * 100 <= rules["trim_above_weight_pct"]:
+                continue
+            to, price, q = Fr(rules["trim_to_weight_pct"], 100), lots[0]["price"], sum(h["quantity"] for h in lots)
+            def share(n):                                   # after n shares are sold; the money of the sale stays only in a base with cash
+                rest = base + left - (0 if state == "OK" else n * price)
+                return Fr(own - n * price, rest) if rest else Fr(0)
+            trim[sym] = max((n for n in range(q) if share(n) >= to), default=0)
+            if state != "OK" and own == base:
+                trim[sym] = 0                               # 09-7, D157: alone in a base without cash, no sale can bring it down
+            else:
+                assert share(trim[sym]) >= to > share(trim[sym] + 1), (v["id"], sym)
+        assert trim == e["trim"], v["id"]
+        seen.add(state)
+    assert seen == {"OK", "EMPTY", "OVER", "NOT_KNOWN"}
+    for v in V["trim_quantity"]:
+        q, w, to = v["quantity"], Fr(str(v["weight_pct"])), Fr(v["trim_to_pct"])
+        if w <= to:
+            want = 0
+        elif v.get("cash_in_base"):
+            want = math.floor(q * (1 - to / w))             # engine/decision/rules.py: frac = 1 - trim_to / weight
+        else:
+            want = 0 if w >= 100 else math.floor(q * (w - to) / (w * (1 - to / 100)))
+        assert want == v["expect"], v["id"]
+    rules_py = (ROOT / "engine" / "decision" / "rules.py").read_text(encoding="utf-8")
+    assert 'frac = 1 - sr["trim_to_weight_pct"] / w' in rules_py and 'total = {}, state["cash"]' in rules_py
+
+
+def test_the_page_counts_the_money_left_only_when_it_is_known():
+    """G376: one place decides (cashForBase), every trim on the page gets the same flag, and the texts say which base is used."""
+    assert "W.cashForBase(boxMoney()));" in APP and "money.state === 'OK' ? num(money.left) : null" in CORE
+    assert APP.count("cash_counted") >= 4 and "cashInBase: tot.cash_counted" in APP
+    assert "rules.trim_to_weight_pct, sold, pf.tot.cash_counted)" in APP and "it.weight, rules.trim_to_weight_pct, pf.tot.cash_counted)" in APP
+    assert "weight_base: pf.tot ? pf.tot.weight_base : null" in APP and "today, tot.weight_base, { holdRank" in APP      # the caps and the triage keep their base
+    for term in ("weight", "weight_base", "trim_rule"):
+        t = GLOSSARY[term]
+        assert "money left" in t["definition"] and "Money for stocks" in t["definition"], term
+        assert "cash not counted" not in t["definition"] and "cash are not" not in t["definition"], term
+    assert "cash is not counted" not in INDEX_HTML and INDEX_HTML.count('"Money for stocks" when you filled that box') == 2
 
 
 def test_every_term_has_definition_formula_example():
@@ -2277,9 +2343,14 @@ def test_pf2_isin_map_is_the_generator_output_and_public():
 
 def test_pf2_broker_import_is_browser_only_and_labelled():
     assert 'id="brokerFile"' in INDEX_HTML and 'data-term="broker_export_file"' in INDEX_HTML and 'id="brokerImport"' in INDEX_HTML
-    assert "broker_export_file" in GLOSSARY and "never matched by the company name" in GLOSSARY["broker_export_file"]["definition"]
-    assert "not verified" in GLOSSARY["broker_export_file"]["definition"]
-    assert "getJson('data/isin_map.json')" in APP and "readFile(e.target, function (t, name) { importBroker(t, name); })" in APP
+    assert "Whatever is not certain is named, never guessed" in GLOSSARY["broker_export_file"]["definition"]
+    # D212: every file goes through one reader in this browser; the three public lists are fetched whole, with no detail of the file
+    assert "readAsArrayBuffer(f)" in APP and "readAnyFile" in APP and "loadFiles(fs)" in APP
+    for f in ("isin_map", "nse_closes", "fund_navs"):
+        assert f"getJson('data/{f}.json')" in APP
+    groww = (SITE / "assets" / "groww.js").read_text(encoding="utf-8")
+    assert not re.search(r"\b(?:fetch|XMLHttpRequest|localStorage|sessionStorage|indexedDB|WebSocket|sendBeacon|document|eval)\b\s*[.(]", groww)
+    assert INDEX_HTML.index("assets/wealth_core.js") < INDEX_HTML.index("assets/groww.js") < INDEX_HTML.index("assets/app.js")
     assert "[Low - layout not verified" in CORE
     # every file-level import note has plain words on the page (the WEB-19 planner-words test covers planner codes only)
     codes = re.findall(r"'([A-Z_]+)'", CORE.split("var BROKER_WARNING = {")[1].split("};")[0])

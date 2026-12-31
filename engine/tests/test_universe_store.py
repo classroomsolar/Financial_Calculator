@@ -87,6 +87,9 @@ class SyntheticMcp:
             return {"symbol": a["symbol"], "actions": acts}
         if tool == "get_ltp_by_date":
             return px(a["symbol"], dt.date.fromisoformat(a["date"]))
+        if tool == "get_bulk_quote":            # the newest day with a price, as NSE answers for a share that did not trade
+            day = {s: max(d for d in weekdays(self.last - dt.timedelta(days=30), self.last) if (s, d) not in self.holes) for s in a["symbols"]}
+            return {"quotes": [{"symbol": s, "close": px(s, d), "date": d.isoformat()} for s, d in day.items()]}
         raise AssertionError(tool)
 
 
@@ -541,7 +544,7 @@ def test_a_halving_without_any_event_is_flagged_unexplained_move(tmp_path):
         assert _flags_of(tmp_path, _halving(d), [dict(act, exDate=d)])[0] == [], act
     assert _flags_of(tmp_path, _halving(d), [{"exDate": d, "actionType": "DIVIDEND", "purpose": "Dividend - Rs 1 Per Share"}])[0]
     assert _flags_of(tmp_path, _halving(d, 0.75), [])[0] == []                                # an ordinary crash limit
-    assert _flags_of(tmp_path, _halving(d, prev=80.0), [])[0] == []                           # a lost bar in between
+    assert _flags_of(tmp_path, _halving(d, prev=80.0), [])[0] == [f"UNEXPLAINED_MOVE {d}"]    # audit 1, P6-2: also with another base of NSE
     crash = _halving(d)
     crash[[b["date"] for b in crash].index(d)]["open"] = 95.0                                 # fell during the day: real
     assert _flags_of(tmp_path, crash, [])[0] == []
@@ -574,7 +577,10 @@ def test_cleared_moves_reads_only_complete_reviewed_rows(tmp_path):
     assert ca_overrides.cleared_moves(p) == {("HALF", "2026-03-10")}
     p.write_text("not json")
     assert ca_overrides.cleared_moves(p) == set() == ca_overrides.cleared_moves(tmp_path / "none.json")
-    assert ca_overrides.cleared_moves() == set()                    # 21 Dec 2026: no live stock carries the flag
+    # the committed file: every row of this flag that says CLEARED is complete and counts (a new row is no fault, P8-1)
+    rows = json.loads(ca_overrides.SERIES_REVIEW_FILE.read_text(encoding="utf-8"))["rows"]
+    mine = [r for r in rows if r.get("flag") == "UNEXPLAINED_MOVE" and r.get("decision") == "CLEARED"]
+    assert ca_overrides.cleared_moves() == {(r["symbol"], r["date"]) for r in mine}
 
 
 def test_a_move_inside_the_price_band_never_contradicts_a_small_factor():

@@ -181,7 +181,7 @@ def test_a07_health_uses_todays_filings_line_not_latest_json():
     assert p["class"] == "DEV_GAP" and "PARTIAL" in p["text"] and "Reason For Encumbrance" in p["text"]
     # no line today: MISSING after the reader's due time, PENDING before, NOT_A_SESSION on a weekend
     assert _hb(now, filings=[])["checks"]["nse_filings"]["state"] == "MISSING"
-    assert _hb(now.replace(hour=9), filings=[])["checks"]["nse_filings"]["state"] == "PENDING"
+    assert _hb(now.replace(hour=8), filings=[])["checks"]["nse_filings"]["state"] == "PENDING"
     sat = dt.datetime(2026, 12, 12, 12, 0, tzinfo=IST)
     assert _hb(sat, filings=None)["checks"]["nse_filings"]["state"] == "NOT_A_SESSION"
     assert _hb(now, filings=None)["checks"]["nse_filings"]["source"] == "filings-facts runs.log not readable"
@@ -269,11 +269,11 @@ def test_a03_market_data_gated_triggers_skip_in_market_hours():
     from ops import schedule_guard as g
     for event, sched, trig in (("schedule", g.CRON_MD_MAIN, ""), ("schedule", g.CRON_MD_BACKUP, ""),
                                ("workflow_dispatch", "", "timer")):
-        for h, m in ((9, 0), (11, 7), (15, 30)):
+        for h, m in ((8, 0), (9, 0), (11, 7), (15, 30)):          # from morning_from on (D215)
             gate = g.market_data_gate(event, sched, MAN, "x", _T("2026-12-10", h, m), trigger=trig)   # Thursday
             assert gate["run"] is False and "market hours" in gate["reason"] and "AUD-A-03" in gate["reason"]
         # outside the hours the old check decides (store behind -> run)
-        assert g.market_data_gate(event, sched, MAN, "x", _T("2026-12-10", 8, 59), trigger=trig)["run"] is True
+        assert g.market_data_gate(event, sched, MAN, "x", _T("2026-12-10", 7, 59), trigger=trig)["run"] is True
         assert g.market_data_gate(event, sched, MAN, "x", _T("2026-12-10", 15, 31), trigger=trig)["run"] is True
     # Jay's manual dispatch always runs; a weekend or an NSE holiday is not a session
     assert g.market_data_gate("workflow_dispatch", "", MAN, "x", _T("2026-12-10", 11, 0))["run"] is True
@@ -302,7 +302,7 @@ def test_a03_workflow_keeps_latest_json_when_the_gate_says_so():
     assert "publish_latest: ${{ steps.gate.outputs.publish_latest }}" in wf
     assert "PUBLISH_LATEST: ${{ needs.gate.outputs.publish_latest }}" in wf
     blk = wf[wf.index("- name: Commit latest.json only"):].split("\n      - name:")[0]
-    assert blk.index('if [ "$PUBLISH_LATEST" = false ]') < blk.index("git add website/data/latest.json")
+    assert blk.index('if [ "$PUBLISH_LATEST" = false ]') < blk.index("bash .github/scripts/publish_main.sh")
 
 
 # ============================================================================ AUD-A-13 CI timeout

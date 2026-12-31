@@ -1,9 +1,9 @@
-"""Check the session's extracted items, then turn them into the daily facts file (code decides, AD6).
+"""Check the reader's extracted items, then turn them into the daily facts file (code decides, AD6).
 
-check_chunk(): every item the reading session wrote is validated against schema.json one by one;
-an invalid item is reported (finalize then fails the run) and pages outside the paper are refused.
+check_chunk(): every item the reader wrote is validated against schema.json one by one; an invalid item is
+reported and pages outside the paper are refused.
 
-For each kept item: copy check (copycheck.py), then the derived fields:
+For each kept item the derived fields (gemini_import.py makes the copy check):
   * stock calls, company news, red flags -> NSE symbol via resolver.py (unresolved stays unresolved);
   * sector views -> NSE industry via the sector map (unmapped text kept as printed);
   * printed prices and figures -> parsed numbers (text kept; value only when one number is printed,
@@ -22,13 +22,12 @@ from __future__ import annotations
 
 import re
 
-from news import copycheck, validate
+from news import validate
 from news.validate import RED_FLAG_TYPES
 
 LISTS = ["market_views", "views", "stock_calls", "company_news", "red_flags", "macro_figures"]
 ITEM_DEF = {"market_views": "ai_market_view", "views": "ai_view", "stock_calls": "ai_stock_call",
             "company_news": "ai_company_news", "red_flags": "ai_red_flag", "macro_figures": "ai_macro_figure"}
-
 
 
 class PagesRead(set):
@@ -45,7 +44,7 @@ class PagesRead(set):
         self.status = dict(status_by_page)                # page -> READ | NO_RELEVANT_CONTENT | UNREADABLE (05-2)
 
 
-OPTIONAL_TOP = ("verify",)       # the verify record (D31, OPS-16): checked by session_mode, not an item list
+OPTIONAL_TOP = ("verify",)       # the verify record (D31, OPS-16) of old files, not an item list
 
 
 def check_chunk(answer: dict, first: int, last: int) -> tuple[dict, list[str], set[int]]:
@@ -87,115 +86,6 @@ def check_chunk(answer: dict, first: int, last: int) -> tuple[dict, list[str], s
 
 
 # ---------------------------------------------------------------- grounding (audit 9 Dec 2026, OPS-08)
-# AI proposes, code decides (AD6): an item must be about something that is PRINTED on the page or text section it
-# cites. Two cheap, strict tests on the extracted text of the cited page and its immediate neighbours (an article
-# may run on): (a) the first distinctive word of company_text is there; (b) every number of 3 or more digits in
-# the item's text fields is there. An item that fails is a `check` problem naming where the words do occur, so the
-# reader fixes the citation (or the number) or deletes the item. Nothing is guessed and nothing is moved by code.
-GROUND_NAME_KINDS = ("stock_calls", "company_news", "red_flags")
-GROUND_SKIP_FIELDS = {"page", "ticker_text", "action", "call_type", "kind", "stance", "type", "category", "sentiment"}
-GENERIC_NAME_WORDS = {"the", "ltd", "limited", "india", "indian", "company", "co", "corp", "corporation",
-                      "industries", "group", "bank", "of", "and", "pvt", "private", "inc", "plc", "shri", "sri",
-                      "new", "mr", "ms", "dr", "sons", "enterprises", "holdings", "national", "bharat", "hindustan"}
-_NAME_WORD = re.compile(r"[A-Za-z0-9]+(?:&[A-Za-z0-9]+)*")
-_GROUND_NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
-
-
-def distinctive_word(company_text: str | None) -> str | None:
-    """'Gabriel India Ltd' -> 'gabriel'; 'IndiGo (InterGlobe Aviation)' -> 'indigo'; 'Bank of Baroda' -> 'baroda';
-    'L&T' -> 'l&t'. The first word of 3+ characters that is not a generic company word; else the first word of
-    2+ characters; else None (nothing to test)."""
-    words = [w.lower() for w in _NAME_WORD.findall((company_text or "").replace("’", "'").replace("'s ", " "))]
-    for w in words:
-        if len(w) >= 3 and w not in GENERIC_NAME_WORDS:
-            return w
-    for w in words:
-        if len(w) >= 2:
-            return w
-    return None
-
-
-def item_numbers(kind: str, item: dict) -> list[str]:
-    """Every number of 3+ digits printed in the item's text fields, without thousands commas ('Rs 1,635' ->
-    '1635', '24,500.50' -> '24500.50'), in field order, each once."""
-    out: list[str] = []
-    for k, v in item.items():
-        if k in GROUND_SKIP_FIELDS or not isinstance(v, str):
-            continue
-        for tok in _GROUND_NUM.findall(v):
-            n = tok.replace(",", "").rstrip(".")
-            if sum(c.isdigit() for c in n) >= 3 and n not in out:
-                out.append(n)
-    return out
-
-
-class GroundText:
-    """The text of one page/section prepared for the two look-ups (case-insensitive, end-of-line hyphens joined
-    and as printed, '&' without spaces, thousands commas removed)."""
-
-    def __init__(self, text: str):
-        raw = (text or "").replace("’", "'")
-        both = raw + "\n" + copycheck.normalise(raw)
-        self.words = re.sub(r"\s*&\s*", "&", both).lower()
-        self.nums = re.sub(r"(?<=\d),(?=\d)", "", both)
-
-    def has_word(self, w: str) -> bool:
-        return bool(re.search(r"(?<![a-z0-9])" + re.escape(w), self.words))
-
-    def has_number(self, n: str) -> bool:
-        return bool(re.search(r"(?<![\d.])" + re.escape(n) + r"(?!\d)", self.nums))
-
-    def missing(self, word: str | None, numbers: list[str]) -> list[str]:
-        out = [word] if word and not self.has_word(word) else []
-        return out + [n for n in numbers if not self.has_number(n)]
-
-
-def grounding_problems(items: dict, pages: dict, *, unit: str = "page", neighbours: int = 1) -> list[str]:
-    """items: kept items by list (check_chunk). pages: {page: {"text": str, "checkable": bool, "unreadable": bool}}
-    (checkable False = a scanned PDF page with no text layer: the reader read the image, code cannot check it).
-    -> one problem line per item that is not grounded in its cited page/section or the neighbours."""
-    cache: dict = {}
-
-    def gt(pg):
-        if pg not in cache:
-            cache[pg] = GroundText(pages[pg]["text"])
-        return cache[pg]
-
-    problems = []
-    for kind in LISTS:
-        for i, it in enumerate(items.get(kind) or []):
-            pg = it["page"]
-            info = pages.get(pg)
-            if info is None:
-                continue                                    # page outside the paper: reported by check_chunk
-            word = distinctive_word(it.get("company_text")) if kind in GROUND_NAME_KINDS else None
-            nums = item_numbers(kind, it)
-            what = f"{kind}[{i}]" + (f" '{str(it.get('company_text'))[:40]}'" if it.get("company_text") else "")
-            if info.get("unreadable"):
-                problems.append(f"{what} cites {unit} {pg}, which is UNREADABLE (its text is lost): an item cannot "
-                                f"be taken from it - fix the {unit} number or delete the item")
-                continue
-            if not info.get("checkable", True) or (not word and not nums):
-                continue
-            near = [p for p in range(pg - neighbours, pg + neighbours + 1) if p in pages and pages[p].get("checkable", True)
-                    and not pages[p].get("unreadable")]
-            joined = GroundText("\n".join(pages[p]["text"] for p in near))
-            miss = joined.missing(word, nums)
-            if not miss:
-                continue
-            where = [p for p in sorted(pages) if p not in near and pages[p].get("checkable", True)
-                     and not pages[p].get("unreadable") and not gt(p).missing(word, nums)]
-            if not where:                                   # not all in one place: say where the name is, if anywhere
-                where_word = [p for p in sorted(pages) if word and word in miss and pages[p].get("checkable", True)
-                              and gt(p).has_word(word)]
-                hint = (f"'{word}' is printed in {unit}(s) {', '.join(map(str, where_word[:6]))}" if where_word
-                        else "not found together anywhere in this paper's text")
-            else:
-                hint = f"all found in {unit}(s) {', '.join(map(str, where[:6]))}"
-            problems.append(f"{what} cites {unit} {pg}: " + ", ".join(f"'{m}'" for m in miss[:6])
-                            + f" not printed in {unit} {pg} or its neighbour(s) ({hint}) - fix the {unit} number or "
-                            "the number as printed, or delete the item")
-    return problems
 
 
 KIND_TAG = {"market_views": "market", "views": "view", "stock_calls": "call", "company_news": "news",
@@ -281,30 +171,3 @@ def derive(kind: str, fact: dict, resolver, sectors) -> dict:
             "adverse_type_known": fact["type"] in RED_FLAG_TYPES and fact["type"] != "other"}
 
 
-def build_items(paper: str, date: str, items: dict, paper_text: copycheck.PaperText, *, resolver, sectors,
-                copy_cfg: dict, counters: dict, page_info: dict | None = None) -> tuple[dict, list[dict]]:
-    """-> (fact items by list, copy-check log). `counters` keeps ids unique within the run.
-
-    page_info (OPS-08): {page: {"unit": "pdf_page" | "text_section", "printed_page": int | None}} from the
-    manifest. `source.page` stays the number the reader cited (a PDF page, or a text section on the text route);
-    `source.unit` says which, and `source.printed_page` is the paper's own page number when the text printed it."""
-    out = {k: [] for k in LISTS}
-    log = []
-    for kind in LISTS:
-        for fact in items.get(kind, []):
-            fact = dict(fact)
-            page = fact["page"]
-            cc = copycheck.check_item(fact, page, paper_text, copy_cfg)
-            if cc["status"] != "PASS":
-                log.append({"paper": paper, "page": page, "kind": kind, "status": cc["status"], "detail": cc["detail"]})
-            key = (paper, page, kind)
-            counters[key] = counters.get(key, 0) + 1
-            src = {"paper": paper, "date": date, "page": page}
-            info = (page_info or {}).get(page)
-            if info:
-                src["unit"] = info.get("unit") or "pdf_page"
-                src["printed_page"] = info.get("printed_page")
-            out[kind].append({"id": f"{paper}-p{page}-{KIND_TAG[kind]}-{counters[key]}",
-                              "source": src,
-                              "fact": fact, "derived": derive(kind, fact, resolver, sectors), "copy_check": cc})
-    return out, log

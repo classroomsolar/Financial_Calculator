@@ -2,7 +2,7 @@
 rule), W3.4 demerger windows excluded from the backtest, W3.5 sourced cash yield / risk-free rate.
 
 Offline. Every price and rate here is SYNTHETIC (made-up fixtures, never market evidence), except the
-checks that read the committed engine/config files (costs_tax.json, backtest.json, price_gaps_2026-12-09.json)
+checks that read the committed engine/config files (costs_tax.json, backtest.json)
 for their recorded source fields."""
 from __future__ import annotations
 
@@ -12,20 +12,19 @@ import json
 import math
 import statistics
 
-import pytest
 
 import backtest as bt
 import costs_tax
 import index_history
 from tests import backtest_fixtures as fx
+from tests.frozen_config import entries_until
 from tests.test_universe_store import F, SyntheticMcp, weekdays
-from universe import backfill, store
+from universe import backfill
 
 MODEL = json.loads(bt.MODEL.read_text(encoding="utf-8"))
 BCFG = json.loads(bt.CONFIG.read_text(encoding="utf-8"))
 COSTS = costs_tax.load_constants()
 ENGINE_COSTS = fx.costs_without_tbill_history(COSTS)   # batch 6C: synthetic 2023 dates earn no real RBI history
-GAPS_REPORT = bt.ENGINE / "config" / "price_gaps_2026-12-09.json"
 SMALL = {"min_universe": 1}
 
 
@@ -102,24 +101,6 @@ def test_verify_attributes_a_series_collision(tmp_path):
     assert lines[-1].startswith("COVERAGE: 1 RED symbol(s)")
 
 
-def test_dated_gap_report_is_sourced_and_invents_no_price():
-    doc = json.loads(GAPS_REPORT.read_text(encoding="utf-8"))
-    assert doc["generated_on"] == "2026-12-09" and doc["store"]["manifest_sha256"]
-    assert "NOT POSSIBLE" in doc["refetch"]["result"]
-    s = doc["summary"]
-    assert s["missing_sessions_total"] == sum(r["missing_sessions"] or 0 for r in doc["table"])
-    assert s["missing_sessions_by_cause"]["SOURCE_SERIES_COLLISION"] + s["missing_sessions_by_cause"]["NO_ROW_FROM_SOURCE"] \
-        + s["missing_sessions_by_cause"]["REPAIR_PENDING"] == s["missing_sessions_total"]
-    for r in doc["table"]:
-        assert r["cause"] and r["evidence"] and "close" not in r          # causes only, no price filled in
-    for p in doc["probes"]:
-        assert p["tool"].startswith(("get_stock_history", "get_ltp_by_date")) and p["date"]
-    worst = sorted((r for r in doc["table"] if r["missing_sessions"]), key=lambda r: -r["missing_sessions"])[:20]
-    probed = {p["symbol"] for p in doc["probes"]}
-    assert sum(1 for r in worst if r["symbol"] in probed) >= 18
-    assert doc["s4_gate_live_count"]["before"]["excluded"] == doc["s4_gate_live_count"]["after"]["excluded"]
-
-
 # ------------------------------------------------------------------ W3.5: sourced cash yield
 def _synthetic_costs(eff: str, value: float) -> dict:
     c = copy.deepcopy(COSTS)
@@ -141,8 +122,9 @@ def test_cash_yield_on_is_point_in_time_and_never_borrows_a_later_rate():
 def test_committed_tbill_entry_is_rbi_sourced_and_self_consistent():
     e = COSTS["risk_free_and_cash_yield"]["tbill_91d_cutoff_yield"]
     assert len(e) >= 1
-    for x in e:
-        assert x["source"].startswith("https://www.rbi.org.in/") and x["effective_from"] and x["retrieved_at"]
+    assert all(x["source"].startswith("https://www.rbi.org.in/") for x in e)
+    for x in entries_until(e):                                 # a renewal by the runbook has no printed price (P8-1)
+        assert x["retrieved_at"]
         price = float(x["as_printed"]["cut_off_price_inr"])
         assert abs((100 / price - 1) * 365 / 91 - x["value"]) < 1e-6       # printed price reproduces the yield
         assert x["as_printed"]["yield"].replace("(YTM: ", "").rstrip("%)") == f"{x['value'] * 100:.4f}"
@@ -293,5 +275,5 @@ def test_report_lists_demerger_windows_and_gap_handling(tmp_path):
     dr = rep["data_review"]
     assert dr["demerger_windows"]["windows"]["SYN003"][0]["ex_date"] == ex
     assert set(dr["source_gap_handling"]["default_50q_50m_post_tax"]) == {
-        "held_across_gaps", "buys_cancelled_no_bar", "buys_cancelled_no_slot", "orders_expired_unfilled"}
+        "held_across_gaps", "stopped_trading", "buys_cancelled_no_bar", "buys_cancelled_no_slot", "orders_expired_unfilled"}
     assert dr["cash_yield"]["source"] == "costs_tax"

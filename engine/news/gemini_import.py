@@ -48,10 +48,11 @@ if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 REPO = ENGINE.parent
 
-from news import facts, number_checks, output, papers as paperlib, themes, validate  # noqa: E402
+from news import branch_fetch, facts, number_checks, output, papers as paperlib, themes, validate  # noqa: E402
 from news.resolver import Resolver, SectorMap, from_config as resolver_from_config, norm  # noqa: E402
 from decision import calendar as cal  # noqa: E402
 from ops import nodeploy  # noqa: E402
+from ops.day_times import T  # noqa: E402
 from sources import net  # noqa: E402
 
 IST = paperlib.IST
@@ -230,7 +231,7 @@ def _csv_rows(path: Path) -> list[dict]:
 
 
 def make_resolver(cfg: dict, repo: Path = REPO) -> Resolver:
-    """NF-2: the same resolver as the Claude reader (news.resolver.from_config), so GR-3 pairs like with like."""
+    """NF-2: the one resolver of every reader path (news.resolver.from_config)."""
     return resolver_from_config(cfg, repo)
 
 
@@ -440,6 +441,7 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
     reasons, notes, ranges = [], [], []
     too_big = attempted = old = 0
     name = None
+    use = report.setdefault("files_use", {}).setdefault(code, {"used": [], "failed": [], "old": []})      # P9-3
     for e in files:
         name = name or e.get("file_name")
         fid = e.get("facts_file_id")
@@ -460,10 +462,12 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
         edition = _edition_problem(code, doc, e, date) if doc is not None else ("OK", None)
         if edition[0] == "OLD":
             old += 1
+            use["old"].append(e.get("file_name"))
             notes.append(f"{e.get('file_name')}: not today's edition ({edition[1]}) - its facts are not used")
             continue
         attempted += 1
         if doc is None:
+            use["failed"].append(e.get("file_name"))
             notes.append(f"{e.get('file_name')}: facts file not downloaded"
                          + (f" ({e.get('error')})" if e.get("error") else ""))
             reasons.append("FILE_NOT_READ")
@@ -471,6 +475,7 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
             continue
         bad = _doc_problem(doc, e, date)
         if bad:
+            use["failed"].append(e.get("file_name"))
             notes.append(f"{e.get('file_name')}: {bad}")
             report["errors"].append(f"{code} #{e.get('file_index')}: {bad}")
             reasons.append("FILE_NOT_READ")
@@ -514,6 +519,7 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
         readings += _second_readings(doc, offset)
         unreadable |= set(pages.unreadable)
         printed.update(_printed(doc, offset, n or MAX_TOTAL_PAGES))
+        use["used" if pages else "failed"].append(e.get("file_name"))
         if doc.get("status") == "FAILED" and not pages:
             notes.append(f"{e.get('file_name')}: FAILED ({doc.get('error') or 'no block read'})")
             reasons.append("FILE_NOT_READ")
@@ -595,6 +601,17 @@ def build_items(code: str, date: str, kept: dict, *, resolver, sectors, copy_cfg
                               "source": src,
                               "fact": fact, "derived": facts.derive(kind, fact, resolver, sectors), "copy_check": cc})
     return out, log
+
+
+def day_status(rows) -> str:
+    """The day's status from the rows of its papers and extra sources."""
+    rows = list(rows)
+    attempted = [r["status"] for r in rows if r["status"] in ("READ", "PARTIAL", "FAILED")]
+    if not attempted:
+        return "NO_PAPERS"
+    if all(s == "FAILED" for s in attempted):
+        return "FAILED"
+    return "OK" if all(r["status"] == "READ" for r in rows) else "PARTIAL"
 
 
 def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, sectors=None, now: dt.datetime | None = None,
@@ -706,16 +723,10 @@ def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, secto
             s = it["derived"]["resolution"]["status"]
             res_counts[s] = res_counts.get(s, 0) + 1
     report["resolver"]["counts"] = res_counts
-    statuses = [papers[p]["status"] for p in PAPERS]
-    extra_st = [v["status"] for k, v in papers.items() if paperlib.is_extra_code(k)]
-    attempted = [s for s in statuses + extra_st if s in ("READ", "PARTIAL", "FAILED")]
-    status, code = "FAILED", 1
-    if not attempted:
-        status, code = "NO_PAPERS", 0
-    elif all(s == "FAILED" for s in attempted):
+    status = day_status(papers.values())
+    code = 1 if status == "FAILED" else 0
+    if code:
         report["errors"].append("every paper the Gemini reader attempted failed or could not be downloaded")
-    else:
-        status, code = ("OK" if statuses.count("READ") == 4 and all(x == "READ" for x in extra_st) else "PARTIAL"), 0
     with tempfile.TemporaryDirectory(prefix="gemini_conv_") as td:
         code, report = output.write_outputs(report, papers, items, status, code, Path(td))
         fp = Path(td) / f"facts_{date}.json"
@@ -735,7 +746,7 @@ def convert_and_write(man: dict, docs: dict, date: str, cfg: dict, out_dir, *, n
 
 
 # ---------------------------------------------------------------- publish and the morning run
-MORNING_FROM, MORNING_UNTIL = dt.time(9, 0), dt.time(13, 30)      # IST; the script sends its last facts by 13:00
+MORNING_FROM, MORNING_UNTIL = T["morning_from"], dt.time(13, 30)      # IST; the script sends its last facts by 13:00
 
 
 def switched(cfg: dict) -> bool:
@@ -760,6 +771,89 @@ def morning_dispatch(cfg: dict, now: dt.datetime | None = None, date: str | None
     if not MORNING_FROM <= now.time() < MORNING_UNTIL:
         return False, f"{now:%H:%M} IST is outside {MORNING_FROM:%H:%M}-{MORNING_UNTIL:%H:%M} IST"
     return True, "session day, morning"
+
+
+def _json_or_none(path: Path):
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return doc if isinstance(doc, dict) else None
+
+
+def _why_keep(was: dict, now: dict | None, used: dict, use: dict) -> str | None:
+    """Why the paper as an earlier import of this morning read it (row `was`) stays, or None = the new row counts.
+    used / use = files_use of the earlier and of this import for this paper."""
+    if was["status"] not in ("READ", "PARTIAL") or not was["pages_read"]:
+        return None
+    before = used.get("used")
+    of_another_day = [f for f in use.get("old") or [] if before is None or f in before]
+    if of_another_day:                                  # only now proven: those facts must go
+        return None
+    if now is None:
+        return "not in the later import"
+    lost = [f for f in use.get("failed") or [] if before is None or f in before]
+    if lost or now["status"] == "FAILED":
+        return now.get("note") or "the later import could not read it"
+    if now["status"] != "READ" and now["pages_read"] < was["pages_read"]:
+        return now.get("note") if now["status"] == "MISSING" else \
+            f"the later import read only {now['pages_read']} of {now['pages_total'] or was['pages_total'] or '?'} pages"
+    return None
+
+
+def keep_earlier(stored: dict, stored_rep: dict | None, doc: dict | None, rep: dict) -> list[str]:
+    """Audit 1 (P9-3): the facts come more than once a morning (first_facts, then what was read by last_reading), and a later
+    import can bring less: Drive refuses a file, or fewer pages were read. Facts that stand in the edition must not vanish then
+    - a red flag with them. Paper by paper, the better reading stays, with its items and a note that says from when it is.
+    Changes doc and rep in place; -> the codes that were kept. doc None (nothing could be read) = only the codes."""
+    row = lambda d: {p["paper"]: p for p in d["papers"] + (d.get("extra_sources") or [])}  # noqa: E731
+    was, new = row(stored), row(doc if doc is not None else rep)
+    used, use = (stored_rep or {}).get("files_use") or {}, rep.get("files_use") or {}
+    why = {c: w for c, r in was.items() if (w := _why_keep(r, new.get(c), used.get(c) or {}, use.get(c) or {}))}
+    if doc is None or not why:
+        return list(why)
+    at = stored["generated_at_ist"][11:16]
+    for c, w in why.items():
+        first = re.match(r"kept from the import of (\d\d:\d\d) IST", str(was[c].get("note") or ""))
+        new[c] = {**was[c], "note": f"kept from the import of {first[1] if first else at} IST; the later one: {w}"[:300]}
+        rep.setdefault("files_use", {})[c] = used.get(c) or {}
+    order = lambda c: (paperlib.is_extra_code(c), PAPERS.index(c) if c in PAPERS else int(c[3:]))  # noqa: E731
+    codes = sorted(new, key=order)
+    for d in (doc, rep):
+        d["papers"] = [new[c] for c in codes if c in PAPERS]
+        d["extra_sources"] = [new[c] for c in codes if c not in PAPERS]
+        d["status"] = day_status(new.values())
+    for k in facts.LISTS:
+        doc["items"][k] = sorted([i for i in doc["items"][k] if i["source"]["paper"] not in why]
+                                 + [i for i in stored["items"][k] if i["source"]["paper"] in why], key=lambda i: order(i["source"]["paper"]))
+    rep["items_kept"] = {k: len(v) for k, v in doc["items"].items()}
+    rep["pages_read"] = sum(r["pages_read"] for r in new.values())
+    rep["pages_unreadable"] = sum(r.get("pages_unreadable") or 0 for r in new.values())
+    rep["kept_from_before"] = [f"{c}: {new[c]['note']}" for c in why]
+    return list(why)
+
+
+def _with_earlier(day_dir: Path, date: str, facts_f: Path, rep_f: Path) -> bool:
+    """keep_earlier on the files: compares this import with the edition on the branch and rewrites facts_f and rep_f when an
+    earlier reading stays. -> False when this import could read nothing and the edition holds facts: nothing to publish."""
+    stored = _json_or_none(day_dir / f"facts_{date}.json")
+    if stored is None or stored.get("date") != date or stored.get("mode") != MODE or validate.validate_def(stored, "facts_file"):
+        return True
+    doc, rep = _json_or_none(facts_f), _json_or_none(rep_f)
+    kept = keep_earlier(stored, _json_or_none(day_dir / f"run_report_{date}.json"), doc, rep)
+    if not kept:
+        return True
+    if doc is None:
+        print(f"publish: this import could read nothing; the edition of {stored['generated_at_ist'][11:16]} IST stays ({', '.join(kept)})")
+        return False
+    if (errs := validate.validate_def(doc, "facts_file")):          # must not happen; the new facts then go out as they are
+        print("publish: the earlier reading could not be kept: " + "; ".join(errs[:3]))
+        return True
+    for f, d in ((facts_f, doc), (rep_f, rep)):
+        f.write_text(json.dumps(d, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    for line in rep["kept_from_before"]:
+        print(f"publish: {line}")
+    return True
 
 
 def _git(args, cwd, runner=subprocess.run):
@@ -792,7 +886,11 @@ def publish(out_dir, date: str, cfg: dict, *, repo: Path = REPO, remote: str = "
     tmp = Path(tempfile.mkdtemp(prefix="gemini_pub_"))
     wt = tmp / "wt"
     try:
-        if _git(["fetch", "-q", remote, branch], repo, runner).returncode == 0:
+        state = branch_fetch.fetch(repo, remote, branch, runner=runner, sleep=sleep)
+        if state == "error":                 # audit #4 D15: no answer is not "no such branch"
+            print(f"publish: branch {branch} could not be read - nothing published")
+            return 1
+        if state == "ok":
             r = _git(["worktree", "add", "-q", "-B", branch, str(wt), "FETCH_HEAD"], repo, runner)
         else:
             _git(["branch", "-D", branch], repo, runner)
@@ -808,6 +906,9 @@ def publish(out_dir, date: str, cfg: dict, *, repo: Path = REPO, remote: str = "
             return 1
         day_dir = wt / prefix / date
         day_dir.mkdir(parents=True, exist_ok=True)
+        if not _with_earlier(day_dir, date, facts_f, rep_f):
+            return 0
+        status = json.loads(rep_f.read_text(encoding="utf-8")).get("status", "?")
         present = [f for f in (facts_f, rep_f) if f.exists()]
         if present and all((day_dir / f.name).exists() and (day_dir / f.name).read_bytes() == f.read_bytes()
                            for f in present):

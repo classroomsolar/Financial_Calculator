@@ -2,6 +2,8 @@
 
 > **Build order and names: `plan/Plan.md` (D91, 14 Dec 2026; re-planned 16 Dec 2026 as a queue Jay drives plus dated gates, D104).** This file is now the detailed spec per gap ID; its batch names are old names (mapping: `plan/Plan.md` section 5).
 
+> **28 Dec 2026 (D213-D227):** the 14 points of the new plan are in `plan/Plan.md` 3y, the order of work in 3z (D228; gaps G383-G400). They come before everything in this file. Batch F1-1 (full articles from websites, G015) is parked by D214 until Jay asks again.
+
 **Workflow steps 9-10 (Jay, 13 Dec 2026).** Read `plan/Decision_Register.md` first. This file is the researched build plan
 for every gap whose "Goes to" in `plan/Gaps_list.md` section 18.1 is 9-10 (12 rows: G014, G015, G019, G054, G068, G069,
 G077, G079, G081, G112, G113, G114), the future part of the 5 split rows (G022 series rule, G053 variant engines, G071 MF
@@ -18,7 +20,7 @@ batch at a time. All times IST.
   D80, D81, and the new I.9 ST9-1..ST9-5), `plan/Development_SoFar.md` (batches B0a-B8, audit slots A1-A4, minutes
   section 3, order changes section 8, coverage section 11), `plan/Audit_report.md`, `plan/Development_Report.md`,
   `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv`, CLAUDE.md; outside sources in section 5 (each with the date read).
-  `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md` are old records (sources only).
+  `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md` are short since 29 Dec 2026 (D234); their last full texts: `git show c107f56:<file>`.
 * **How it was made (skills):** superpowers:writing-plans (this plan); india-quant-engine (engine rows),
   india-wealth-dashboard (website rows); web search / fetch for the outside facts (no Firecrawl, D34); file:line checks on
   `main` by the lead; superpowers:verification-before-completion and one independent verifier agent (section 12) before
@@ -141,7 +143,7 @@ branches listed for Jay to delete; rollback = revert the squash commit; data bra
 |---|---|---|
 | Business Standard terms: "Prohibited Use" forbids using robots, spiders, scripts or any device to scrape content (1.1(2)); users must obey the Robots Exclusion Protocol (1.1(4)); caching or archiving barred except search-engine indexing; page metadata last modified 5 Oct 2026 | https://www.business-standard.com/terms-conditions (via the fetch tool; its stored copy of 23 Oct 2026) | 13 Dec 2026 |
 | HT Digital Streams terms cover Hindustan Times, LiveMint and their RSS feeds; clause 7A bans robots, spiders, crawlers and scrapers (public search engines building indexes in line with robots.txt excepted) and use of content to train AI; clause 7B prohibits automated scraping / crawling / bulk downloading and says separate terms may apply to feeds; version 20260811_rev01 | copy at https://toolongdidnotread.it/companies/hindustan-times/terms/text (original https://www.hindustantimes.com/termsofuse not reachable from this session) | 13 Dec 2026 |
-| Terms of ET, FE, Moneycontrol, CNBC-TV18, BusinessLine and FT: NOT VERIFIED (economictimes.indiatimes.com blocked by the fetch tool; the others not reached) | - | 13 Dec 2026 |
+| Terms of ET, FE, Moneycontrol, CNBC-TV18 and BusinessLine: NOT VERIFIED (economictimes.indiatimes.com blocked by the fetch tool; the others not reached) | - | 13 Dec 2026 |
 | robots.txt of every news site: NOT VERIFIED - the session proxy refuses the news hosts (HTTP 403 connect_rejected for www.livemint.com and www.business-standard.com) | session proxy log | 13 Dec 2026 |
 | NSE website terms: "User is prohibited to conduct any systematic or automated data collection activities (including scraping, data mining, data extraction and data harvesting) on or in relation to our Website / Mobile Application" | https://nseindia.com/nse-terms-of-use (search result text) | 13 Dec 2026 |
 | Nifty500 Multicap Momentum Quality 50 has a Total Returns Index variant (base date 1 Apr 2005); Nifty500 Momentum 50 and Nifty Low Volatility 50 are NSE strategy indices; Nifty100 Low Volatility 30 is also an NSE strategy index - VERIFIED in step 12 (niftyindices factsheet `Nifty100_LowVolatility30.pdf`, base 1 Apr 2005, launched 8 Jul 2016; NSE cm-market MCP lists `NIFTY100 LOWVOL30`, 13 Dec 2026) | https://www.niftyindices.com/Factsheet/Factsheet_Nifty500MulticapMQ50.pdf ; https://niftyindices.com/indices/equity/strategy-indices/nifty500--momentum--50 ; https://www.nseindia.com/products-services/indices-strategy | 13 Dec 2026 |

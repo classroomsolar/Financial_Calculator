@@ -1,8 +1,8 @@
 """Sector trend (plan item DH-3; gap G166; Jay's addition S16, register D85). Stdlib only, pure.
 
-Before a BUY, look at the trend of the stock's sector: a FALLING sector marks the pick "sector against". DISPLAY ONLY
-(D85): the tag never blocks, sizes or reorders a BUY - the quantity effect comes only through S17's setup grade
-(DH-4), on paper first.
+Before a BUY, look at the trend of the stock's sector: a FALLING sector marks the pick "sector against". Since
+BL-2 (D196, Jay, 25 Dec 2026) that takes the Buy away: the stock is "not good enough" (case_against.BUY_BLOCKERS). The
+trend itself sizes nothing; a quantity effect can come only through S17's setup grade (DH-4), on paper first.
 
   sector_trend(closes, ma=50, slope_sessions=20) -> UP | FLAT | FALLING | SHORT_HISTORY
     FALLING = the last close is below its 50-session average AND that average is below its own value 20 sessions
@@ -43,8 +43,8 @@ RULE = ("Sector against (G166, Jay's addition S16, D85): a BUY whose sector inde
         "Sector Bank -> Nifty Private Bank, another bank sub-class -> Nifty Bank; no sub-class -> the Financial "
         "Services view, and the basis line says why); an industry without an index uses the average daily return of its member stocks, "
         "labelled PROXY. No value on the signal close or fewer than 70 sessions -> no tag, and the case-against "
-        "check is listed as not checked with the reason. Display only: the tag never blocks, sizes or changes a "
-        "BUY; a quantity effect can come only through the S17 setup grade, on paper first.")
+        "check is listed as not checked with the reason. A stock with the tag is not a BUY "
+        "(D196: not good enough); a quantity effect can come only through the S17 setup grade, on paper first.")
 
 
 def _num(x):
@@ -158,11 +158,27 @@ def index_names(m: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------- the PROXY series
-def proxy_levels(member_bars: dict, asof: str, min_members: int | None = None) -> list[tuple[str, float]]:
+def _clean_from(closes: dict, prev: str, day: str, breaks: list[str]) -> str | None:
+    """The day a member's return up to `day` starts from: `prev`, or its first close on or after the last break date in
+    between; None when that is `day` itself (no return yet)."""
+    last = max((x for x in breaks if prev < x <= day), default=None)
+    if last is None:
+        return prev
+    first = min(d for d in closes if d >= last)
+    return first if first < day else None
+
+
+def proxy_levels(member_bars: dict, asof: str, min_members: int | None = None,
+                 breaks: dict | None = None) -> list[tuple[str, float]]:
     """Chained average daily return of the members (an equal-weight index; audit 02-2): level 100 on the first date where
     at least `min_members` have a close, then level x (1 + average of the close-to-close returns, between consecutive
     dates of the union, of the members with a close on both - the same members at both ends of every step).
-    A step with fewer than `min_members` returns keeps the level (no guess). Bars after `asof` are never read."""
+    A day with fewer than `min_members` returns gets NO point (audit #3 A7: the level of the day before stood there as if it
+    were today's, so one member with a price could make a sector FALLING); the next step then starts from the last day with
+    enough members. breaks = {symbol: dates} (prices.break_dates; audit #3 A6): a step of a member over such a date is left
+    out, because the unadjusted jump is no return. When such a date leaves a small sector without enough returns (audit #4
+    A11), the next step starts from the day before it, so the others' return of that day is not lost; the member with the
+    jump counts from its first close after it. Bars after `asof` are never read."""
     need = int(min_members or SETTINGS["proxy_min_members"])
     series = {}
     for s, bars in (member_bars or {}).items():
@@ -170,6 +186,7 @@ def proxy_levels(member_bars: dict, asof: str, min_members: int | None = None) -
              and _num(b.get("close")) is not None and b["close"] > 0}
         if d:
             series[s] = d
+    cut = {s: sorted(str(x) for x in (breaks or {}).get(s) or []) for s in series}
     dates = sorted({x for d in series.values() for x in d})
     out, level, prev = [], None, None
     for day in dates:
@@ -180,11 +197,14 @@ def proxy_levels(member_bars: dict, asof: str, min_members: int | None = None) -
                 out.append((day, level))
             prev = day
             continue
-        rets = [series[s][day] / series[s][prev] - 1.0 for s in have if prev in series[s]]
+        both = [s for s in have if prev in series[s]]
+        base = {s: _clean_from(series[s], prev, day, cut[s]) for s in both}
+        rets = [series[s][day] / series[s][base[s]] - 1.0 for s in both if base[s]]
         if len(rets) >= need:
             level = level * (1.0 + statistics.fmean(rets))
-        out.append((day, round(level, 6)))
-        prev = day
+            out.append((day, round(level, 6)))
+        if len(have) >= need and (len(rets) >= need or len(both) < need):      # else only a break is missing: wait
+            prev = day
     return out
 
 
@@ -214,11 +234,11 @@ def _view(kind, index, basis, source, closes_by_date: list[tuple[str, float]], a
 
 def build(index_bars: dict, members_by_sector: dict, member_bars: dict, asof: str, m: dict | None = None,
           source: str = "market-data store index/ (NSE official MCP get_index_history, price index)",
-          banks: dict | None = None) -> dict:
+          banks: dict | None = None, breaks: dict | None = None) -> dict:
     """-> {asof, settings, sectors: {sector: view}} for every sector of members_by_sector. index_bars = {index name:
     [bars]}; member_bars = {symbol: adjusted bars} (only read for PROXY sectors). banks = bank_sub_classes() of the
     run (DH-3b): adds groups / symbol_group for the banks (a fault there -> bank_error, the banks keep the sector's
-    view); None -> today's mapping for every row."""
+    view); None -> today's mapping for every row. breaks = {symbol: dates} for the PROXY members (proxy_levels)."""
     m = m if m is not None else load_map()
     rows = m.get("map") or {}
     out = {}
@@ -240,7 +260,7 @@ def build(index_bars: dict, members_by_sector: dict, member_bars: dict, asof: st
             v["reason"] = f"{len(syms)} member stock(s) in the store, {need} needed for a PROXY trend"
             out[sector] = v
             continue
-        lv = proxy_levels({s: member_bars[s] for s in syms}, asof, need)
+        lv = proxy_levels({s: member_bars[s] for s in syms}, asof, need, breaks)
         out[sector] = _view("PROXY", None, basis, src, lv, asof, members=len(syms))
     res = {"asof": asof, "settings": dict(SETTINGS), "sectors": out}
     if banks:

@@ -140,9 +140,9 @@ def test_a_problem_that_was_already_mailed_today_is_not_told_as_new(tmp_path):
     assert "Already mailed" not in go(tmp_path, other)["mails"][0]["body"].split("What to do")[0]                       # another cause is news
 
 
-def test_a_missing_list_points_to_the_11_20_mail(tmp_path):
+def test_a_missing_list_points_to_the_timers_mail(tmp_path):
     body = go(tmp_path, [rec("2026-12-24T11:42:00", problems=[prob("morning_run", NO_LIST)], alerts=["x|y"], mailed=True)])["mails"][0]["body"]
-    assert "11:20" in body and "same problem" in body
+    assert "timer mailed you" in body and "same problem" in body
 
 
 def test_what_was_mailed_as_red_and_is_fine_now_is_said_once(tmp_path):
@@ -243,8 +243,8 @@ def test_it_leaves_the_readers_settings_triggers_budget_and_files_alone(tmp_path
            props={"GH_TOKEN": "SYNTHETIC", "DAILY_REQUEST_BUDGET": "18"}, run=[{"fn": "installHealthSummary"}, {"fn": "healthSummary"}])
     assert sorted(t["handler"] for t in r["triggers"]) == ["healthSummary", "readerTick", "scheduleReminder", "startDailyRead"]
     new = next(t for t in r["triggers"] if t["handler"] == "healthSummary")
-    assert (new["hour"], new["minute"]) == (11, 50)
-    assert {k: v for k, v in r["props"].items() if not k.startswith("HS_")} == r["before"] and r["locks"] == 0 and r["driveFiles"] == 0
+    assert (new["hour"], new["minute"]) == (9, 45)           # D215: early enough for either set; it waits for health_mail
+    assert {k: v for k, v in r["props"].items() if not k.startswith("HS_") and k != "DAY_TIMES"} == r["before"] and r["locks"] == 0 and r["driveFiles"] == 0
     for word in ("DAILY_REQUEST_BUDGET", "GH_TOKEN", "DriveApp", "LockService", "readerTick", "startDailyRead", "used_by"):
         assert word not in re.sub(r"//.*", "", SRC), word
     assert "deleteProperty" not in SRC and "api.github.com" not in SRC                                           # no token, nothing started
@@ -258,7 +258,7 @@ def test_the_test_function_sends_a_marked_mail_and_changes_nothing(tmp_path):
     assert m["subject"].startswith("[TEST] MarketMind health 24 Dec 2026") and "This is a test" in m["body"] and "AI WORDS a" in m["body"]
     assert "HS_MAIL_DAY" not in r["props"] and [t["handler"] for t in r["triggers"]] == ["healthSummary"]
     log = "\n".join(r["logs"])
-    assert "HS1" in log and MODEL in log and "Gemini answered: yes" in log and "SYNTHETIC-NOT-A-KEY" not in log
+    assert "HS5" in log and MODEL in log and "Gemini answered: yes" in log and "SYNTHETIC-NOT-A-KEY" not in log
     log = "\n".join(go(tmp_path, [rec("2026-12-24T11:42:00", problems=[prob("nse_filings", FILINGS)])], run=[{"fn": "testHealthSummary"}], gemini="busy")["logs"])
     assert "Gemini answered: NO" in log and "503" in log
 
@@ -299,6 +299,6 @@ def test_it_reads_the_real_shape_of_the_health_file(tmp_path):
 
 
 def test_the_setup_text_is_complete():
-    for word in ("MarketMind Gemini reader", "SUMMARY_MODEL", "installHealthSummary", "testHealthSummary", "11:50 IST", "aistudio.google.com/rate-limit", "09:30 and 13:00"):
+    for word in ("MarketMind Gemini reader", "SUMMARY_MODEL", "installHealthSummary", "testHealthSummary", "health_mail", "aistudio.google.com/rate-limit", "07:15 and 13:00"):
         assert word in SRC, word
     assert "gemini-3.5-flash-lite" in SRC and not re.search(r"AIza[\w-]{10}", SRC)

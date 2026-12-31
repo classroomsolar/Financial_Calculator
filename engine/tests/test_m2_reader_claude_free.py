@@ -92,7 +92,7 @@ def test_on_or_before_the_last_day_a_missing_reader_is_operational_as_today(day,
 
 
 def test_before_the_last_day_pending_and_no_papers_unchanged():
-    assert rec_for(D_LAST, D_PREV_LAST, [], ON_TIME, h=10, m=0)["checks"]["reader"]["state"] == "PENDING"
+    assert rec_for(D_LAST, D_PREV_LAST, [], ON_TIME, h=8, m=40)["checks"]["reader"]["state"] == "PENDING"
     filed = [{"date": D_LAST.isoformat(), "status": "OK", "failed": []}]   # 5 Jan is inside the filings route (G012)
     rec = rec_for(D_LAST, D_PREV_LAST, run(D_LAST, "NO_PAPERS"), ON_TIME, filings=filed)
     assert rec["ok"] and rec["checks"]["reader"]["state"] == "NO_PAPERS" and "NO_PAPERS" in rec["notes"][0]

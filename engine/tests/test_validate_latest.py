@@ -114,10 +114,12 @@ def test_sector_trend_optional_field(base):
         r["case_against_skipped"] = [k for k in r.get("case_against_skipped") or [] if k["code"] != "SECTOR_AGAINST"]
         r.pop("setup_grade", None)
         t["rules"].pop("setup_grade", None)
-    assert _tamper(base, good) == []
+    # the field itself is right; the only complaint is the core rule of D196: a Buy with a falling sector is no Buy
+    got = _tamper(base, good)
+    assert len(got) == 1 and "(D196)" in got[0] and "sector_trend" not in got[0], got
 
     def errs(fn):
-        e = _tamper(base, fn)
+        e = [x for x in _tamper(base, fn) if "(D196)" not in x]
         assert e, "the validator let a bad sector_trend through"
         return " ".join(e)
 
@@ -160,10 +162,11 @@ def test_case_against_new_fixed_order_6_to_9(base):
         r.pop("setup_grade", None)                  # DH-4: the hand-edited row's grade is dropped (optional field)
         t["rules"].pop("setup_grade", None)
     assert [x["check"] for x in [_line("NEGATIVE_NEWS", 1), sa]] == [6, 7]
-    assert _tamper(base, new_order) == []
+    got = _tamper(base, new_order)                 # the order is right; both points are core reasons against a Buy (D196)
+    assert len(got) == 1 and "NEGATIVE_NEWS, SECTOR_AGAINST" in got[0] and "(D196)" in got[0], got
 
     def errs(fn):
-        e = _tamper(base, fn)
+        e = [x for x in _tamper(base, fn) if "(D196)" not in x]
         assert e, "the validator let an out-of-order case_against through"
         return " ".join(e)
 

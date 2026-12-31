@@ -32,7 +32,7 @@ if str(_ENGINE) not in sys.path:
     sys.path.insert(0, str(_ENGINE))
 
 from decision import prices  # noqa: E402
-from decision.prices import GapCounter, cash_adjustments  # noqa: E402  (batch B2: not-traded gap rule; G158)
+from decision.prices import SURVEILLANCE_SERIES, GapCounter, cash_adjustments  # noqa: E402  (batch B2: not-traded gap rule; G158; 6A.7)
 from universe import ca_overrides, store  # noqa: E402
 from universe.backfill import months_back  # noqa: E402
 
@@ -54,7 +54,7 @@ class Series:
     """One symbol's bars (adjusted for signals, raw for traded value / VWAP)."""
 
     __slots__ = ("sym", "dates", "pos", "o", "h", "l", "c", "v", "vwap", "raw_dates", "raw_tv", "raw_tv_prefix",
-                 "first", "entry", "past_member", "adj_from_raw", "raw_pc", "_cash")
+                 "first", "entry", "past_member", "adj_from_raw", "raw_pc", "surveillance", "_cash")
 
     def __init__(self, sym: str, adj: list[dict], raw: list[dict], entry: dict | None, *, past_member=False,
                  adj_from_raw=False):
@@ -77,6 +77,8 @@ class Series:
         self.raw_dates = [b["date"] for b in raw]
         # batch B2: what the not-traded gap rule needs (decision/prices.GapCounter)
         self.raw_pc = [{"date": b["date"], "close": b.get("close"), "prev_close": b.get("prev_close")} for b in raw]
+        # 6A.7, P5-4: the days on which its bar was in series BE / BZ (trade-to-trade), as Data.surveillance in backtest.py
+        self.surveillance = {b["date"] for b in raw if str(b.get("series") or "").strip().upper() in SURVEILLANCE_SERIES}
         self.raw_tv, pre, tot = [], [0.0], 0.0
         for b in raw:
             tv = b.get("traded_value")
@@ -270,6 +272,11 @@ class AlgoData:
             if w["from"] <= day <= w["to"]:
                 return w
         return None
+
+    def in_surveillance(self, s: str, day: str) -> bool:
+        """6A.7 (audit 1, P5-4): was the stock in series BE or BZ on `day`? Then it may signal, but is never bought."""
+        x = self.series.get(s)
+        return x is not None and day in x.surveillance
 
     def gaps_in_lookback(self, s: str, day: str) -> int:
         g = self._gaps.get(s)

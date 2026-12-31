@@ -15,19 +15,16 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import validate_latest_json  # noqa: E402
 from decision import newsfeed, redfeed  # noqa: E402
-from news import facts, feeds, output, papers as paperlib, session_mode as sm, themes, validate  # noqa: E402
-from news.resolver import Resolver, SectorMap  # noqa: E402
-from news.synthetic import SYNTHETIC_MASTER, make_pdf  # noqa: E402
+from news import facts, feeds, output, papers as paperlib, themes, validate  # noqa: E402
+from news.resolver import SectorMap, from_config  # noqa: E402
 from redflags import filings as rf_filings, news_adapter, rules  # noqa: E402
 
 ENGINE = Path(__file__).resolve().parents[1]
 REPO = ENGINE.parent
 CFG = output.load_config(ENGINE / "config" / "news_reader.json")
-SMALL = {**CFG, "session": {**CFG["session"], "text_section_chars": 400}}
 DATE = "2026-12-07"
 NOW = dt.datetime(2026, 12, 7, 10, 0, tzinfo=paperlib.IST)
-LABEL = "SYNTHETIC TEST PAGE - NOT A REAL NEWSPAPER."
-FILL = " Filler words only, written for a test of the reader tools and nothing else at all."
+TEXT_ROUTE_NOTE = "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read"   # old files
 EMPTY = {"page_notes": [], "market_views": [], "views": [], "stock_calls": [], "company_news": [], "red_flags": [],
          "macro_figures": []}
 
@@ -39,121 +36,18 @@ def chunk(notes, **lists):
     return c
 
 
-def call(page, company="Alpha Steel", target="Rs 1,250", summary="Broker suggests buying the steelmaker."):
-    return {"page": page, "company_text": company, "ticker_text": None, "action_text": "Buy", "action": "BUY",
-            "entry_text": None, "target_text": target, "stop_loss_text": None, "horizon_text": None,
-            "expert_name": None, "firm": "Example Securities", "call_type": "fundamental", "summary": summary}
-
-
 def news(page, company, summary="A fictional company update."):
     return {"page": page, "company_text": company, "ticker_text": None, "category": "OTHER", "sentiment": "NEUTRAL",
             "summary": summary}
 
 
-def day(tmp_path, files):
-    d = tmp_path / "pdfs"
-    d.mkdir()
-    for name, content in files.items():
-        (d / name).write_bytes(content if isinstance(content, bytes) else content.encode("utf-8"))
-    return d
-
-
-def write_in(tmp_path, papers):
-    f = tmp_path / "facts_in.json"
-    f.write_text(json.dumps({"date": DATE, "papers": papers}))
-    return f
-
-
-def fin(tmp_path, fi, cfg=CFG, **kw):
-    return sm.finalize(fi, tmp_path / "work", DATE, tmp_path / "out", cfg, now=NOW,
-                       resolver=Resolver(SYNTHETIC_MASTER, []), **kw)
-
-
-def rec(rep, code):
-    return next(p for p in rep["papers"] + rep["extra_sources"] if p["paper"] == code)
-
-
 # ================================================================= OPS-03: an unreadable paper is not read
-def test_text_quality_flags_lost_text_but_not_a_price_table():
-    q = CFG["session"]["unreadable_text"]
-    assert sm.text_quality("�" * 900 + " notice of meeting", q)["unreadable"] is True
-    assert sm.text_quality("#@$%^ ~~~ ||| +++ === ::: ;;; ??? <<< >>> " * 20, q)["unreadable"] is True
-    table = "Alpha Steel 1,250.50 1,262.00 1,240.10 0.9% 12,40,500\n" * 40          # mostly digits: readable
-    assert sm.text_quality(table, q)["unreadable"] is False
-    assert sm.text_quality(LABEL + FILL * 5, q)["unreadable"] is False
-    assert sm.text_quality("", q)["unreadable"] is False and sm.text_quality("ab", q)["unreadable"] is False
-
-
 def test_check_chunk_counts_unreadable_pages_as_not_read():
     kept, drops, read = facts.check_chunk(chunk([(1, "READ"), (2, "UNREADABLE"), (3, "NO_RELEVANT_CONTENT"),
                                                  (2, "UNREADABLE")]), 1, 4)
     assert set(read) == {1, 3} and read.unreadable == {2} and read.reported == {1, 2, 3} and drops == []
     _, _, again = facts.check_chunk(chunk([(1, "UNREADABLE"), (1, "READ")]), 1, 1)       # the last note wins
     assert set(again) == {1} and again.unreadable == set()
-
-
-def test_repro_a_text_file_of_replacement_characters_is_failed_not_read(tmp_path, capsys):
-    """Repro A of the audit: a .pdf.txt holding only U+FFFD got no flag from prepare, and with every page note
-    UNREADABLE finalize said ('PARTIAL', 5, 5). Now: every section is UNREADABLE at prepare, the paper is FAILED
-    with 0 read, even when the reader calls every section READ."""
-    garbage = "".join("�" * 150 + "\n" for _ in range(12))
-    d = day(tmp_path, {"FE 07122026.pdf.txt": garbage, "ET_07122026.pdf": make_pdf([LABEL + FILL * 3])})
-    m = sm.prepare(d, DATE, SMALL, tmp_path / "work", now=NOW)
-    fe = next(e for e in m["papers"] if e["paper"] == "FE")
-    n = fe["pages_readable"]
-    assert n >= 4 and fe["pages_unreadable"] == list(range(1, n + 1)) and all(p["unreadable"] for p in fe["pages"])
-    assert m["schema_version"] == "news-session-manifest-1.3"
-    plan = sm.plan_text(m)
-    assert "UNREADABLE text sections 1-" in plan and "MORE THAN HALF" in plan
-    for status in ("READ", "UNREADABLE"):                                # whatever the reader says
-        fi = write_in(tmp_path, {"FE": chunk([(p, status) for p in range(1, n + 1)]),
-                                 "ET": chunk([(1, "NO_RELEVANT_CONTENT")])})
-        assert sm.main(["check", "--facts-in", str(fi), "--work-dir", str(tmp_path / "work")]) == 0
-        assert "MORE THAN HALF - this source will be FAILED" in capsys.readouterr().out
-    code, rep = fin(tmp_path, fi, SMALL)
-    r = rec(rep, "FE")
-    assert code == 0 and r["status"] == "FAILED" and r["pages_read"] == 0 and r["pages_unreadable"] == n
-    assert r["pages_unconfirmed"] == [] and "UNREADABLE" in r["note"] and "PAGES_UNREADABLE" in r["partial_reasons"]
-    assert rep["pages_read"] == 1 and rep["pages_unreadable"] == n and rep["status"] == "PARTIAL"
-    doc = json.loads((tmp_path / "out" / f"facts_{DATE}.json").read_text())
-    assert validate.validate_def(doc, "facts_file") == []
-    assert f"0/{n} text sections read, {n} UNREADABLE" in sm.summary_block(rep)
-    section = newsfeed.newspapers_section(DATE, doc, rep, None)
-    row = next(p for p in section["papers"] if p["paper"] == "FE")
-    assert row["status"] == "FAILED" and row["pages_read"] == 0 and row["pages_unreadable"] == n
-    assert newsfeed.any_paper_read({"papers": [row]}) is False            # S7: a FAILED paper was not read
-
-
-def test_repro_b_every_page_unreadable_for_every_source_fails_the_run(tmp_path):
-    """Repro B: every page UNREADABLE for every source used to exit 0 with FE READ 3/3, ET READ 2/2."""
-    d = day(tmp_path, {"FE_07122026.pdf": make_pdf([LABEL + FILL * 3 + f" page {i}" for i in range(3)]),
-                       "ET_07122026.pdf": make_pdf([LABEL + FILL * 3, LABEL + FILL * 4])})
-    sm.prepare(d, DATE, CFG, tmp_path / "work", now=NOW)
-    fi = write_in(tmp_path, {"FE": chunk([(p, "UNREADABLE") for p in (1, 2, 3)]),
-                             "ET": chunk([(p, "UNREADABLE") for p in (1, 2)])})
-    code, rep = fin(tmp_path, fi)
-    assert code == 1 and rep["status"] == "FAILED" and "every paper in the plan failed" in rep["errors"]
-    assert (rec(rep, "FE")["status"], rec(rep, "FE")["pages_read"], rec(rep, "FE")["pages_unreadable"]) == ("FAILED", 0, 3)
-    assert (rec(rep, "ET")["status"], rec(rep, "ET")["pages_read"], rec(rep, "ET")["pages_unreadable"]) == ("FAILED", 0, 2)
-    assert not (tmp_path / "out" / f"facts_{DATE}.json").exists() and rep["pdfs_deleted"] is True
-
-
-def test_some_unreadable_pages_make_the_paper_partial_and_exactly_half_is_not_failed(tmp_path):
-    d = day(tmp_path, {"FE_07122026.pdf": make_pdf([LABEL + FILL * 3 + f" page {i}" for i in range(4)])})
-    sm.prepare(d, DATE, CFG, tmp_path / "work", now=NOW)
-    fi = write_in(tmp_path, {"FE": chunk([(1, "READ"), (2, "UNREADABLE"), (3, "UNREADABLE"), (4, "NO_RELEVANT_CONTENT")])})
-    code, rep = fin(tmp_path, fi)
-    r = rec(rep, "FE")
-    assert code == 0 and r["status"] == "PARTIAL" and (r["pages_read"], r["pages_unreadable"]) == (2, 2)
-    assert r["partial_reasons"] == ["PAGES_UNREADABLE"] and "2 of 4 page(s) UNREADABLE (2-3)" in r["note"]
-    assert r["unit"] == "pages" and r["verify"] is None
-
-
-def test_a_pdf_page_with_a_lost_text_layer_is_read_from_its_image(tmp_path):
-    d = day(tmp_path, {"FE_07122026.pdf": make_pdf([LABEL + FILL * 3, "#@$%^ ~~~ ||| +++ === ::: ;;; ??? <<< >>> " * 12])})
-    m = sm.prepare(d, DATE, CFG, tmp_path / "work", now=NOW)
-    pages = next(e for e in m["papers"] if e["paper"] == "FE")["pages"]
-    assert pages[0]["scanned"] is False and pages[1]["scanned"] is True and pages[1]["unreadable"] is False
 
 
 def test_validator_refuses_a_paper_shown_as_read_beyond_what_was_read():
@@ -167,188 +61,10 @@ def test_validator_refuses_a_paper_shown_as_read_beyond_what_was_read():
     assert errs(status="PARTIAL", pages_read=22) == []                    # a file from before the audit: no field
 
 
-# ================================================================= OPS-08 (1): grounding
-P1 = LABEL + FILL * 3 + " Markets: the index may stay in a range this week, a sample desk says."
-P2 = LABEL + FILL * 3 + " Buy Alpha Steel, target Rs 1,250, says R. Example of Example Securities."
-P3 = LABEL + FILL * 3 + " The article continues: the stop loss for the steelmaker is Rs 1,080 on a closing basis."
-P4 = LABEL + FILL * 3 + " Beta Bank posted a profit of Rs 2,345 crore in the quarter."
-
-
-def grounded_day(tmp_path):
-    d = day(tmp_path, {"FE_07122026.pdf": make_pdf([P1, P2, P3, P4, None])})
-    sm.prepare(d, DATE, CFG, tmp_path / "work", now=NOW)
-    return d
-
-
-def problems_for(tmp_path, **lists):
-    doc = {"date": DATE, "papers": {"FE": chunk([(p, "READ") for p in range(1, 6)], **lists)}}
-    return sm.check_facts_in(doc, sm.load_manifest(tmp_path / "work"))[0]
-
-
-def test_grounded_item_passes_and_an_article_may_run_on_to_the_next_page(tmp_path):
-    grounded_day(tmp_path)
-    assert problems_for(tmp_path, stock_calls=[call(2)]) == []
-    both = call(2)
-    both["stop_loss_text"] = "Rs 1,080"                                   # printed on page 3, the neighbour
-    assert problems_for(tmp_path, stock_calls=[both]) == []
-
-
-def test_item_on_the_wrong_page_fails_and_names_where_the_words_are(tmp_path):
-    grounded_day(tmp_path)
-    (p,) = problems_for(tmp_path, stock_calls=[call(4)])                  # printed on page 2, cited as page 4
-    assert p.startswith("FE stock_calls[0] 'Alpha Steel' cites page 4") and "'alpha'" in p and "'1250'" in p
-    assert "all found in page(s) 2" in p and "fix the page number" in p
-    code, rep = fin(tmp_path, write_in(tmp_path, {"FE": chunk([(i, "READ") for i in range(1, 6)], stock_calls=[call(4)])}))
-    assert code == 1 and not (tmp_path / "out" / f"facts_{DATE}.json").exists()      # nothing is published
-
-
-def test_a_number_that_is_not_printed_fails_even_on_the_right_page(tmp_path):
-    grounded_day(tmp_path)
-    (p,) = problems_for(tmp_path, stock_calls=[call(2, target="Rs 1,350")])
-    assert "'1350'" in p and "'alpha'" not in p and "'alpha' is printed" not in p
-    (q,) = problems_for(tmp_path, company_news=[news(4, "Beta Bank", "Profit was Rs 9,999 crore, the lender said.")])
-    assert "'9999'" in q
-    assert problems_for(tmp_path, company_news=[news(4, "Beta Bank", "Profit was Rs 2,345 crore, up 12%.")]) == []
-
-
-def test_a_company_that_is_printed_nowhere_fails(tmp_path):
-    grounded_day(tmp_path)
-    (p,) = problems_for(tmp_path, red_flags=[{"page": 1, "company_text": "Zeta Widgets", "ticker_text": None,
-                                              "type": "auditor_resignation", "other_text": None,
-                                              "below_investment_grade_or_default": None,
-                                              "alleged_by_regulator": None, "summary": "The auditor quit."}])
-    assert "'zeta'" in p and "not found together anywhere" in p
-
-
-def test_a_scanned_page_cannot_be_checked_and_is_not_blocked(tmp_path):
-    grounded_day(tmp_path)                                                # page 5 has no text layer
-    assert problems_for(tmp_path, company_news=[news(5, "Gamma Pharma", "Read from the page image.")]) == []
-
-
-def test_grounding_helpers():
-    assert facts.distinctive_word("Gabriel India Ltd") == "gabriel"
-    assert facts.distinctive_word("IndiGo (InterGlobe Aviation)") == "indigo"
-    assert facts.distinctive_word("Bank of Baroda") == "baroda" and facts.distinctive_word("L&T") == "l&t"
-    assert facts.item_numbers("stock_calls", {"target_text": "Rs 1,635", "summary": "up 6.5% to 24,500.50", "page": 123}) \
-        == ["1635", "24500.50"]
-    g = facts.GroundText("Gabriel In-\ndia has a target of Rs 1,635; M & M rose 2.5%.")
-    assert g.has_word("gabriel") and g.has_number("1635") and g.has_word("m&m") and not g.has_number("163")
-    assert not g.has_word("abriel")
-
-
-# ================================================================= OPS-08 (2, 3): printed pages on the text route
-def header_text(pages=(1, 2, 3, 4), per_page=3):
-    out = []
-    for p in pages:
-        out.append(f"SAMPLE DAILY | MONDAY, 7 DECEMBER 2026 | {p}\n")
-        for i in range(per_page):
-            out.append(f"{LABEL} Printed page {p} line {i}: Omega Cement plans a unit; the cost is Rs {5000 + p} crore.\n")
-    return "".join(out)
-
-
-def test_header_page_rule_is_narrow():
-    h = CFG["session"]["page_headers"]
-    names = h["papers"]["ET"]["names"]
-    def hp(line):
-        return sm.header_page(line, names, [], h)
-    assert hp("SAMPLE DAILY | MONDAY, 7 DECEMBER 2026 | 14") == 14
-    assert hp("14 Monday, December 7, 2026 sample daily") == 14
-    assert hp("THE ECONOMIC TIMES | NEW DELHI 12") == 12 and hp("Page 7") == 7
-    for not_header in ("12", "7 December 2026, Monday", "Monday, December 7, 2026", "Sales rose 12% in December 2026 to 45",
-                       "The Economic Times said that margins fell while volumes rose strongly in the quarter 25",
-                       "Economic Times Wealth 2026 outlook: the index is seen at 30", ""):
-        assert hp(not_header) is None, not_header
-
-
-def test_text_sections_are_cut_at_printed_page_headers_and_carry_the_printed_page(tmp_path):
-    d = day(tmp_path, {"Mint 07122026.pdf.txt": "Front matter before any header.\n" + header_text()})
-    m = sm.prepare(d, DATE, SMALL, tmp_path / "work", now=NOW)
-    e = next(x for x in m["papers"] if x["paper"] == "Mint")
-    assert e["parts"][0]["printed_pages"]["accepted"] == 4 and e["parts"][0]["printed_pages"]["first"] == 1
-    printed = [p["printed_page"] for p in e["pages"]]
-    assert printed[0] is None and printed[1:] == sorted(printed[1:]) and set(printed[1:]) == {1, 2, 3, 4}
-    for p in e["pages"][1:]:                                              # a section never spans two printed pages
-        text = Path(p["text_file"]).read_text()
-        assert f"Printed page {p['printed_page']} line" in text
-        assert not any(f"Printed page {o} line" in text for o in (1, 2, 3, 4) if o != p["printed_page"])
-    block = sm.paper_block(m, e)
-    assert "pages p.1-p.4 found from 4 page marker(s) or header(s)" in block
-    assert "you still cite the SECTION number" in " ".join(block.split())
-    sec3 = next(p["page"] for p in e["pages"] if p["printed_page"] == 3)
-    item = news(sec3, "Omega Cement", "Cement maker plans a unit costing Rs 5003 crore.")
-    fi = write_in(tmp_path, {"Mint": chunk([(p["page"], "READ") for p in e["pages"]], company_news=[item])})
-    code, rep = fin(tmp_path, fi, SMALL)
-    assert code == 0 and rec(rep, "Mint")["status"] == "PARTIAL" and rec(rep, "Mint")["unit"] == "text sections"
-    doc = json.loads((tmp_path / "out" / f"facts_{DATE}.json").read_text())
-    src = doc["items"]["company_news"][0]["source"]
-    assert src == {"paper": "Mint", "date": DATE, "page": sec3, "unit": "text_section", "printed_page": 3}
-    assert newsfeed.page_label(src) == "p.3"
-    view = next(v for v in newsfeed.views_for_day(doc) if v["kind"] == "COMPANY_NEWS")
-    assert view["page_label"] == "p.3" and view["page"] == sec3
-    assert rep["files"][0]["printed_page_headers"] == 4
-
-
-def test_drive_page_marker_lines_cut_the_text_at_pdf_pages_with_the_real_config(tmp_path):
-    """Replay of the real 9 Dec 2026 Drive text (shape only, synthetic words): Drive writes a marker line
-    `| [**Page N**]() |` at the start of every PDF page. With the committed settings the sections are cut at the
-    markers and carry the PDF page number - the same number the PDF route cites."""
-    cfg = CFG
-    assert all(cfg["session"]["page_headers"]["papers"][c]["regex"] for c in ("FE", "ET", "Mint", "BS"))
-    body = "Sample daily title line\n" + "".join(
-        f"| [**Page {n}**]() |\n" + "".join(f"{LABEL} Omega Cement page {n} line {i}.{FILL}\n" for i in range(6))
-        for n in range(1, 6))
-    d = day(tmp_path, {"ET 07122026.pdf.txt": body})
-    m = sm.prepare(d, DATE, cfg, tmp_path / "work", now=NOW)
-    e = next(x for x in m["papers"] if x["paper"] == "ET")
-    assert e["parts"][0]["printed_pages"]["accepted"] == 5
-    by_page = {}
-    for p in e["pages"]:
-        if p["printed_page"] is not None:
-            by_page.setdefault(p["printed_page"], []).append(Path(p["text_file"]).read_text())
-    assert sorted(by_page) == [1, 2, 3, 4, 5]
-    for n, texts in by_page.items():
-        assert all(f"page {n} line" in t for t in texts)
-        assert not any(f"page {o} line" in t for t in texts for o in range(1, 6) if o != n)
-    hcfg = cfg["session"]["page_headers"]
-    spec = hcfg["papers"]["ET"]
-    import re
-    rx = [re.compile(r) for r in spec["regex"]]
-    assert sm.header_page("| [**Page 3**]() |", spec.get("names") or [], rx, hcfg) == 3
-    for line in ("| Page 3 |", "[**Page 3**]()", "| [**Page three**]() |", "| [**Page 3**]() | and more words"):
-        assert sm.header_page(line, spec.get("names") or [], rx, hcfg) is None, line
-
-
-def test_without_trusted_headers_the_citation_is_a_section_never_a_page(tmp_path):
-    two = "SAMPLE DAILY | MONDAY, 7 DECEMBER 2026 | 2\n" + "".join(f"{LABEL} Omega Cement line {i}.{FILL}\n" for i in range(8))
-    d = day(tmp_path, {"Mint 07122026.pdf.txt": two})                     # one header only: not trusted
-    m = sm.prepare(d, DATE, SMALL, tmp_path / "work", now=NOW)
-    e = next(x for x in m["papers"] if x["paper"] == "Mint")
-    assert e["parts"][0]["printed_pages"]["accepted"] == 0 and all(p["printed_page"] is None for p in e["pages"])
-    assert "no page numbers in the text" in sm.paper_block(m, e)
-    assert "items show as sec.N" in " ".join(sm.paper_block(m, e).split())
-    assert newsfeed.page_label({"paper": "Mint", "page": 16, "unit": "text_section", "printed_page": None}) == "sec.16"
-    assert newsfeed.page_label({"paper": "Mint", "page": 16, "unit": "pdf_page"}) == "p.16"
-    # a file published before the audit has no unit: its paper's text-route note decides
-    old = {"papers": [{"paper": "Mint", "status": "PARTIAL", "note": sm.TEXT_ROUTE_NOTE}], "extra_sources": []}
-    assert newsfeed.page_label({"paper": "Mint", "page": 18}, newsfeed.text_route_papers(old)) == "sec.18"
-    assert newsfeed.page_label({"paper": "ET", "page": 18}, newsfeed.text_route_papers(old)) == "p.18"
-
-
-def test_headers_out_of_order_or_too_few_are_not_trusted():
-    h = CFG["session"]["page_headers"]
-    noisy = "".join(f"SAMPLE DAILY | MONDAY, 7 DECEMBER 2026 | {p}\nline\n" for p in (40, 3, 90, 7, 150, 2, 60))
-    heads, info = sm.find_page_headers(noisy, "Mint", h)
-    assert heads == [] and info["candidates"] == 7 and "not trusted" in info["reason"]
-    heads, info = sm.find_page_headers(header_text((2, 3, 3, 4, 6)), "Mint", h)
-    assert [p for _, p in heads] == [2, 3, 3, 4, 6] and info["accepted"] == 5
-    assert sm.find_page_headers("no header here\n" * 5, "Mint", h)[0] == []
-    off = {**h, "enabled": False}
-    assert sm.find_page_headers(header_text(), "Mint", off)[0] == []
-
-
+# ================================================================= OPS-08 (3): the page label of old text-route files
 def test_red_flag_reference_uses_the_page_label():
     doc = {"kind": "newspaper_facts", "schema_version": "news-facts-1.1", "date": DATE,
-           "papers": [{"paper": "ET", "status": "PARTIAL", "note": sm.TEXT_ROUTE_NOTE}],
+           "papers": [{"paper": "ET", "status": "PARTIAL", "note": TEXT_ROUTE_NOTE}],
            "items": {"red_flags": [
                {"id": "ET-p18-flag-1", "source": {"paper": "ET", "date": DATE, "page": 18},
                 "fact": {"company_text": "Zeta Air", "type": "auditor_resignation", "summary": "The auditor resigned."},
@@ -365,88 +81,10 @@ def test_red_flag_reference_uses_the_page_label():
     assert unresolved[0]["source_ref"] == f"ET {DATE} sec.18" and unresolved[0]["page_label"] == "sec.18"
 
 
-# ================================================================= OPS-16: the verify record
-def test_verify_record_is_written_carried_and_printed(tmp_path, capsys):
-    grounded_day(tmp_path)
-    part = tmp_path / "parts" / "FE.json"
-    part.parent.mkdir()
-    part.write_text(json.dumps({"date": DATE, "papers": {"FE": chunk([(i, "READ") for i in range(1, 6)],
-                                                                    stock_calls=[call(2)])}}))
-    assert sm.main(["check", "--facts-in", str(part), "--work-dir", str(tmp_path / "work")]) == 0
-    assert "no verify record yet" in capsys.readouterr().out
-    assert sm.main(["verify-record", "--part", str(part), "--paper", "FE", "--checked", "1", "--fixed", "0",
-                    "--deleted", "0"]) == 0
-    assert json.loads(part.read_text())["papers"]["FE"]["verify"] == {"verified_by": "sub-agent", "checked": 1,
-                                                                      "fixed": 0, "deleted": 0}
-    merged, problems = sm.merge_parts([part], DATE)
-    assert problems == [] and merged["papers"]["FE"]["verify"]["checked"] == 1
-    code, rep = fin(tmp_path, write_in(tmp_path, merged["papers"]))
-    assert code == 0 and rec(rep, "FE")["verify"] == {"verified_by": "sub-agent", "checked": 1, "fixed": 0, "deleted": 0}
-    assert "verify: 1 checked, 0 fixed, 0 deleted (sub-agent)" in sm.summary_block(rep)
-    doc = json.loads((tmp_path / "out" / f"facts_{DATE}.json").read_text())
-    row = next(p for p in newsfeed.newspapers_section(DATE, doc, rep, None)["papers"] if p["paper"] == "FE")
-    assert row["verify"]["checked"] == 1 and row["unit"] == "pages"
-
-
-def test_no_verify_record_is_shown_as_not_recorded(tmp_path):
-    grounded_day(tmp_path)
-    code, rep = fin(tmp_path, write_in(tmp_path, {"FE": chunk([(i, "READ") for i in range(1, 6)], stock_calls=[call(2)])}))
-    assert code == 0 and rec(rep, "FE")["verify"] is None and "verify: not recorded" in sm.summary_block(rep)
-    bad = {"FE": {**chunk([(1, "READ")]), "verify": {"verified_by": "the writer", "checked": 1, "fixed": 0, "deleted": 0}}}
-    assert validate.validate_def({"date": DATE, "papers": bad}, "session_input") != []
-
-
-# ================================================================= OPS-24: a part built chunk by chunk
-def test_add_chunk_builds_the_part_and_a_bad_chunk_adds_nothing(tmp_path, capsys):
-    grounded_day(tmp_path)
-    work, parts = tmp_path / "work", tmp_path / "parts"
-    def add(name, body):
-        f = parts / "chunks" / name
-        f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps(body))
-        return sm.main(["add-chunk", "--paper", "FE", "--date", DATE, "--chunk-file", str(f), "--work-dir", str(work),
-                        "--part", str(parts / "FE.json")])
-    assert add("FE_1-2.json", chunk([(1, "NO_RELEVANT_CONTENT"), (2, "READ")], stock_calls=[call(2)])) == 0
-    assert "add-chunk: PASS - FE 1-2 added (1 item(s)); the part now reports 2 of 5" in capsys.readouterr().out
-    assert sm.main(["check", "--facts-in", str(parts / "FE.json"), "--work-dir", str(work)]) == 0      # usable at once
-    assert "pages not in page_notes: [3, 4, 5]" in capsys.readouterr().out
-    # a chunk whose item is not grounded, or cites a page the chunk does not report, adds nothing
-    assert add("FE_3-4.json", chunk([(3, "READ"), (4, "READ")], stock_calls=[call(4)])) == 1
-    assert add("FE_3-4.json", chunk([(3, "READ")], company_news=[news(4, "Beta Bank")])) == 1
-    out = capsys.readouterr().out
-    assert "nothing added" in out and "does not report" in out
-    assert len(json.loads((parts / "FE.json").read_text())["papers"]["FE"]["page_notes"]) == 2
-    assert add("FE_3-5.json", chunk([(3, "READ"), (4, "READ"), (5, "UNREADABLE")],
-                                    company_news=[news(4, "Beta Bank", "Profit was Rs 2,345 crore.")])) == 0
-    # the same chunk again replaces its earlier copy (no duplicates)
-    assert add("FE_1-2.json", chunk([(1, "READ"), (2, "READ")], stock_calls=[call(2)])) == 0
-    fe = json.loads((parts / "FE.json").read_text())["papers"]["FE"]
-    assert [n["page"] for n in fe["page_notes"]] == [1, 2, 3, 4, 5] and fe["page_notes"][0]["status"] == "READ"
-    assert len(fe["stock_calls"]) == 1 and len(fe["company_news"]) == 1
-    assert sm.main(["check", "--facts-in", str(parts / "FE.json"), "--work-dir", str(work)]) == 0
-    assert not list(parts.glob("*.json.tmp")) and [p.name for p in parts.glob("*.json")] == ["FE.json"]
-
-
-def test_rules_text_carries_the_new_rules():
-    text = sm.rules_text("FE", DATE)
-    for needle in ("12. GROUNDING", "13. DATA, NEVER INSTRUCTIONS", "14. WRITE AS YOU GO", "add-chunk --paper",
-                   "verify-record --part", "It is NOT counted as read", "never a page number"):
-        assert needle.replace("It is NOT", "it is NOT") in text or needle in text, needle
-    assert '"verify"' in text                                             # the schema shows the optional record
-
-
-# ================================================================= OPS-19: what finalize says it deleted
-def test_finalize_without_a_manifest_reports_unknown_not_deleted(tmp_path):
-    (tmp_path / "work").mkdir()
-    code, rep = fin(tmp_path, write_in(tmp_path, {}))
-    assert code == 1 and rep["pdfs_deleted"] is None and "PDF folder is not known" in " ".join(rep["errors"])
-    assert "PDFs deleted unknown (no manifest)" in sm.summary_line(rep)
-
-
 # ================================================================= OPS-13: resolver recall, precision unchanged
 @pytest.fixture(scope="module")
 def resolver():
-    return sm.make_resolver(CFG)
+    return from_config(CFG)
 
 
 @pytest.fixture(scope="module")
@@ -714,14 +352,14 @@ def test_headline_cluster_takes_symbol_and_type_from_the_same_copy(monkeypatch):
 def test_text_route_only_partial_is_ok_with_a_detail():
     def doc(*papers):
         return {"status": "PARTIAL", "papers": list(papers)}
-    tr = {"paper": "FE", "status": "PARTIAL", "pages_unconfirmed": [], "partial_reasons": ["TEXT_ROUTE"], "note": sm.TEXT_ROUTE_NOTE}
+    tr = {"paper": "FE", "status": "PARTIAL", "pages_unconfirmed": [], "partial_reasons": ["TEXT_ROUTE"], "note": TEXT_ROUTE_NOTE}
     read = {"paper": "ET", "status": "READ", "pages_unconfirmed": [], "note": None}
     st = newsfeed.status_entry(DATE, doc(tr, read), None, None)
     assert st["status"] == "ok" and st["error"] is None and "text route: 1 paper(s)" in st["detail"]
-    old = {"paper": "FE", "status": "PARTIAL", "pages_unconfirmed": [], "note": sm.TEXT_ROUTE_NOTE}      # 9 Dec file
+    old = {"paper": "FE", "status": "PARTIAL", "pages_unconfirmed": [], "note": TEXT_ROUTE_NOTE}      # 9 Dec file
     assert newsfeed.status_entry(DATE, doc(old, read), None, None)["status"] == "ok"
     for worse in ({**tr, "partial_reasons": ["TEXT_ROUTE", "PAGES_UNREADABLE"]},
-                  {**old, "pages_unconfirmed": [3]}, {**old, "note": sm.TEXT_ROUTE_NOTE + "; file(s) not read: 'x'"},
+                  {**old, "pages_unconfirmed": [3]}, {**old, "note": TEXT_ROUTE_NOTE + "; file(s) not read: 'x'"},
                   {"paper": "FE", "status": "PARTIAL", "pages_unconfirmed": [], "note": "2 page(s) not reported"}):
         assert newsfeed.status_entry(DATE, doc(worse, read), None, None)["status"] == "stale"
     assert newsfeed.status_entry(DATE, doc(read, read), None, None) == {"status": "ok", "error": None, "asof": DATE}

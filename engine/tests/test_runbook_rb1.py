@@ -1,4 +1,4 @@
-"""RB-1 (G286; register D147, D181): PROJECT_MASTER.md 5.2 is what Jay follows from his phone after 6 Jan 2027. It must not need
+"""RB-1 (G286; register D147, D181): README.md 5.2 (until 29 Dec 2026 in PROJECT_MASTER.md) is what Jay follows from his phone after 6 Jan 2027. It must not need
 Claude, not say that the newspapers stop, name the steps that the daily health e-mail names, and its paste-ready entries must
 pass the engine's own checks. Values in the entries are replaced by placeholders here (TEST PLACEHOLDER, never a real rate)."""
 import datetime as dt
@@ -18,8 +18,8 @@ sys.path.insert(0, str(ENGINE))
 from ops import expiry  # noqa: E402
 from universe import ca_overrides  # noqa: E402
 
-DOC = REPO / "PROJECT_MASTER.md"
-BOOK = DOC.read_text(encoding="utf-8").split("\n### 5.2 ", 1)[1].split("\n## 6. ", 1)[0]
+DOC = REPO / "README.md"
+BOOK = DOC.read_text(encoding="utf-8").split("\n### 5.2 ", 1)[1].split("\n### 5. ", 1)[0]
 HS = (REPO / "tools" / "apps_script" / "health_summary.gs").read_text(encoding="utf-8")
 LETTERS = "ABCDEFG"
 
@@ -50,7 +50,7 @@ def test_nothing_in_it_needs_claude():
 def test_it_never_says_that_the_newspapers_stop():
     assert not re.search(r"(?i)MISSING[^.|\n]{0,80}newspaper|newspaper[^.|\n]{0,80}(?:MISSING|dormant)|stop uploading", BOOK)
     a = part("A")
-    assert "Gemini reader" in a and "09:40" in a and "upload" in a
+    assert "Gemini reader" in a and "07:30" in a and "upload" in a and "before 08:00" in a
 
 
 def test_every_job_with_a_clock_is_in_part_a():
@@ -67,9 +67,11 @@ def test_part_a_has_the_timers_real_times():
     a = part("A")
     timer = (REPO / ".github" / "scripts" / "outside_timer.gs").read_text(encoding="utf-8")
     for h, m in re.findall(r"\.atHour\((\d+)\)\.nearMinute\((\d+)\)", timer):
-        if (h, m) != ("10", "15"):                                   # sets the one-off 10:31 look
-            assert f"{int(h):02d}:{int(m):02d}" in a, f"{h}:{m}"
-    assert "10:31" in a
+        assert f"{int(h):02d}:{int(m):02d}" in a, f"{h}:{m}"
+    t = json.loads((REPO / "website" / "data" / "day_times.json").read_text(encoding="utf-8"))
+    for k in ("reader_start", "reminder", "first_facts", "backup", "reader_alert", "watch", "health_check", "health_mail"):
+        assert t["sets"]["early"][k] in a, k                              # D215: the runbook names the times in force
+    assert t["active"] == "early" and '"active": "old"' in a
 
 
 def test_a_bad_reader_morning_has_the_steps_in_order():

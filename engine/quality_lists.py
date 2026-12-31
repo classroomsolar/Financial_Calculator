@@ -31,7 +31,8 @@ CLI:
 
 WEEKLY REFRESH (Step 4A, 8 Dec 2026). The market_data job (19:00 IST weekdays) runs `refresh` on its checkout of
 branch market-data. It fetches all 7 lists on the first run where the last successful verification is 6 or more
-days old (robust to late or missed GitHub crons; not tied to a weekday):
+days old (robust to late or missed GitHub crons; not tied to a weekday); in the week from an index review (the last
+session of March, June, September, December; G378) on every evening, so that new lists come on the day they are out:
   * all 7 lists pass check_list and their sha256 equal the newest valid snapshot (store or engine/config)
       -> no new directory; the verification is recorded in <store>/quality_lists/index.json
   * any list's bytes changed -> a new dated snapshot <store>/quality_lists/<IST date>/ (exact bytes +
@@ -75,6 +76,8 @@ STORE_SUBDIR = "quality_lists"        # inside a market-data checkout
 INDEX_FILE = "index.json"
 INDEX_SCHEMA = "quality-lists-index-1.0"
 REFRESH_MIN_AGE_DAYS = 6             # refresh when the last successful verification is this old or older
+REVIEW_MONTHS = (3, 6, 9, 12)        # G378: NSE's index reviews take effect on the last session of these months
+REVIEW_WEEK_DAYS = 7                 # from that day and this many days on, the lists are looked at every evening
 MAX_HISTORY = 60                     # verification history kept per snapshot content in index.json
 MAX_ATTEMPTS = 30                    # refresh attempts kept in index.json (log)
 
@@ -182,7 +185,7 @@ def load_snapshot(snap_dir: Path | None, config: dict | None = None, today: dt.d
     verified_on; None = from snapshot_date (the old behaviour)."""
     config = config or load_config()
     today = today or dt.date.today()
-    res = {"status": "QUALITY_LISTS_MISSING", "error": None, "lists": {}, "manifest": None,
+    res = {"status": "QUALITY_LISTS_MISSING", "error": None, "lists": {}, "isins": {}, "manifest": None,
            "dir": str(snap_dir) if snap_dir else None}
     if not snap_dir or not (Path(snap_dir) / "manifest.json").exists():
         res["error"] = "no quality-list snapshot"
@@ -208,6 +211,7 @@ def load_snapshot(snap_dir: Path | None, config: dict | None = None, today: dt.d
             problems.append(f"{key}: " + "; ".join(probs)[:200])
             continue
         res["lists"][key] = syms
+        res["isins"][key] = {r["symbol"]: r["isin"] for r in constituents.parse(data)}
     if problems:
         res["error"] = "; ".join(problems)[:600]
         res["lists"] = {}
@@ -294,6 +298,18 @@ def last_verification(index: dict) -> dt.datetime | None:
     return best
 
 
+def in_review_week(day: dt.date) -> bool:
+    """G378: `day` is the day an index review takes effect or one of the REVIEW_WEEK_DAYS days after it."""
+    from decision import calendar as cal, prices
+    hol = cal.load_holidays()
+    for ym in (day.strftime("%Y-%m"), (day.replace(day=1) - dt.timedelta(days=1)).strftime("%Y-%m")):
+        if int(ym[5:7]) in REVIEW_MONTHS:
+            review = dt.date.fromisoformat(prices._last_session(ym, hol))
+            if review <= day <= review + dt.timedelta(days=REVIEW_WEEK_DAYS):
+                return True
+    return False
+
+
 def _snapshot_dirs(base: Path | None) -> list[Path]:
     if base is None or not Path(base).is_dir():
         return []
@@ -328,6 +344,10 @@ def _integrity(snap_dir: Path, config: dict) -> tuple[dict | None, list[str]]:
     return man, probs
 
 
+def _age_key(c: dict) -> tuple[str, str]:
+    return c["effective_from"], str((c["manifest"] or {}).get("retrieved_at_ist") or "")
+
+
 def snapshot_candidates(config: dict | None = None, store_root: Path | None = None,
                         config_root: Path | None = None) -> list[dict]:
     """Every snapshot in the store and in engine/config, newest first (effective_from, then retrieved_at_ist;
@@ -341,8 +361,7 @@ def snapshot_candidates(config: dict | None = None, store_root: Path | None = No
             out.append({"dir": d, "location": loc, "manifest": man, "problems": probs,
                         "fingerprint": fingerprint(man) if man else None,
                         "effective_from": str((man or {}).get("effective_from") or (man or {}).get("snapshot_date") or d.name)})
-    out.sort(key=lambda c: (c["effective_from"], str((c["manifest"] or {}).get("retrieved_at_ist") or ""),
-                            c["location"] == "config"), reverse=True)
+    out.sort(key=lambda c: (*_age_key(c), c["location"] == "config"), reverse=True)
     return out
 
 
@@ -404,8 +423,9 @@ def select_snapshot(config: dict | None = None, today: dt.date | None = None, st
     reviewed_fps = {c["fingerprint"] for c in valid if c["location"] == "config"}
     # newest reviewed content (a config snapshot; a store copy of the same bytes counts as the same content)
     reviewed = next((c for c in valid if c["fingerprint"] in reviewed_fps), None)
+    # audit #4 C3: "newer" as in snapshot_candidates; by the date alone, lists of the same day's evening were never seen
     pending = next((c for c in valid if c["fingerprint"] not in reviewed_fps and
-                    (reviewed is None or c["effective_from"] > reviewed["effective_from"])), None)
+                    (reviewed is None or _age_key(c) > _age_key(reviewed))), None)
     pend = _pending_entry(pending, reviewed) if pending else None
 
     def chosen_result(c, unrev):
@@ -488,7 +508,8 @@ def refresh(store_ql: Path, *, now: dt.datetime | None = None, run_id=None, conf
     last = last_verification(index)
     rep = {"status": None, "detail": None, "snapshot": None, "fingerprint": None, "now_ist": now.isoformat(timespec="seconds"),
            "last_verified_at_ist": last.isoformat(timespec="seconds") if last else None, "run_id": run_id}
-    if not force and last is not None and (now.date() - last.date()).days < min_age_days:
+    if not force and last is not None and (now.date() - last.date()).days < min_age_days \
+            and not (last.date() < now.date() and in_review_week(now.date())):
         rep.update(status="NOT_DUE", detail=f"last verified {last.date()} ({(now.date() - last.date()).days} days ago, "
                                               f"refresh at {min_age_days}+ days)")
         return rep                                                      # nothing written
@@ -553,14 +574,37 @@ def _display_dir(snap_dir) -> str | None:
         return p.name
 
 
-def score(symbols: list[str], snap: dict, config: dict | None = None) -> dict[str, dict]:
+def _is_member(snap: dict, isins: dict | None, renames: dict | None):
+    """audit 1 (P7-1): -> member(symbol, list). A company is on a list under its symbol, under its old or new symbol of a
+    reviewed rename, or by its ISIN; a new symbol must not cost it the list. A split changes the ISIN and not the symbol, so
+    one of the two is enough. isins {symbol: ISIN} of the company file; renames {old: new} (ledger.rename_map())."""
+    isins, ren, ids = isins or {}, renames or {}, snap.get("isins") or {}
+    names = {k: {ren.get(s, s) for s in v} for k, v in snap["lists"].items()}
+    numbers = {k: set((ids.get(k) or {}).values()) - {None, ""} for k in names}
+    return lambda sym, key: ren.get(sym, sym) in names[key] or isins.get(sym) in numbers[key]
+
+
+def members_without_row(symbols: list[str], snap: dict, config: dict | None = None, isins: dict | None = None,
+                        renames: dict | None = None) -> list[str]:
+    """The members of the quality lists that no row of the company file stands for: gone from the Nifty 500, or renamed
+    without a rename row and with another ISIN. Named in the status, so that a lost member is never silent (P7-1)."""
+    config, ren, ids = config or load_config(), renames or {}, snap.get("isins") or {}
+    rows, numbers = {ren.get(s, s) for s in symbols}, {(isins or {}).get(s) for s in symbols} - {None, ""}
+    return sorted({s for key, spec in config["lists"].items() if spec["role"] == "quality" for s in snap["lists"].get(key, ())
+                   if ren.get(s, s) not in rows and (ids.get(key) or {}).get(s) not in numbers})
+
+
+def score(symbols: list[str], snap: dict, config: dict | None = None, isins: dict | None = None,
+          renames: dict | None = None) -> dict[str, dict]:
     """{SYM: {"score": float|None, "status", "members": [...], "applicable": [...], "source", "asof",
-    "effective_from"}} for every symbol. A bad snapshot gives score None with its status for all."""
+    "effective_from"}} for every symbol. A bad snapshot gives score None with its status for all.
+    isins, renames: see _is_member."""
     config = config or load_config()
     man = snap.get("manifest") or {}
     src = f"NSE Indices quality lists snapshot {man.get('snapshot_date')} ({_display_dir(snap.get('dir'))})"
     extra = {k: snap[k] for k in ("location", "verified_on", "pending_review", "unreviewed", "note") if k in snap}
     out = {}
+    member = _is_member(snap, isins, renames)
     for sym in symbols:
         if snap["status"] != "ok":
             out[sym] = {"score": None, "status": snap["status"], "error": snap["error"], "members": [],
@@ -574,10 +618,9 @@ def score(symbols: list[str], snap: dict, config: dict | None = None) -> dict[st
             rule = spec["applies"]
             # applicable if the parent list holds the symbol OR the symbol is a member of this quality
             # list: a member never loses credit because the parent was reconstituted at another time
-            if rule == "all" or (rule.startswith("member_of:") and sym in snap["lists"][rule.split(":", 1)[1]]) \
-                    or sym in snap["lists"][key]:
+            if rule == "all" or (rule.startswith("member_of:") and member(sym, rule.split(":", 1)[1])) or member(sym, key):
                 applicable.append(key)
-        members = [k for k in applicable if sym in snap["lists"][k]]
+        members = [k for k in applicable if member(sym, k)]
         out[sym] = {"score": round(len(members) / len(applicable), 6), "status": "ok", "error": None,
                     "members": members, "applicable": applicable, "source": src,
                     "asof": man.get("snapshot_date"), "effective_from": man.get("effective_from"), **extra}
@@ -585,14 +628,16 @@ def score(symbols: list[str], snap: dict, config: dict | None = None) -> dict[st
 
 
 def score_universe(symbols: list[str], today: dt.date | None = None, config: dict | None = None,
-                   snap_dir: Path | None = None, store_root: Path | None = None) -> dict[str, dict]:
+                   snap_dir: Path | None = None, store_root: Path | None = None, isins: dict | None = None,
+                   renames: dict | None = None) -> dict[str, dict]:
     """Scores for the engine. snap_dir given -> that snapshot (old behaviour). Otherwise select_snapshot: the
     newest valid snapshot of the market-data store (store_root = <checkout>/quality_lists) or engine/config,
-    staleness from its latest verification; no store snapshot -> the newest committed snapshot, as before."""
+    staleness from its latest verification; no store snapshot -> the newest committed snapshot, as before.
+    isins, renames: see _is_member; every entry also carries `members_without_row` of the whole snapshot."""
     config = config or load_config()
-    if snap_dir:
-        return score(symbols, load_snapshot(snap_dir, config, today), config)
-    return score(symbols, select_snapshot(config, today, store_root), config)
+    snap = load_snapshot(snap_dir, config, today) if snap_dir else select_snapshot(config, today, store_root)
+    lost = members_without_row(symbols, snap, config, isins, renames)
+    return {s: {**e, "members_without_row": lost} for s, e in score(symbols, snap, config, isins=isins, renames=renames).items()}
 
 
 def coverage(scores: dict[str, dict], eligible: set[str] | None = None) -> dict:
@@ -647,16 +692,19 @@ def main(argv=None) -> int:
         print(json.dumps(rep, indent=1))
         return 0
     with open(a.universe, encoding="utf-8", newline="") as fh:
-        syms = [r["symbol"].strip().upper() for r in csv.DictReader(fh) if (r.get("symbol") or "").strip()]
+        isins = {r["symbol"].strip().upper(): (r.get("isin") or "").strip() for r in csv.DictReader(fh) if (r.get("symbol") or "").strip()}
+    syms = list(isins)
     elig = None
     if a.liquidity:
         with open(a.liquidity, encoding="utf-8", newline="") as fh:
             elig = {r["symbol"].strip().upper() for r in csv.DictReader(fh) if r.get("status") == "KEEP"}
     today = dt.date.fromisoformat(a.today) if a.today else None
-    sc = score_universe(syms, today, store_root=Path(a.store) / STORE_SUBDIR if a.store else None)
+    from decision.ledger import rename_map
+    sc = score_universe(syms, today, store_root=Path(a.store) / STORE_SUBDIR if a.store else None, isins=isins, renames=rename_map())
     any_s = next(iter(sc.values()), {})
     print(json.dumps({"snapshot": any_s.get("asof"), "location": any_s.get("location"),
                       "verified_on": any_s.get("verified_on"), "status": any_s.get("status"),
+                      "members_without_row": any_s.get("members_without_row"),
                       **coverage(sc, elig)}, indent=1))
     return 0
 

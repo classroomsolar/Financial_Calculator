@@ -19,6 +19,7 @@ import backtest as bt  # noqa: E402
 import costs_tax  # noqa: E402
 import index_history  # noqa: E402
 from tests import backtest_fixtures as fx  # noqa: E402
+from tests.frozen_config import entries_until  # noqa: E402
 from universe import store  # noqa: E402
 
 COSTS = costs_tax.load_constants()
@@ -362,10 +363,10 @@ def _part(side, day, name, value=1e7):
 def test_sebi_fee_and_stamp_duty_cite_primary_sources():
     t = COSTS["trading_costs_equity_delivery_nse"]
     for key in ("sebi_fee_rate", "stamp_duty_buy_rate"):
-        for e in t[key]:
+        for e in entries_until(t[key]):                          # a renewal by the runbook names its link only (P8-1)
             assert e["status"] == "VERIFIED" and "zerodha" not in e["source"], (key, e["effective_from"])
             assert e["source"].endswith((".pdf", ".PDF")) and e["source_title"] and e["as_printed"]
-    assert all("sebi.gov.in" in e["source"] for e in t["sebi_fee_rate"])
+    assert all("sebi.gov.in" in e["source"] for e in entries_until(t["sebi_fee_rate"]))
     duty = next(e for e in t["stamp_duty_buy_rate"] if e["effective_from"] == "2020-07-01")     # by date (audit 11-2)
     assert duty["source"].startswith("https://gstcouncil.gov.in/")
 
@@ -398,4 +399,4 @@ def test_stamp_duty_either_side_of_1_july_2020_and_only_on_buys():
 def test_round_trip_statutory_cost_still_222_48():
     b = costs_tax.trade_cost("buy", 100000, "2026-06-01", include_slippage=False)
     s = costs_tax.trade_cost("sell", 100000, "2026-06-15", include_slippage=False)
-    assert b["total_inr"] + s["total_inr"] - s["parts_inr"]["dp_charge"] == pytest.approx(222.4812, abs=1e-3)
+    assert b["total_inr"] + s["total_inr"] - s["parts_inr"]["dp_charge"] - 1.18 * 2 * 20 == pytest.approx(222.4812, abs=1e-3)   # without the broker (P4-3)

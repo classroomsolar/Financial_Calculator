@@ -54,10 +54,10 @@ def test_config_lists_only_the_probed_feeds_with_proof(cfg):
         "https://www.livemint.com/rss/markets", "https://www.livemint.com/rss/companies",
         "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/market.xml",
         "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/latest.xml",
-        "https://www.thehindubusinessline.com/markets/feeder/default.rss", "https://www.ft.com/markets?format=rss",
+        "https://www.thehindubusinessline.com/markets/feeder/default.rss",
     }
     assert {f["url"] for f in cfg["feeds"]} == proven
-    assert cfg["asof"] == "2026-12-19"
+    assert cfg["asof"] == "2026-12-29"
     for f in cfg["feeds"]:
         assert f["proven_by"] == "probe run 48233071849 2026-12-09"
         assert f["route"] == "direct"
@@ -77,6 +77,16 @@ def test_config_has_no_stale_feed(cfg):
     assert "GNEWS_" not in probe and "news.google.com/rss" not in probe
 
 
+def test_ft_is_out_everywhere(cfg):
+    """D239 (Jay, 29 Dec 2026): a British newspaper is no source. Dropped on record, so its id cannot come back (G278)."""
+    assert "ft_markets" in {d["id"] for d in cfg["dropped_feeds"]}
+    assert not [f["id"] for f in cfg["feeds"] if "ft.com" in f["url"] or f["publisher"] == "FT"]
+    sites = json.loads((REPO / "engine" / "config" / "web_sources.json").read_text(encoding="utf-8"))["sites"]
+    assert not [s["id"] for s in sites if s["host"].endswith("ft.com")]
+    for p in sorted((REPO / ".github" / "workflows").glob("*.yml")):
+        assert "ft.com" not in p.read_text(encoding="utf-8"), p.name
+
+
 # ---------------------------------------------------------------- parse
 def test_parse_rss_reads_items_and_cdata():
     items = feeds.parse_rss((FIX / "et_markets.xml").read_bytes())
@@ -92,8 +102,8 @@ def test_iso_8859_1_feed_is_decoded():
 
 
 def test_html_block_page_is_a_failed_feed(doc):
-    ft = next(f for f in doc["feeds"] if f["id"] == "ft_markets")
-    assert ft["status"] == "failed" and "not XML" in ft["error"]
+    blocked = next(f for f in doc["feeds"] if f["id"] == "cnbctv18_market")
+    assert blocked["status"] == "failed" and "not XML" in blocked["error"]
 
 
 @pytest.mark.parametrize("raw, expect", [
@@ -266,7 +276,7 @@ GNEWS_IDS = {"gnews_bs", "gnews_fe", "gnews_mc"}
 def test_g255_no_feed_on_google_news_and_the_three_are_in_dropped_feeds(cfg):
     """G255 (a), register D144 (19 Dec 2026): news.google.com/robots.txt disallows /rss/search for every bot and
     Google's terms forbid automated access against robots.txt, so the three feeds are dropped, with the verdict kept."""
-    assert cfg["asof"] == "2026-12-19"
+    assert cfg["asof"] == "2026-12-29"
     assert not [f["id"] for f in cfg["feeds"] if feeds._host(f["url"]) == "news.google.com"]
     assert not GNEWS_IDS & {f["id"] for f in cfg["feeds"]}
     dropped = {d["id"]: d for d in cfg["dropped_feeds"]}
@@ -325,8 +335,8 @@ def test_g255_web_sources_and_site_subtitle_tell_the_truth():
     assert "dropped 19 Dec 2026" in gn["terms"]["note"] and "G255 (a)" in gn["terms"]["note"] and "D144" in gn["terms"]["note"]
     html_text = (REPO / "website" / "index.html").read_text(encoding="utf-8")
     sub = re.search(r'data-term="headline_feeds">Today\'s headlines</span> <small>([^<]*)</small>', html_text).group(1)
-    assert sub == "ET · Mint · CNBC-TV18 · BusinessLine · FT"
-    assert {f["publisher"] for f in feeds.load_config()["feeds"]} == {"ET", "Mint", "CNBC-TV18", "BusinessLine", "FT"}
+    assert sub == "ET · Mint · CNBC-TV18 · BusinessLine"
+    assert {f["publisher"] for f in feeds.load_config()["feeds"]} == {"ET", "Mint", "CNBC-TV18", "BusinessLine"}
 
 
 # ---------------------------------------------------------------- 05-20 (audit 22 Dec 2026): headlines on the wrong company

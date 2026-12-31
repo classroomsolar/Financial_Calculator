@@ -252,11 +252,15 @@ def read_start(ledger_dir) -> dict | None:
     if ledger_dir is None:
         return None
     p = Path(ledger_dir) / FILE
+    if not p.exists():
+        return None
     try:
         doc = json.loads(p.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    return doc if isinstance(doc, dict) and doc.get("start_session") else None
+        dt.date.fromisoformat(doc["start_session"])
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        # audit 1 (P3-6): never a new start: the marks of 12 and 24 months would move without a word
+        raise ValueError(f"{FILE} is damaged ({type(e).__name__}): put the last good one of branch paper-ledger back") from e
+    return doc
 
 
 def _ret(a, b):
@@ -383,6 +387,12 @@ def build(*, ledger_dir, calendar: list, asof: str, persist: bool, costs: dict |
         from decision import ledger as led
         base["ledger_fills"] = {"out_of_date_cost": led.out_of_date_fills(events),          # G063
                                 "estimated_demerger": led.estimated_fills(events)}          # G156
+    traded = min((d for e in events or [] if (d := str(e.get("signal_date") or e.get("date") or "")[:10]) >= not_before), default=asof)
+    if not start and traded < asof:
+        # audit 1 (P3-6): the paper portfolio has traded since the clock's first possible day, so there was a start and it is lost
+        base.update(status="FAILED", reason=f"{FILE} is missing although the paper portfolio has events from {traded} on: put the last "
+                                            "good one of branch paper-ledger back; no new start is written")
+        return {"side": None, "public": base}
     if not start:
         if persist and asof >= not_before:
             start = asof
@@ -465,7 +475,9 @@ def build(*, ledger_dir, calendar: list, asof: str, persist: bool, costs: dict |
                 return None, sh.get("reason") or f"{k} shadow not computed"
             gross += float(sh["end_value_before_tax"]) - float(sh["exit_load_inr"] or 0.0)
             gains.append({"buy_date": start, "sell_date": day, "gain_inr": float(sh["gain_inr"])})
-        tax = costs_tax.fy_tax(gains, constants=costs)
+        # audit #3 A13: the surcharge the model's own after-tax value pays (0 today)
+        sur = _pick((costs.get("investor_income_tax_assumption") or {}).get("surcharge_rate"), day)
+        tax = costs_tax.fy_tax(gains, surcharge_rate=float(sur["value"]) if sur else 0.0, constants=costs)
         return gross - tax["tax_inr"], None
 
     def line_curve(k, upto=None):

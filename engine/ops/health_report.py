@@ -20,7 +20,7 @@ claude_free true, a missing/FAILED/NO_PAPERS reader run is a note (state CLAUDE_
 Due times are judgement (PROJECT_MASTER 10.15, B3-8): a check is a problem only after its due time.
 
 OH-2 (G008, G085, G089):
-  slot reader_1030  the outside timer's readerAlert (a one-off trigger at 10:31 IST, weekdays) runs ONLY the
+  slot reader_1030  the outside timer's readerAlert (a one-off trigger at `reader_alert`, weekdays) runs ONLY the
                     newspaper check: no line for today in news-facts runs.log (from either reader: the Claude 09:30
                     task, or the Gemini reader after GR-4) or a FAILED line = OPERATIONAL (D64 item 7); NO_PAPERS = note.
   timer_slots       (--timer-slots) every outside-timer slot's latest closed window must hold a run titled
@@ -60,17 +60,20 @@ ENGINE = Path(__file__).resolve().parents[1]
 if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 
+from ops.day_times import T, plus  # noqa: E402 - one switch for the morning's times (D215)
+from ops import open_check  # noqa: E402
+
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 SCHEMA = "health 1"
-# Due times (IST, judgement; B3-8). The store and the evening run of session S are due by 09:00 on the next calendar
-# day (runs have finished as late as 03:27 IST after GitHub cron delays); the reader by 10:45 and the morning run by
-# 11:20 of a session day (after the 10:45 timer backup). GitHub's own fallback crons can arrive until 15:30 IST (08-1):
-# a list they build after 11:20 is good, and the record says that it was late.
-STORE_DUE = dt.time(9, 0)
-READER_DUE = dt.time(10, 45)
-MORNING_DUE = dt.time(11, 20)
-# G008 (D64 item 7, Jay's own time): the outside timer's readerAlert slot checks for today's news facts at 10:30 IST.
-READER_ALERT_DUE = dt.time(10, 30)
+# Due times (IST; B3-8), from website/data/day_times.json (D215, one switch). The store and the evening run of session
+# S are due when the next morning's list may start (runs have finished as late as 03:27 IST after GitHub cron delays);
+# the newspaper facts when the timer looks for them (G008, D64 item 7: slot reader_1030, which keeps its old name), the
+# morning list at list_due of a session day. GitHub's own fallback crons can arrive until 15:30 IST (08-1): a list they
+# build after list_due is good, and the record says that it was late.
+STORE_DUE = T["morning_from"]
+READER_DUE = READER_ALERT_DUE = T["reader_alert"]
+MORNING_DUE = T["list_due"]
+FINAL_DUE = T["final_list"]     # D236: a second morning list (papers read by last_reading) is on time until now
 SLOTS = ("daily", "reader_1030")
 # NSE filings facts (NF-1 G012): the reader reached nsearchives on 10-12 Dec 2026 and a GitHub runner got HTTP 200 on
 # all six feeds on 11 and 12 Dec 2026. Whether a filings fault is red is read from the dated block route_expected of
@@ -84,7 +87,16 @@ READER_NOTE_ONLY = ("NO_PAPERS",)           # Jay uploaded no paper: a note, not
 # note, never OPERATIONAL. A missing or unreadable switch fails safe: the reader stays expected.
 READER_SWITCH_FILE = ENGINE / "config" / "news_reader.json"
 
+# Audit 1 (P8-3): the market brake is a rule that worked, and the pause is Jay's own switch; every other code that closes Buy is a fault.
+BUY_RULE, BUY_PAUSE = "REGIME_RISK_OFF", "PAUSED"
+BUY_PRICE_FAULTS = {"STALE_DATA", "STORE_INCOMPLETE", "STORE_NOT_VERIFIED"}      # one problem with check market_data, not two
+PAPERS_FOR_THE_MORNING_UNTIL = dt.time(13, 30)      # = news.gemini_import.MORNING_UNTIL: later facts start no morning run
+LIST_COUNTS_UNTIL = dt.time(15, 30)                 # after the close nobody buys from the morning list any more
+PAPERS_LIST_MINUTES = 30                            # from the facts to the list that holds them, the queue included
+
 _LOG_HEAD = re.compile(r"^daily-run (\w+) \| mode (\w+)")
+_LOG_AT = re.compile(r"\| (\d{4}-\d{2}-\d{2}T[\d:]+Z)$")
+_EVENING_RED = re.compile(r"\bdaily-run mode evening\b.*\b(failure|timed_out|startup_failure)\b")
 _ASOF = re.compile(r"^data_asof (\d{4}-\d{2}-\d{2})", re.M)
 _HOLIDAY_KEY = re.compile(r"^nse_holidays(?:_(\d{4}))?$")
 _RUNS_LINE = re.compile(r"^(\d{4}-\d{2}-\d{2}) (\S+)(?: (\S+))?(?: (\S+))?")
@@ -107,7 +119,8 @@ def read_json(path):
 
 
 def daily_logs(folder) -> list[dict]:
-    """daily-log logs/<IST date>_<run id>[_aN].txt -> [{date, run_id, status, mode, data_asof}] (oldest first)."""
+    """daily-log logs/<IST date>_<run id>[_aN].txt -> [{date, run_id, status, mode, data_asof, at}] (oldest first;
+    at = when the run ended, from the log's first line, or None)."""
     out = []
     d = Path(folder) / "logs" if folder else None
     if not d or not d.is_dir():
@@ -118,9 +131,10 @@ def daily_logs(folder) -> list[dict]:
         h = _LOG_HEAD.match(text)
         if not m or not h:
             continue
-        a = _ASOF.search(text)
+        a, end = _ASOF.search(text), _LOG_AT.search(text.split("\n", 1)[0])
         out.append({"date": m.group(1), "run_id": m.group(2), "file": f.name, "status": h.group(1),
-                    "mode": h.group(2), "data_asof": a.group(1) if a else None})
+                    "mode": h.group(2), "data_asof": a.group(1) if a else None,
+                    "at": end.group(1) if end else None})
     return out
 
 
@@ -238,7 +252,8 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
           filings: list[dict] | None = None, reader_switch: dict | None = None, filings_route: dict | None = None,
           list_years: set | None = None, session_note: str | None = None, index_dates=None,
           actions_minutes: dict | None = None, timer_runs: list[dict] | None = None,
-          timer_reason: str | None = None, constants: list[dict] | None = None, unread=()) -> dict:
+          timer_reason: str | None = None, constants: list[dict] | None = None, unread=(),
+          own_prices: dict | None = None) -> dict:
     """The health record for `now`. expected = the session whose close should be in the store at now (the engine's
     own definition, schedule_guard.expected_session). filings = filings_runs(filings-facts runs.log) or None (not
     readable): the NSE filings check reads TODAY's line there (AUD-A-07), not whatever list latest.json holds.
@@ -254,7 +269,8 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     timer_runs = the workflow_dispatch runs of the last days from the Actions API (G085, collect_timer_runs); None with a
     timer_reason = asked for but not read (a note); both None = not asked for (no timer_slots check). constants = the rows
     of engine/ops/expiry.py report(today) (08-12: a warning before a constant ends); None = not asked for. unread = the copies GitHub did not give after 3 tries
-    ("market-data", "tags", "news-facts", "filings-facts"; 08-13): what hangs on one is NOT_CHECKED, a note."""
+    ("market-data", "tags", "news-facts", "filings-facts"; 08-13): what hangs on one is NOT_CHECKED, a note. own_prices = the
+    `asof` of the two price files of My money (audit #4 C5, own_prices_check); None = not asked for."""
     from ops.schedule_guard import market_data_published
     now = now.astimezone(IST)
     today = now.date()
@@ -286,13 +302,20 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     # 2. the evening run on that close
     ev = [x for x in logs if x["mode"] == "evening" and x["data_asof"] == S]
     ev_ok = [x for x in ev if x["status"] == "success"]
-    ev_fail = [x for x in logs if x["mode"] == "evening" and x["status"] != "success" and x["date"] >= S]
-    st = "OK" if ev_ok else ("PENDING" if now < store_due else "PROBLEM")
+    # P8-6: a run that ended before the close of S was made for an earlier session (GitHub's late clock, after midnight)
+    close = dt.datetime.combine(expected, dt.time(15, 30), IST)
+    ev_fail = [x for x in logs if x["mode"] == "evening" and x["status"] != "success" and x["date"] >= S
+               and (_ts(x.get("at")) or close) >= close]
+    # audit 1 (P8-6): as for the prices (08-9), a run that has failed is said at once; "not due yet" only while nothing has.
+    # The trigger names a run that was killed before it could write its log
+    ev_red = bool(ev_fail) or (now >= close and bool(_EVENING_RED.search(trigger or "")))
+    st = "OK" if ev_ok else ("PENDING" if now < store_due and not ev_red else "PROBLEM")
     checks["evening_run"] = {"state": st, "session": S, "ran": bool(ev or ev_fail), "succeeded": bool(ev_ok),
                              "runs": [x["run_id"] for x in (ev_ok or ev_fail)][-3:]}
     if st == "PROBLEM":
         problems.append(_prob("OPERATIONAL", "evening_run", f"no successful evening run on the close of {S}"
-                              + (f" ({len(ev_fail)} failed run(s))" if ev_fail else " (it did not run)")))
+                              + (f" ({len(ev_fail)} failed run(s))" if ev_fail else " (it did not run)") if now >= store_due
+                              else f"the evening run on the close of {S} failed (a later run may still repair it)"))
 
     # 3. the ledger tag of that session (O-11)
     tag = f"ledger-{S}"
@@ -366,11 +389,19 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
             st = "UNCONFIRMED_SESSION"
             notes.append(f"morning list of {today} not published; " + unconfirmed_text)
         pub_at = _ts(t.get("published_ist")) if published else None
-        late = pub_at is not None and pub_at > morning_due
+        # one good run: its list is due at list_due; with a second one the first list was out and this is the last one
+        due = FINAL_DUE if len(mo_ok) > 1 else MORNING_DUE
+        late = pub_at is not None and pub_at > dt.datetime.combine(today, due, IST)
         if late:
             notes.append(f"morning list of {today} was LATE: published {pub_at.astimezone(IST):%H:%M} IST, due by "
-                         f"{MORNING_DUE:%H:%M} IST - the outside timer or the first run did not deliver it (08-1)")
-        checks["morning_run"] = {"state": st, "date": today.isoformat(), "ran": bool(mo), "succeeded": bool(mo_ok),
+                         f"{due:%H:%M} IST - the outside timer or the first run did not deliver it (08-1)")
+        # audit 1 (P2-6): a list from before the open gets its live prices about 5 minutes after it (open-check)
+        prices_missing = published and now >= dt.datetime.combine(today, T["open_check"], IST) + dt.timedelta(minutes=15) \
+            and open_check.needed(latest, now)[0]
+        if prices_missing:
+            notes.append(f"the list of {today} has no live prices after the open (open-check did not run or found none): "
+                         "its rows say 'price not checked'")
+        checks["morning_run"] = {"state": st, "prices_after_open_missing": prices_missing, "date": today.isoformat(), "ran": bool(mo), "succeeded": bool(mo_ok),
                                  "published_late": late,
                                  "list_published": published, "replaced_by_a_later_list": superseded and not published,
                                  "runs": [x["run_id"] for x in mo][-3:]}
@@ -378,6 +409,20 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
             problems.append(_prob("OPERATIONAL", "morning_run", f"morning list of {today} not published"
                                   + (f" ({len(mo) - len(mo_ok)} failed run(s))" if mo and not mo_ok else
                                      " (no morning run)" if not mo else " (run green but latest.json is not today's morning list)")))
+
+    # 4a. audit 1 (P8-3): why Buy is closed, and whether the papers that were read are in the list
+    morning = t if session_today and published else None
+    st, extra, text = buy_closed_check(t, now, morning is not None, checks["market_data"]["state"])
+    checks["buy_closed"] = {"state": st, **extra}
+    if st == "PROBLEM":
+        problems.append(_prob("OPERATIONAL", "buy_closed", text))
+    elif text:
+        notes.append(text)
+    st, extra, text = papers_in_list_check(morning, _ts(latest.get("generated_at_ist")) if morning else None,
+                                           [x for x in runs if x["date"] == today.isoformat()], now)
+    checks["papers_in_list"] = {"state": st, **extra}
+    if st == "PROBLEM":
+        problems.append(_prob("OPERATIONAL", "papers_in_list", text))
 
     # 4b. G088 (AUD-B-05 next-day promotion): in a year the holiday list does not cover, "maybe an unlisted holiday" is
     # only good for the day itself. The next day the store knows: when it holds the previous weekday as a session and
@@ -398,6 +443,8 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     failed = fr[-1]["failed"] if fr else []
     if fr:
         fstate = fr[-1]["status"]                       # OK / PARTIAL / FAILED as the reader published it
+        if fstate == "PARTIAL" and failed == ["morning fetch"] and now < dt.datetime.combine(today, MORNING_DUE, IST):
+            fstate = "PENDING"                          # G402: the evening before starts the file; the morning is still to come
     elif not session_today:
         fstate = "NOT_A_SESSION"
     elif now < dt.datetime.combine(today, READER_DUE, IST):
@@ -508,6 +555,11 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     checks["strategy_streaks"], s_notes = streak_check(latest)
     notes.extend(s_notes)
 
+    # 9e. audit #4 C5: the two price files of My money - a note only (job own-prices is no part of the daily list)
+    if own_prices is not None:
+        checks["own_prices"], o_notes = own_prices_check(own_prices, expected, today, holidays)
+        notes.extend(o_notes)
+
     # 10. G092: month-to-date GitHub Actions minutes (never a problem: a note at 75% / 90% of the allowance)
     if actions_minutes is not None:
         notes.extend(minutes_notes(actions_minutes))
@@ -526,6 +578,75 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
             "notes": notes, "operational": len(ops), "dev_gaps": len(problems) - len(ops), "ok": not ops,
             "actions_minutes": ({k: v for k, v in actions_minutes.items() if k != "by_run"}
                                 if actions_minutes is not None else None)}
+
+
+def buy_closed_check(t: dict, now: dt.datetime, morning: bool, market_state: str) -> tuple[str, dict, str | None]:
+    """Audit 1 (P8-3): "0 Buy" because a check failed must not look like the market's answer. -> (state, fields, text).
+      OK                no code, or only the market brake (a rule, no fault);
+      PROBLEM           a fault on today's morning list, from the hour the last list is due (final_list) to the close;
+      PROBLEM_UPSTREAM  only old or unverified prices, and check market_data already says so;
+      NOTED             a note: before that hour (the list with the papers can still open Buy), after the close and on an evening
+                        list (the next morning builds a new one), and for Jay's own pause."""
+    codes = [str(c) for c in t.get("buy_blocked_reasons") or []]
+    named = [c for c in codes if c != BUY_RULE]
+    if not named:
+        return "OK", {"reasons": codes}, None
+    faults = [c for c in named if c != BUY_PAUSE]
+    why = str(t.get("buy_blocked_text") or "").split(". Every candidate")[0].removeprefix("No new buys today: ")
+    text = (f"Buy is closed on the list of {str(t.get('published_ist') or '')[11:16]} IST, not by the market: "
+            f"{why or 'no words given'} ({', '.join(named)})")
+    if faults and market_state == "PROBLEM" and set(faults) <= BUY_PRICE_FAULTS:
+        return "PROBLEM_UPSTREAM", {"reasons": codes}, None
+    if faults and morning and FINAL_DUE <= now.time() < LIST_COUNTS_UNTIL:
+        return "PROBLEM", {"reasons": codes}, text
+    return "NOTED", {"reasons": codes}, text
+
+
+def papers_in_list_check(t: dict | None, made: dt.datetime | None, runs: list[dict], now: dt.datetime) -> tuple[str, dict, str | None]:
+    """Audit 1 (P8-3): newspaper facts that were read this morning (news-facts runs.log) and are not in the list on the site,
+    because the run that should have used them failed or never came. t = today's morning list, or None (then nothing is
+    asked: a later list has its own rules; after the close the evening list has them). Before the last list is due, and for
+    half an hour after the facts: PENDING."""
+    read = [a.astimezone(IST) for x in runs if x["status"] in READER_OK and (a := _ts(x.get("at"))) and a.tzinfo]
+    read = [a for a in read if a.time() < PAPERS_FOR_THE_MORNING_UNTIL]
+    if t is None or made is None or not read or now.time() >= LIST_COUNTS_UNTIL:
+        return "NOT_APPLICABLE", {}, None
+    last, made = max(read), made.astimezone(IST)
+    news = t.get("news_status") if isinstance(t.get("news_status"), dict) else {}
+    seen = news.get("reader_published") is not False and str(news.get("edition") or now.date()) == now.date().isoformat()
+    out = {"facts_at": last.isoformat(timespec="minutes"), "list_made_at": made.isoformat(timespec="minutes")}
+    if made >= last and seen:
+        return "OK", out, None
+    if now < max(dt.datetime.combine(now.date(), FINAL_DUE, IST), last + dt.timedelta(minutes=PAPERS_LIST_MINUTES)):
+        return "PENDING", out, None
+    return "PROBLEM", out, (f"the newspapers read by {last:%H:%M} IST are not in the list on the website (made {made:%H:%M} IST): the run "
+                            "that should have used them failed or never came")
+
+
+OWN_PRICES_MAX_BEHIND = 1        # one missed night is made good by the next run (06:43 or 23:43 IST); two sessions are a fault
+OWN_PRICES_FILES = {"closes": "the closes of all NSE shares", "navs": "the NAVs of the funds"}
+
+
+def own_prices_check(asof: dict, expected: dt.date, today: dt.date, holidays: set) -> tuple[dict, list[str]]:
+    """audit #4 C5: the job own-prices has two GitHub crons and no timer, and nobody saw when neither came. -> ({"state": OK |
+    AMBER, "closes_asof", "closes_behind", "navs_asof", "navs_behind"}, notes): behind = NSE sessions after the file's date up
+    to the expected session (weekends and holidays do not count); None = no usable date in the file."""
+    out, notes = {"state": "OK"}, []
+    for key, what in OWN_PRICES_FILES.items():
+        try:
+            d = dt.datetime.strptime(asof.get(key), "%Y-%m-%d").date()
+        except (TypeError, ValueError):
+            d = None
+        if d is not None and d > today:
+            d = None
+        n = None if d is None else sum(is_session(d + dt.timedelta(days=i), holidays) for i in range(1, (expected - d).days + 1))
+        out[f"{key}_asof"], out[f"{key}_behind"] = d.isoformat() if d else None, n
+        if n is None or n > OWN_PRICES_MAX_BEHIND:
+            out["state"] = "AMBER"
+            notes.append(f"My money: {what} are " + (f"of {d.isoformat()}, {n} trading days old" if d else
+                         "not readable or without a date")
+                         + ". The daily list is not affected. Cure: GitHub, Actions, own-prices, Run workflow on main")
+    return out, notes
 
 
 def quality_snapshot_check(latest) -> tuple[dict, list[str]]:
@@ -942,7 +1063,7 @@ def actions_minutes_block(now: dt.datetime, cache_root, repo: str | None = None,
     return block
 
 
-# ---------------------------------------------------------------- OH-2 G008: the 10:30 reader slot
+# ---------------------------------------------------------------- OH-2 G008: the reader slot (`reader_alert`)
 def reader_name(kind) -> str | None:
     """runs.log kind -> which reader wrote the line: claude_session = the Claude 09:30 task, gemini_script = the Gemini
     reader (D93; the edition's own runs.log from GR-4)."""
@@ -952,16 +1073,17 @@ def reader_name(kind) -> str | None:
 def build_reader_slot(now: dt.datetime, *, runs: list[dict], holidays: set, trigger: str | None = None,
                       reader_switch: dict | None = None, list_years: set | None = None, unread=()) -> dict:
     """G008 (D64 item 7): the record of slot reader_1030 - ONLY today's line in news-facts runs.log (the edition's
-    file, whichever reader wrote it). After 10:30 IST on a session day: READ / OK / PARTIAL = OK; NO_PAPERS = a note;
-    FAILED or no line = OPERATIONAL (red, GitHub e-mails Jay). Before 10:30 = PENDING. Claude-free mode (B4-8) and a
+    file, whichever reader wrote it). From READER_ALERT_DUE on, on a session day: READ / OK / PARTIAL = OK; NO_PAPERS = a note;
+    FAILED or no line = OPERATIONAL (red, GitHub e-mails Jay). Before it = PENDING. Claude-free mode (B4-8) and a
     weekday of a year the holiday list does not cover (AUD-B-05) are notes, as in the daily record's reader check."""
     now = now.astimezone(IST)
     today = now.date()
     problems, notes = [], []
+    due = f"{READER_ALERT_DUE:%H:%M}"
     rr = [x for x in runs if x["date"] == today.isoformat()]
     last = rr[-1] if rr else None
     status = last["status"] if last else None
-    chk = {"state": None, "date": today.isoformat(), "due_ist": READER_ALERT_DUE.strftime("%H:%M"),
+    chk = {"state": None, "date": today.isoformat(), "due_ist": due,
            "last_status": status, "reader": reader_name(last["kind"]) if last else None,
            "runs": [x["status"] for x in rr][-5:]}
     session_today = is_session(today, holidays)
@@ -976,11 +1098,11 @@ def build_reader_slot(now: dt.datetime, *, runs: list[dict], holidays: set, trig
         unconfirmed = list_years is not None and today.year not in {int(y) for y in list_years}
         if claude_free_today(sw, today):
             chk["state"] = "CLAUDE_FREE"
-            notes.append(f"reader slot 10:30 {today}: reader not expected (news_reader.json reader_expected) - "
+            notes.append(f"reader slot {due} {today}: reader not expected (news_reader.json reader_expected) - "
                          "newspapers MISSING, expected")
         elif status in READER_NOTE_ONLY:
             chk["state"] = "NO_PAPERS"
-            notes.append(f"reader slot 10:30 {today}: NO_PAPERS (no newspaper uploaded to Drive; news shows MISSING)")
+            notes.append(f"reader slot {due} {today}: NO_PAPERS (no newspaper uploaded to Drive; news shows MISSING)")
         elif now < dt.datetime.combine(today, READER_ALERT_DUE, IST):
             chk["state"] = "PENDING"
         elif last is None and "news-facts" in unread:
@@ -988,15 +1110,15 @@ def build_reader_slot(now: dt.datetime, *, runs: list[dict], holidays: set, trig
             notes.append(unread_note("news-facts"))
         elif unconfirmed:
             chk["state"] = "UNCONFIRMED_SESSION"
-            notes.append(f"reader slot 10:30 {today}: no news facts; {today} is a weekday of {today.year}, which the "
+            notes.append(f"reader slot {due} {today}: no news facts; {today} is a weekday of {today.year}, which the "
                          "VERIFIED NSE holiday list does not cover - maybe an unlisted holiday (AUD-B-05)")
         else:
             chk["state"] = "PROBLEM"
             problems.append(_prob("OPERATIONAL", "reader_1030",
-                                  f"no news facts by 10:30 (D64): news-facts runs.log "
+                                  f"no news facts by {due} (D64): news-facts runs.log "
                                   + (f"last status {status} for {today}" if status else f"has no line for {today}")
-                                  + "; if papers were uploaded after 10:00 the reader may still be reading (wait ladder "
-                                    "to 10:20). The morning run still publishes with news MISSING."))
+                                  + "; the reader may still be reading, or no paper came in time. The list is published "
+                                    "without news facts and again when they come."))
     ops = [x for x in problems if x["class"] == "OPERATIONAL"]
     return {"schema": SCHEMA, "checked_ist": now.isoformat(timespec="seconds"), "trigger": trigger,
             "slot": "reader_1030", "expected_session": None, "session_today": session_today,
@@ -1006,15 +1128,16 @@ def build_reader_slot(now: dt.datetime, *, runs: list[dict], holidays: set, trig
 
 # ---------------------------------------------------------------- OH-2 G085: did the outside timer start each slot?
 # One row per trigger of .github/scripts/outside_timer.gs: (slot, workflow file, run-title marker, days, window start,
-# window end) in IST. nearMinute is +/-15 minutes, plus 5 minutes of slack each side; readerAlert sets a one-off trigger
-# that fires at 10:31. "weekday" = Mon-Fri (the timer does not know NSE holidays; the workflows' gates do).
+# window end) in IST. nearMinute is +/-15 minutes, plus 5 minutes of slack each side; the three morning slots are one-off
+# triggers at the exact times of day_times.json (morningPlan), here with 20 minutes of slack. "weekday" = Mon-Fri (the timer does not know NSE holidays; the workflows' gates do).
 TIMER_SLOTS = (
     ("market_data_main", "market_data.yml", "market-data trigger timer", "weekday", (18, 45), (19, 25)),
     ("market_data_retry", "market_data.yml", "market-data trigger timer", "weekday", (21, 45), (22, 25)),
-    ("morning_backup", "daily_run.yml", "mode morning trigger timer", "weekday", (10, 25), (11, 5)),
+    ("market_data_early", "market_data.yml", "market-data trigger timer", "weekday", (6, 10), (6, 50)),        # P12-3
+    ("morning_backup", "daily_run.yml", "mode morning trigger timer", "weekday", plus(T["backup"], -2), plus(T["backup"], 20)),
     ("weekly_saturday", "daily_run.yml", "mode weekly trigger timer", "saturday", (8, 45), (9, 25)),
-    ("health_check", "health_check.yml", "trigger timer slot daily", "weekday", (11, 25), (12, 5)),
-    ("reader_alert", "health_check.yml", "trigger timer slot reader_1030", "weekday", (10, 30), (11, 0)),
+    ("health_check", "health_check.yml", "trigger timer slot daily", "weekday", plus(T["health_check"], -2), plus(T["health_check"], 20)),
+    ("reader_alert", "health_check.yml", "trigger timer slot reader_1030", "weekday", plus(T["reader_alert"], -2), plus(T["reader_alert"], 20)),
     ("filings_night", "filings_fetch.yml", "trigger timer", "weekday", (21, 10), (21, 50)),        # 08-2 / 10-1, D159
     ("filings_late", "filings_fetch.yml", "trigger timer", "weekday", (22, 55), (23, 35)),
 )
@@ -1089,7 +1212,7 @@ def collect_timer_runs(now: dt.datetime, repo: str, fetch) -> tuple[list | None,
 # ---------------------------------------------------------------- OH-2 G089: the review record on daily-log
 REVIEW_FILE = "review/issues.jsonl"
 SESSION_CHECKS = ("market_data", "evening_run", "ledger_tag")
-KEY_ALIAS = {"reader_1030": "reader"}                # the 10:30 slot and the 10:45 reader check: one issue a day
+KEY_ALIAS = {"reader_1030": "reader"}                # the reader slot and the daily record's reader check: one issue a day
 _FIX = re.compile(r"#\d+|\b[0-9a-f]{7,40}\b")        # a PR number or a commit hash
 _RUN_ID = re.compile(r"\b\d{8,}\b")                  # a GitHub Actions run id
 # G089 backfill (plan/Gaps_list.md G089, 13 Dec 2026): the 11 Dec 2026 failures. Only recorded facts; no verify run id
@@ -1229,7 +1352,7 @@ def alert_key(prob: dict, rec: dict) -> str:
     text = str(prob.get("text") or "")
     if prob.get("check") == "constants_ending":     # mailed once at 14 and once at 3 days before the end, not every day
         return f"{key}|{prob.get('level')} days"
-    if key.startswith("reader "):                    # the 10:31 slot and the 11:45 check word one fault differently
+    if key.startswith("reader "):                    # the reader slot and the daily check word one fault differently
         m = re.search(r"last status (\w+)", text)
         return f"{key}|{m.group(1) if m else 'no line'}"
     return key + "|" + re.sub(r"\d+", "#", text)
@@ -1358,6 +1481,8 @@ def main(argv=None) -> int:
                     help="daily (the full record) | reader_1030 (G008: only today's news-facts line, red when missing)")
     ap.add_argument("--timer-slots", action="store_true",
                     help="G085: check every outside-timer slot through the Actions API (needs a token; actions: read)")
+    ap.add_argument("--own-closes", help="the closes file of My money (audit #4 C5: only its date is read)")
+    ap.add_argument("--own-navs", help="the fund NAV file of My money (its date)")
     ap.add_argument("--run-id", help="this health-check run's id, written on each review issue it opens (G089)")
     ap.add_argument("--append-to", required=True, help="folder (the daily-log clone): the record goes to "
                                                        "<folder>/health/<IST date>.json, review issues to "
@@ -1393,6 +1518,10 @@ def main(argv=None) -> int:
             timer_runs, timer_reason = collect_timer_runs(now, repo, github_json_fetcher(token))
         else:
             timer_reason = "no token or repository in the environment"
+    own = None
+    if a.own_closes and a.own_navs:
+        docs = {"closes": read_json(a.own_closes), "navs": read_json(a.own_navs)}
+        own = {k: d.get("asof") if isinstance(d, dict) else None for k, d in docs.items()}
     rec = build(now, expected=expected, holidays=hol, logs=daily_logs(a.daily_log),
                 runs=reader_runs(read_text(a.news_facts_runs)), manifest=manifest,
                 md_subject=subject, latest=read_json(a.latest),
@@ -1401,7 +1530,7 @@ def main(argv=None) -> int:
                 filings_route=load_filings_route(a.filings_config),
                 list_years=years, session_note=note, index_dates=index_dates, actions_minutes=minutes,
                 timer_runs=timer_runs, timer_reason=timer_reason, constants=expiry.report(now.date()),
-                unread=unread)
+                unread=unread, own_prices=own)
     return _finish(a, now, rec)
 
 

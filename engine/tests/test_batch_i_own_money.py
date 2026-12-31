@@ -59,7 +59,7 @@ def test_the_ters_are_the_dated_values_of_costs_tax_json():
             assert (f["pct"], f["asof"], f["review_by"]) == (e["value"], e["effective_from"], e["review_by"])
         else:
             assert f["pct"] is None and f["reason"]                      # never a guessed fee
-    assert any(f["pct"] is None for f in ter.values()) and any(f["pct"] for f in ter.values())
+    assert any(f["pct"] for f in ter.values())                           # G050: since 27 Dec 2026 every fund has one
 
 
 def test_a_benchmark_file_that_does_not_match_its_manifest_is_not_used(tmp_path):
@@ -120,8 +120,8 @@ def test_a_fault_keeps_the_file_of_before_and_never_stops_the_run(tmp_path, monk
 
 def test_the_daily_workflow_commits_it_with_the_list():
     step = DAILY.split("- name: Commit latest.json only")[1].split("\n      - name:")[0]
-    assert "if [ -f website/data/own_money.json ]; then git add website/data/own_money.json; fi" in step
-    assert step.index("git add website/data/latest.json") < step.index("own_money.json") < step.index("git diff --cached --quiet")
+    assert 'if [ -f website/data/own_money.json ]; then FILES="$FILES website/data/own_money.json"; fi' in step
+    assert step.index('FILES="website/data/latest.json') < step.index("own_money.json") < step.index("bash .github/scripts/publish_main.sh")      # audit 1, P3-2
     src = (ROOT / "engine" / "run_daily.py").read_text(encoding="utf-8")
     assert src.count("write_own_money(out, ") == 1
 

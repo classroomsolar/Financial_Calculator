@@ -285,17 +285,17 @@ def test_from_config_loads_the_equity_list_when_the_file_exists(tmp_path):
 
 
 def test_every_reader_path_uses_one_resolver(tmp_path):
-    """The Claude reader (session_mode), the Gemini import, the engine's re-resolve (newsfeed via session_mode) and
-    the filings step build the resolver from one function, so both readers - and the GR-3 comparison of their
-    facts - name a company the same way."""
-    from news import gemini_import, output, session_mode
+    """The Gemini import, the engine's re-resolve (newsfeed) and the filings step build the resolver from one function,
+    so they all name a company the same way."""
+    from news import gemini_import, output
+    from news.resolver import from_config
     cfg = output.load_config(NEWS.parent / "config" / "news_reader.json")
     eq = tmp_path / "nse_equity_symbols.csv"
     eq.write_text("symbol,name,series\nOMAXE,Omaxe Limited,EQ\n", encoding="utf-8")
     c2 = {**cfg, "resolver": {**cfg["resolver"], "nse_equity_list": str(eq)}}
-    for make in (session_mode.make_resolver, gemini_import.make_resolver):
+    for make in (from_config, gemini_import.make_resolver):
         assert make(c2).resolve("Omaxe Ltd")["nse_symbol"] == "OMAXE", make.__module__
-    src = (NEWS / "gemini_import.py").read_text() + (NEWS / "session_mode.py").read_text()
+    src = (NEWS / "gemini_import.py").read_text() + (NEWS / "filings_mode.py").read_text()
     assert "Resolver.from_files(" not in src
 
 

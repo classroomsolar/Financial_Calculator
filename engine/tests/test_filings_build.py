@@ -251,16 +251,16 @@ def test_target_date_and_window():
     def tw(slot, now):
         d = fb.target_date(slot, now, HOL)
         return d.isoformat(), fb.window_start(d, HOL).isoformat(timespec="minutes")
-    # audit 21 Dec 2026 (06-4): from 09:00 of the session before when its morning fetch is not on record (was 15:30,
+    # audit 21 Dec 2026 (06-4): from morning_from (D215) of the session before when its morning fetch is not on record (was 15:30,
     # which left every filing made in market hours in no file)
-    assert tw("evening", EVENING) == ("2026-12-17", "2026-12-16T09:00+05:30")
-    assert tw("late", LATE) == ("2026-12-17", "2026-12-16T09:00+05:30")
-    assert tw("late", dt.datetime(2026, 12, 17, 0, 40, tzinfo=IST)) == ("2026-12-17", "2026-12-16T09:00+05:30")
-    assert tw("morning", MORNING) == ("2026-12-17", "2026-12-16T09:00+05:30")
+    assert tw("evening", EVENING) == ("2026-12-17", "2026-12-16T08:00+05:30")
+    assert tw("late", LATE) == ("2026-12-17", "2026-12-16T08:00+05:30")
+    assert tw("late", dt.datetime(2026, 12, 17, 0, 40, tzinfo=IST)) == ("2026-12-17", "2026-12-16T08:00+05:30")
+    assert tw("morning", MORNING) == ("2026-12-17", "2026-12-16T08:00+05:30")
     fri = dt.datetime(2026, 12, 18, 19, 40, tzinfo=IST)
-    assert tw("evening", fri) == ("2026-12-21", "2026-12-18T09:00+05:30")     # Friday evening -> Monday's file
+    assert tw("evening", fri) == ("2026-12-21", "2026-12-18T08:00+05:30")     # Friday evening -> Monday's file
     thu = dt.datetime(2026, 12, 24, 23, 44, tzinfo=IST)
-    assert tw("late", thu) == ("2026-12-28", "2026-12-24T09:00+05:30")        # 25 Dec is an NSE holiday
+    assert tw("late", thu) == ("2026-12-28", "2026-12-24T08:00+05:30")        # 25 Dec is an NSE holiday
     with pytest.raises(ValueError):
         fb.target_date("noon", MORNING, HOL)
 
@@ -275,7 +275,7 @@ def test_window_starts_at_the_previous_sessions_morning_fetch():
     assert ws(r("2026-12-16T10:22:14+05:30"), r("2026-12-16T09:45:00+05:30")) == "2026-12-16T09:45+05:30"
     # a failed or unpublished fetch read nothing for sure; another day's or slot's fetch is not this one
     assert ws(r("2026-12-16T09:45:00+05:30", state="failed"), r("2026-12-16T09:46:00+05:30", published=False),
-              r("2026-12-15T10:00:00+05:30"), r("2026-12-16T09:47:00+05:30", slot="late")) == "2026-12-16T09:00+05:30"
+              r("2026-12-15T10:00:00+05:30"), r("2026-12-16T09:47:00+05:30", slot="late")) == "2026-12-16T08:00+05:30"
 
 
 @pytest.fixture
@@ -400,12 +400,13 @@ def test_a_failed_or_missing_fetch_is_partial_not_checked_today(remote, tmp_path
     run_slot(clone, "evening", EVENING, bad, cfg=_source())
     run_slot(clone, "late", night, bodies(()), cfg=_source())
     run_slot(clone, "morning", MORNING, bodies(()), cfg=_source())
-    assert state("a") == ("PARTIAL", ["Announcements on 2026-12-16"])       # NSE's feed was reset at midnight
+    # NSE's feed was reset at midnight, so the fetch of 03:36 is no late fetch of that evening (audit 1, R3)
+    assert state("a") == ("PARTIAL", ["late fetch", "Announcements on 2026-12-16"])
     doc = json.loads(show(rem, "2026-12-17/filings_2026-12-17.json"))
     assert list(doc["coverage"]) == ["evening", "late", "morning"]
     assert doc["coverage"]["evening"]["feeds"]["Announcements"] == "failed"
     assert health_report.filings_runs(show(rem, "runs.log"))[-1] == {
-        "date": "2026-12-17", "status": "PARTIAL", "failed": ["Announcements on 2026-12-16"]}
+        "date": "2026-12-17", "status": "PARTIAL", "failed": ["late fetch", "Announcements on 2026-12-16"]}
 
 
 def _state(rem, dest, now, mode="source"):
@@ -474,7 +475,7 @@ def test_coverage_rules():
     assert gaps(r("evening", ev), r("late", late), r("morning", mo)) == []
     assert gaps(r("evening", ev), r("late", late)) == ["morning fetch"]     # until the morning has run
     assert gaps(r("evening", ev), r("morning", mo)) == ["late fetch"]
-    assert gaps(r("late", "2026-12-17T03:36"), r("morning", mo)) == ["evening fetch"]
+    assert gaps(r("late", "2026-12-17T03:36"), r("morning", mo)) == ["evening fetch", "late fetch"]      # audit 1 (R3)
     # the late fetch of the same day read the whole day again: nothing is lost
     assert gaps(r("evening", ev, "failed"), r("late", late), r("morning", mo)) == []
     assert gaps(r("late", late), r("morning", mo)) == []
@@ -649,7 +650,8 @@ def test_filings_fetch_workflow_is_the_light_evening_job():
     assert 'cron: "23 16 * * *"' in t and "workflow_dispatch:" in t        # 08-2: own evening slots, timer first
     assert "runs-on: ubuntu-slim" in t and "timeout-minutes: 5" in t
     assert re.search(r"^permissions:\n  contents: read", t, re.M)               # read-only by default
-    assert t.count("contents: write") == 1 and "actions: write" not in t
+    fetch, rbi = t.split("\n  rbi:\n")                                             # audit 1 (P1-12): job rbi writes redflag-archive
+    assert fetch.count("contents: write") == rbi.count("contents: write") == 1 and "actions: write" not in t
     assert 'python3 engine/news/filings_build.py run --slot "$SLOT" --publish' in t
     assert "workflow_run" not in t.split("\non:\n")[1].split("\npermissions:")[0]      # never waits for the price job
     assert "${{ secrets." not in t and "HEAD:main" not in t
@@ -869,7 +871,7 @@ def test_the_texts_about_fetch_times_match_the_workflow_and_the_timer():
     for h, m in slots:
         assert f"{h}:{m}" in cfg["fetches"] and f"{h}:{m}" in rule3, (h, m)
     glossary = json.loads((REPO / "website" / "data" / "glossary.json").read_text(encoding="utf-8"))["terms"]["run_status_failed"]
-    assert "until 15:30 IST" in glossary["definition"] and "11:20 IST" in glossary["definition"]
+    assert "until 15:30 IST" in glossary["definition"] and "outside timer checks" in glossary["definition"]
     for t in (text, rule3, glossary["definition"], (REPO / "engine" / "news" / "filings_fetch.py").read_text(encoding="utf-8")):
         assert "23:43" not in t and "13 18 * * 1-5" not in t and "11:07" not in t
 

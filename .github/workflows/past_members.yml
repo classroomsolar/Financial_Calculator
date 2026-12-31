@@ -50,10 +50,12 @@ jobs:
       BUDGET_MINUTES: "300"
       BATCH: "25"                # symbols per pass; pushed after every pass
     steps:
-      - name: Guard - never on pull_request
+      - name: Guard - never on pull_request, only on main
         run: |
           echo "event=$GITHUB_EVENT_NAME ref=$GITHUB_REF"
           [ "$GITHUB_EVENT_NAME" != pull_request ] || { echo "::error::past-members never runs on pull_request"; exit 1; }
+          # audit 1 (P8-5): started by hand on another branch it wrote market-data with that branch's code
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::past-members runs only on main (got $GITHUB_REF)"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
