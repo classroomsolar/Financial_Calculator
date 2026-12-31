@@ -2158,7 +2158,7 @@ does not).
 
 ### 3A.56 Batch 4: prices of all companies, done 30 Dec 2026 (branch `all-companies`, not on `main`; D216, D240; gap G386)
 
-* `.github/workflows/all_prices.yml` with `engine/universe/all_prices.py` and `.github/scripts/all_prices_store.sh`: five years of prices for the 2,124 companies outside the 500, from NSE's official MCP endpoint, into branch `market-data-all`. The fetching, the checks and the format are those of the live store (`backfill.py`). Nothing live reads the branch.
+* `.github/workflows/all_prices.yml` with `engine/universe/all_prices.py` and `.github/scripts/all_prices_store.sh` (all three removed in Batch 5, 1 Jan 2027): five years of prices for the 2,124 companies outside the 500, from NSE's official MCP endpoint, into branch `market-data-all`. The fetching, the checks and the format are those of the live store (`backfill.py`). Nothing live reads the branch.
 * It asks NSE only from 11:30 to 18:50 and from 23:30 to 07:20 IST and waits in between; five parts one after the other, 40 companies a pass, pushed after every pass, so a stopped run loses little. Then `verify` with 60 spot checks and `coverage.csv`, one row per company.
 * Changed in `store.py` and `backfill.py`: a row of the series SM or ST (the company's own SME time) does not count, is not asked again and is no gap; the manifest names the days (`sme_sessions`).
 * Trial on GitHub before the load, three companies: 20MICRONS 1,233 sessions from 29 Dec 2021, LLOYDSME 850, DOLLEX 72 from 11 Sep 2026 with 835 SME sessions left out. 145 readings in 94 seconds.
