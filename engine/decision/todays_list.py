@@ -242,6 +242,7 @@ def honesty_block(verdict: dict | None) -> dict:
                 + f" over {m['window_years']} years ({m['window_from']} to {m['window_to']}): "
                   f"{m['model_return_pct_per_year_after_tax']}% a year after tax against {m['benchmark']} "
                   f"{m['benchmark_return_pct_per_year']}%."
+                + (f" {m['rules_note']}" if m.get("rules_note") else "")                                        # P4-1
                 + (f" Independent audit: {m['audit']}." if m.get("audit") else "")
                 + (f" {m['reading']}" if m.get("reading") else "")
                 + (f" {m['use']}" if m.get("use") else ""))

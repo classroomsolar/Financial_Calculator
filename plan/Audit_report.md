@@ -1627,3 +1627,34 @@ Step 11 of `plan/Plan.md` 4.2, item 44: seven findings, all real, all run first 
 | the same with NSE's list of 30 Dec | 2,622 companies, four new symbols wait (KBUILD, SDE, SUPREET, TCIEXG), none looks like a rename |
 
 **Limits.** (1) The stored prices of branch `market-data-all` get the 83 other joins and the older quarters from a new run of the job `all-prices` (started with the push of 31 Dec 2026; it asks NSE only outside the morning and the evening chain). Its result stands in `verify.txt` of that branch; Batch 5 reads it first. (2) The search for renames sees only symbols whose prices are in a store. For the waiting ones the evening job of Batch 5 must hand in NSE's first quote (`--first-quotes`). (3) A long stop that ends far from the old price is flagged also when nothing was merged (BCG): a person looks. (4) The filings behind five of the eight lending rows were read in mcapital.in's summary, not in the original. (5) For KISSHT, FIBE and MONEYVIEW the source is an article, not the prospectus.
+
+### 18.16 Part 04, step 12: the backtest and its evidence page (report and proof: Project docs `claude/audit1_part04_findings.md`, `audit1_part04_proof.py`)
+
+Step 12 of `plan/Plan.md` 4.2, item 44: eight findings, all real, all run first on the code of 31 Dec 2026, fixed on `main` (#309, D255). No rank, no Buy and no sell rule of the list changes; the model's own curve is the same to the last rupee. P4-3 was step 6. The published figures stay those of 22 Dec 2026 until Batch 8. Tests: `engine/tests/test_audit_1_step_12.py` (24; 23 of them fail on the old code, the other one guards an unchanged case).
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P4-1 | medium | The page and the verdict line showed the run of 22 Dec as confirmed, although the stop rule (D233), the charges (D249) and the prices have changed since. A run now: 11.32% a year in place of 11.78%, FAIL [C1, C3] in place of FAIL [C1] | fixed: both say "Made with the rules and charges of 22 Dec 2026. They have changed since ...". The tool writes the sentence by itself from the commit of the report; a test is red when the program changes later and the sentence is missing |
+| P4-2 | medium | A held stock that stopped trading was never sold and kept its place to the end | fixed: after 20 sessions without a price it is closed at its last price less the sale costs, listed and flagged |
+| P4-4 | medium | Walk-forward took the tax of the unfinished financial year off at the end of each test year, and the next year paid it again | fixed: the test years are read from one curve over the whole window |
+| P4-5 | low | "After all tax" left out the tax on shares still held; the index-fund line beside it is sold and taxed | fixed: a line of its own, "every share sold on the last day", with sale costs and tax; switch-on test 1 reads it |
+| P4-6 | low | The dividend check of D82 #6 was called by nothing | fixed: runs in every report for every stock and year the model held; rows outside the band in the report and in the flags |
+| P4-7 | low | Random lists of any report were accepted; the audit mark went only with the t-value | fixed: the file names its report, price store and commit, another one is refused; the audit line compares every published statistic and names the changed ones |
+| P4-8 | low | "Less than one share" was measured on the price adjusted for later splits | fixed: the price of that day |
+| P4-9 | low | Part-years in the yearly cost line were not marked | fixed, also in the published file: 2022 and 2026 "(part of the year)" |
+
+**Where the report was not followed, or more was done.** (1) **P4-2, no table of exchange ratios for mergers:** the last price before a merger already holds the ratio, and a new symbol is joined by the rename table (D254). The sale books the gains tax at once, a real merger only later; the difference is small. (2) **P4-2, 20 sessions:** the longest hole in a held stock that ended by itself was 18 sessions (HDFCBANK from 17 Jul 2023, a hole of the source). The rule never looks ahead; a stock that trades again later is named with the day. (3) **P4-5:** the sale costs of the last day count too, not only the tax. (4) **P4-6:** real years lie above the band (HINDZINC 2023: 16% of the price), so a count alone would hide a wrong amount; a year above 25% of the price is flagged by name. (5) **P4-1:** the charges file does not turn the test red, because a renewal by the runbook must never do that (D249); the tool itself does look at it.
+
+**Old and new code on real prices (store of 30 Dec 2026, window 16 Dec 2022 to 11 Dec 2026):**
+
+| What | Old | New |
+|---|---|---|
+| model, after costs and capital-gains tax | 11.32% a year, largest fall 25.50%, FAIL [C1, C3] | the same, curve identical |
+| walk-forward, model, three test years chained | 8.05% | 10.22%, the model's own curve |
+| model after all tax / every share sold on the last day | 10.64% / not shown | 10.64% / 10.56% |
+| the same for a window to 13 Dec 2024 (gains, no old losses) | 28.88% / not shown | 28.88% / 27.23%; tax Rs 37,799 |
+| KEI without a price after 1 Jun 2023 (made up) | held 869 sessions at the old price | closed 30 Jun 2023 |
+| 60 random lists | IDFC or PEL held to the end in five of them | closed 6 Nov 2024 and 21 Oct 2025; these five change by 0.09 to 0.45 points a year, the others by at most 0.02 (P4-8) |
+| dividends, 232 stock-years of the model | not checked | 195 inside, 13 above, 24 below or none; no amount suspect |
+
+**Limits.** (1) The random-list percentile on the page (31.5) was made with the old rule; it comes new with Batch 8. (2) The random-list files made before 31 Dec 2026 name no report and are refused; Batch 8 makes new ones. (3) A share that is suspended and later opens far lower is closed too high; it is named (`traded_again_on`), not corrected.

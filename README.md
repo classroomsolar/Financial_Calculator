@@ -229,6 +229,7 @@ python engine/validate_latest_json.py --require 2.1 website/data/latest.json   #
 python engine/backtest.py --store .data/market-data --out engine/reports/ [--grid full|default] [--benchmarks engine/config/benchmarks]
 python engine/research/backtest_evidence.py --report engine/reports/backtest_<run>.json --store .data/market-data --placebos 1000 \
        --workers 2 --out engine/reports/ [--site-json website/data/performance_evidence.json] [--verdict-out engine/config/backtest_verdict.json]
+python engine/research/backtest_evidence.py --note-only   # after a change of the test's rules: the page and the list say that the figures are older
 python engine/algo/algo_backtest.py --store .data/market-data --out engine/config/algo_stats.json --benchmarks engine/config/benchmarks
 python engine/quality_lists.py score [--today YYYY-MM-DD]   # quality scores from the stored NSE lists
 python engine/ops/expiry.py [--today YYYY-MM-DD]      # every hand-kept number with its end date; exit 1 if one has none
