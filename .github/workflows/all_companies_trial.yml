@@ -2,7 +2,7 @@
 # (it writes branch market-data-all only), then the evening and the morning run of the engine over all companies with the time
 # of each. Nothing is published: the lists go to /tmp and into the run's artifact; no ledger, no file on main.
 # Start: a push that changes .github/all_companies_trial.txt (a workflow that is not on main cannot be started by hand). Both files go
-# with Batch 9. The same group as the job all-prices: the two never write the branch at the same time.
+# with Batch 9.
 name: all-companies-trial
 on:
   push:
@@ -11,7 +11,7 @@ on:
 permissions:
   contents: write                # only for market-data-all (.github/scripts/all_companies_night.sh)
 concurrency:
-  group: all-prices
+  group: all-companies-trial
   cancel-in-progress: false
 jobs:
   trial:

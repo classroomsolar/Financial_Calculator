@@ -451,6 +451,32 @@ def test_the_trial_writes_nothing_that_is_live():
     assert "--persist" not in text and "git push" not in text and "daily_run.yml" not in text and "--out /tmp/" in text
 
 
+# ---------------------------------------------------------------- a company that came from the SME platform (Batch 4)
+class FromSme(SyntheticMcp):
+    """X traded on the SME platform (series SM) until `until`, then on the main market."""
+    until = dt.date(2025, 6, 30)
+
+    def call(self, tool, a):
+        out = super().call(tool, a)
+        if tool == "get_stock_history" and a["symbol"] == "X":
+            for r in out.get("data") or []:
+                if r["date"] <= self.until.isoformat():
+                    r["series"] = "SM"
+        return out
+
+
+def test_the_sme_time_of_a_company_does_not_count_and_is_not_asked_again(tmp_path):
+    plain, sme = F(SyntheticMcp()), F(FromSme())
+    backfill.run(tmp_path / "a", ["X"], plain, log=quiet)
+    backfill.run(tmp_path / "b", ["X"], sme, log=quiet)
+    e = store.load_json(tmp_path / "b" / "manifest.json", {})["symbols"]["X"]
+    bars = store.read_bars(store.raw_path(tmp_path / "b", "X"))
+    assert e["status"] == "ok" and bars[0]["date"] > "2025-06-30" and {b["series"] for b in bars} == {"EQ"}
+    assert e["sme_sessions"]["last"] <= "2025-06-30" and e["sme_sessions"]["rows"] > 200
+    assert sme.calls == plain.calls                                    # not one repair call
+    assert e["series_unresolved_dates"] == [] and not [f for f in e["flags"] if "COLLISION" in f]
+
+
 # ---------------------------------------------------------------- a long pause (D257), found with the prices of 30 Dec 2026
 @pytest.mark.parametrize("pause, back, closes", [
     (0, 100, 330), (20, 100, 310), (21, 100, 100), (60, 100, 100),      # more than 20 sessions running without a trade: the history begins again

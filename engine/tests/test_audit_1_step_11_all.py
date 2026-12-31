@@ -12,9 +12,8 @@ import pytest
 from sources.nse_mcp import SourceDataError
 from test_all_companies import STRUCT, detail, five, nse
 from test_b6_renames import QUIET, RENAME_FIRST, ROW, F, RenameMcp, use_renames
-from test_universe_store import LAST, SyntheticMcp, manifest
+from test_universe_store import SyntheticMcp, manifest
 from universe import all_companies as ac
-from universe import all_prices as ap
 from universe import backfill, renames, store
 
 
@@ -128,29 +127,26 @@ def test_the_older_first_loads_are_walked_once_more_and_only_when_asked(tmp_path
         s.pop("walk_rev")
     store.save_json(tmp_path / "manifest.json", m)
     syms = ["Y", "Z", "W"]
-    assert ap.left(syms, ap.manifest(tmp_path)) == ["Z", "W"] and ap.in_order(syms, ap.manifest(tmp_path)) == ["Z", "W", "Y"]
+    assert [s for s in syms if backfill._walk_pending(m["symbols"][s])] == ["Z", "W"]
     mcp = Away()
     assert backfill.run(tmp_path, syms, F(mcp), **QUIET) == 0 and not [x for x in mcp.log if x[0] == "get_stock_history"]     # the evening job
     assert backfill.run(tmp_path, syms, F(Away()), whole_walk=True, **QUIET) == 0
-    m = ap.manifest(tmp_path)
+    m = manifest(tmp_path)
     assert m["symbols"]["Z"]["first_date"] < "2022-01-01" and any(n.startswith("EARLIER_BARS") for n in m["symbols"]["Z"]["notes"])
-    assert ap.left(syms, m) == []
+    assert not [s for s in syms if backfill._walk_pending(m["symbols"][s])]
     mcp = Away()
     assert backfill.run(tmp_path, syms, F(mcp), whole_walk=True, **QUIET) == 0 and not [x for x in mcp.log if x[0] == "get_stock_history"]
 
 
-def test_the_load_goes_on_for_a_new_rename_row_and_a_newer_day(tmp_path, monkeypatch):
+def test_a_new_rename_row_joins_a_company_that_is_up_to_date(tmp_path, monkeypatch):
     use_renames(monkeypatch, tmp_path, [])
     backfill.run(tmp_path / "st", ["NEWS", "Y"], F(RenameMcp()), **QUIET)
-    m = ap.manifest(tmp_path / "st")
-    assert ap.left(["Y", "NEWS"], m) == []
+    assert "stitched_from" not in manifest(tmp_path / "st")["symbols"]["NEWS"]
     use_renames(monkeypatch, tmp_path, [ROW])
-    assert ap.left(["Y", "NEWS"], m) == ["NEWS"] and ap.in_order(["Y", "NEWS"], m) == ["NEWS", "Y"]
-    backfill.run(tmp_path / "st", ["Y", "NEWS"], F(RenameMcp()), whole_walk=True, **QUIET)
-    m = ap.manifest(tmp_path / "st")
-    assert m["symbols"]["NEWS"]["stitched_from"]["old"] == "OLDS" and ap.left(["Y", "NEWS"], m) == []
-    m["target_session"] = (LAST + dt.timedelta(days=1)).isoformat()
-    assert ap.left(["Y", "NEWS"], m) == ["Y", "NEWS"]
+    mcp = RenameMcp()
+    backfill.run(tmp_path / "st", ["Y", "NEWS"], F(mcp), **QUIET)                         # as the job of the evening runs it
+    assert manifest(tmp_path / "st")["symbols"]["NEWS"]["stitched_from"]["old"] == "OLDS"
+    assert not [x for x in mcp.log if x[0] == "get_stock_history" and x[1].get("symbol") == "Y"]
 
 
 # ---------------------------------------------------------------- P7-2, P7-7: who is on the list
