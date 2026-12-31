@@ -165,8 +165,23 @@ def test_committed_snapshot_is_valid_and_matches_its_manifest():
     assert ql.load_snapshot(SNAP, today=dt.date(2027, 7, 20))["status"] == "QUALITY_LISTS_STALE"
 
 
-def test_committed_snapshot_coverage_of_the_eligible_universe():
+def test_the_newest_committed_snapshot_is_the_december_review():
+    """G300: the lists of NSE's review of 31 Dec 2026, the exact bytes of market-data run 52973370377."""
+    new = max(d for d in (ENGINE / "config" / "quality_lists").glob("????-??-??"))
+    man = json.loads((new / "manifest.json").read_text(encoding="utf-8"))
+    assert new.name == man["effective_from"] == "2026-12-31" and man["github_run_id"] == "52973370377"
+    for key, ent in man["lists"].items():
+        assert constituents.sha256((new / ent["file"]).read_bytes()) == ent["sha256"], key
+        assert ent["rows"] == CFG["lists"][key]["expected_rows"], key
+    res = ql.select_snapshot(CFG, dt.date(2027, 1, 1))
+    assert (res["status"], Path(res["dir"]), res["unreviewed"]) == ("ok", new, False)
     uni = [r["symbol"] for r in csv.DictReader(open(ENGINE / "config/universe/nifty500.csv", encoding="utf-8"))]
+    assert ql.members_without_row(uni, res) == []
+
+
+def test_committed_snapshot_coverage_of_the_eligible_universe():
+    # the Nifty 500 of the same days as the snapshot and the screen (G300: nifty500.csv moves on with every review)
+    uni = [r["symbol"] for r in constituents.parse((ENGINE / "config/universe/lists_2026-12-07/ind_nifty500list.csv").read_bytes())]
     keep = {r["symbol"] for r in csv.DictReader(open(ENGINE / "config/universe/liquidity_2026-12-04.csv",
                                                      encoding="utf-8")) if r["status"] == "KEEP"}
     sc = ql.score_universe(uni, today=TODAY, snap_dir=SNAP)

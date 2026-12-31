@@ -228,8 +228,9 @@ def test_committed_liquidity_snapshot_is_consistent():
         assert len(drop) == man["dropped"] and len(keep) == man["eligible_count"]
         assert min(float(r["avg_daily_traded_value_rs"]) for r in keep) >= \
             max(float(r["avg_daily_traded_value_rs"]) for r in drop)
-        universe = {r["symbol"] for r in classify.read_universe(CFG / "nifty500.csv")}
-        assert {r["symbol"] for r in rows} == universe
+        # G300: a dated screen belongs to the first list folder on or after its day, not to today's nifty500.csv
+        lists = next(d for d in sorted(CFG.glob("lists_????-??-??")) if d.name[len("lists_"):] >= man["asof"])
+        assert {r["symbol"] for r in rows} == {r["symbol"] for r in constituents.parse((lists / "ind_nifty500list.csv").read_bytes())}
 
 
 # ---------------- 07-4 / 07-5 (audit 22 Dec 2026): NSE Indices' demerger placeholder rows ----------------

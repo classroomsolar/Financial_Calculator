@@ -1,6 +1,6 @@
 {
  "schema": "index-membership-history-1.0",
- "about": "Point-in-time membership of the Nifty 500, its parent lists (Nifty 200, Midcap 150, Smallcap 250) and the 4 NSE Indices quality lists, rebuilt BACKWARDS from today's official lists (engine/config/universe/lists_2026-12-07/ind_nifty500list.csv and engine/config/quality_lists/2026-12-08/) by undoing each change in the NSE Indices press releases below (before = after - included + excluded). Used by engine/backtest.py (engine/index_history.py). Never typed from memory: every release row comes from the cited niftyindices.com / nsearchives PDF.",
+ "about": "Point-in-time membership of the Nifty 500, its parent lists (Nifty 200, Midcap 150, Smallcap 250) and the 4 NSE Indices quality lists, rebuilt BACKWARDS from today's official lists (the newest engine/config/universe/lists_<date>/ind_nifty500list.csv and engine/config/quality_lists/<date>/ that the releases below explain; since the review of 31 Dec 2026 the folders of 2026-12-31) by undoing each change in the NSE Indices press releases below (before = after - included + excluded). Used by engine/backtest.py (engine/index_history.py). Never typed from memory: every release row comes from the cited niftyindices.com / nsearchives PDF.",
  "retrieved_on": "2026-12-08",
  "retrieved_how": "Claude WebFetch of each press-release PDF (the sandbox cannot download the PDFs directly). The fetch tool converts the PDF to text and a small model lists the symbols; every list was taken as printed, and several were re-read row by row (ind_prs23082024, ind_prs10062026, ind_prs28022024). No Firecrawl, no paid tool.",
  "verify_note": "VERIFY (Jay): extraction by a fetch tool is not a human reading. The backward rebuild is self-checking (an included symbol must be a member after the change, an excluded one must not; list sizes must stay 500/200/150/250/50/30/50/50) and every remaining anomaly is listed under 'anomalies' by engine/index_history.py. Interim replacements (mergers, delistings, demergers) were searched for but NOT exhaustively: a missed interim swap leaves one wrong member on the dates before it.",
@@ -16,8 +16,8 @@
  },
  "coverage": {
   "from": "2022-09-30",
-  "to": "2026-12-08",
-  "note": "All 8 semi-annual broad-index reviews effective 2023-03-31..2026-09-30, all 8 quality-index reviews effective 2022-12-30..2026-06-30, the Dec 2022 Nifty 500 change and the interim releases found. Before 2022-12-30 the state is the one just before that change; reviews before Dec 2022 were not fetched (the backtest's first signal is about 2022-12-09)."
+  "to": "2026-12-31",
+  "note": "All 8 semi-annual broad-index reviews effective 2023-03-31..2026-09-30, all 9 quality-index reviews effective 2022-12-30..2026-12-31, the Nifty 500 and Smallcap 250 change of 2026-12-31 (ind_prs11122026), the Dec 2022 Nifty 500 change and the interim releases found. Before 2022-12-30 the state is the one just before that change; reviews before Dec 2022 were not fetched (the backtest's first signal is about 2022-12-09)."
  },
  "launches": {
   "nifty500_quality50": {

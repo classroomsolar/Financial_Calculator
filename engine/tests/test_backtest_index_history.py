@@ -48,7 +48,13 @@ def test_no_unexplained_anomalies(m):
 
 def test_today_sets_are_the_official_snapshots(m):
     assert len(m.today["nifty500"]) == 500 and len(m.today["nifty500_quality50"]) == 50
-    assert m.members("nifty500", "2026-12-04") == m.today["nifty500"]
+    # G300: NSE's review of 31 Dec 2026 (ind_prs11122026) took HEGAM out and DHOOTTRANS in; the day before has the old list
+    before, after = m.members("nifty500", "2026-12-30"), m.members("nifty500", "2026-12-31")
+    assert after == m.today["nifty500"] and before - after == {"HEGAM"} and after - before == {"DHOOTTRANS"}
+    old = ih.UNIVERSE_ROOT / "lists_2026-12-16" / "ind_nifty500list.csv"
+    assert before == m.members("nifty500", "2026-12-04") == {m.canon(s) for s in ih._syms(old)}
+    for k, name in ih.SNAPSHOT_FILES.items():
+        assert m.members(k, "2026-12-30") == {m.canon(s) for s in ih._syms(ih.QUALITY_ROOT / "2026-12-08" / name)}, k
 
 
 def test_known_release_dates(m):
@@ -131,10 +137,12 @@ def test_real_store_ranking_agrees_with_live_engine():
 # ---------------------------------------------------------------- 03-4: old lists are never used silently
 def test_membership_after_the_next_review_date_is_flagged_stale(m):
     """03-4: before, members() answered for June 2027 with the December 2026 lists and nothing said so."""
-    assert m.asof == "2026-12-08" and ih.next_review(m.asof) == "2026-12-31"
-    assert ih.stale_flag(m.asof, "2026-12-30") is None
-    assert ih.stale_flag(m.asof, "2026-12-31") == ih.stale_flag(m.asof, "2027-06-01") == "MEMBERSHIP_STALE:2026-12-08"
-    assert ih.next_review("2026-12-31") == "2027-03-31" and ih.stale_flag("2027-01-04", "2027-02-26") is None
+    assert m.asof == "2026-12-31" and ih.next_review(m.asof) == "2027-03-31"
+    assert ih.stale_flag(m.asof, "2027-03-30") is None
+    assert ih.stale_flag(m.asof, "2027-03-31") == ih.stale_flag(m.asof, "2027-06-01") == "MEMBERSHIP_STALE:2026-12-31"
+    assert ih.next_review("2026-12-08") == "2026-12-31" and ih.stale_flag("2027-01-04", "2027-02-26") is None
+    assert ih.stale_flag("2026-12-08", "2026-12-30") is None
+    assert ih.stale_flag("2026-12-08", "2026-12-31") == "MEMBERSHIP_STALE:2026-12-08"
     assert ih.stale_flag(None, "2027-06-01") is None
 
 
@@ -156,7 +164,7 @@ def test_the_newest_reviewed_folder_is_used_only_when_the_history_explains_it():
     assert mm.members("nifty200_quality30", "2026-12-30") == frozenset(old)
     with pytest.raises(ValueError):
         ih.Membership(q, cur, "2026-12-16")
-    assert ih.NIFTY500_TODAY.parent.name == "lists_2026-12-16" and ih.QUALITY_SNAPSHOT.name == "2026-12-08"
+    assert ih.NIFTY500_TODAY.parent.name == "lists_2026-12-31" and ih.QUALITY_SNAPSHOT.name == "2026-12-31"
 
 
 def test_price_coverage_counts_missing_bars_inside_the_span():
