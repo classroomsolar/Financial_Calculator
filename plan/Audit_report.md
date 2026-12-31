@@ -4,7 +4,7 @@
 still OPEN on `main` (`4058743`, 12 Dec 2026), one row per issue, with a short proposed fix. Deep research on each fix
 is step 7; the gaps list (step 6) builds on this file. All times IST.
 
-> **28 Dec 2026:** of the 14 points (register D213-D228, `plan/Plan.md` 3y, 3z) points 2 and 9 to 14 are live since 28 Dec 2026, point 8 for the 500; points 1 and 3 to 7 are decided, not built. Audits from now on (D229): Audit 0 (= AI Studio audit #4) has read `main` with everything live since 28 Dec: section 17, fixed on 29 Dec 2026; Audit 1 came after Batch 3, Audit 3 comes after Batch 9; Audit 2 is dropped (Jay, 31 Dec 2026, D257). Every audit reads everything built from the start to that day (D231). **Audit 1 (from 30 Dec 2026): section 18.**
+> **28 Dec 2026:** of the 14 points (register D213-D228, `plan/Plan.md` 3y, 3z) points 2 and 9 to 14 are live since 28 Dec 2026, point 8 for the 500; points 1 and 3 to 7 are decided, not built. Audits from now on (D229): Audit 0 (= AI Studio audit #4) has read `main` with everything live since 28 Dec: section 17, fixed on 29 Dec 2026; Audit 1 came after Batch 3, Audit 3 comes after Batch 9; Audit 2 is dropped (Jay, 31 Dec 2026, D258). Every audit reads everything built from the start to that day (D231). **Audit 1 (from 30 Dec 2026): section 18.**
 
 ## 0. How this report was made and how to read it
 

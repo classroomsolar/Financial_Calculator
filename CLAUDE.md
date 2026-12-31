@@ -12,7 +12,7 @@ by 09:00, since Wed 30 Dec 2026, Batch 1, D235; the live prices follow at 09:20,
 main-market companies, own quality score, one test on all). The rules below describe the engine as it
 runs today; each changes only when its point is live on `main`.
 
-**Order of work (Jay, 28 and 29 Dec 2026, D228-D240; 31 Dec 2026, D257: no Audit 2):** Audit 0 (done, D233) -> old records (done 29 Dec 2026, D234) -> Batches 1 (built 29 Dec 2026, D235), 2 (done 29 Dec 2026, D237, D238), 3 (done 30 Dec 2026 on branch `all-companies`, D240) -> Audit 1 (twelve files made 30 Dec 2026, D241; read in Claude chats, D242; fixed 31 Dec 2026 but for P3-3, which goes with Batch 6, and P9-14 with Batch 9; `plan/Audit_report.md` section 18) -> Batches 4 (done 30 Dec 2026 on the same branch), 5, 6,
+**Order of work (Jay, 28 and 29 Dec 2026, D228-D240; 31 Dec 2026, D258: no Audit 2):** Audit 0 (done, D233) -> old records (done 29 Dec 2026, D234) -> Batches 1 (built 29 Dec 2026, D235), 2 (done 29 Dec 2026, D237, D238), 3 (done 30 Dec 2026 on branch `all-companies`, D240) -> Audit 1 (twelve files made 30 Dec 2026, D241; read in Claude chats, D242; fixed 31 Dec 2026 but for P3-3, which goes with Batch 6, and P9-14 with Batch 9; `plan/Audit_report.md` section 18) -> Batches 4 (done 30 Dec 2026 on the same branch), 5, 6,
 7, 8, 9 -> Audit 3 -> last look -> the checks that run by themselves. Strictly one after the other, plain numbers only, no dates on
 development, one fresh chat per batch; Jay starts each one. Every audit reads everything built from the start to that day. Every batch
 removes in the same step what it makes useless. After a batch: a short report to Jay with the line for the next chat. The three-day
@@ -79,7 +79,7 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    parallel only on separate files; Claude reviews every diff. Merge when a FRESH clone passes
    `python -m pytest -q` and `python engine/run_daily.py --dry-run` (validator PASS line, schema 2.1)
    and GitHub checks are green; paste the exact last lines; then report to Jay in a short table. CI
-   installs `pytest pyyaml`. After Batch 3 (Audit 1) and after Batch 9 (Audit 3) an independent audit of everything built so far (D228, D231; Audit 2 is dropped, Jay, 31 Dec 2026, D257);
+   installs `pytest pyyaml`. After Batch 3 (Audit 1) and after Batch 9 (Audit 3) an independent audit of everything built so far (D228, D231; Audit 2 is dropped, Jay, 31 Dec 2026, D258);
    fix what it finds (D46). Since D148 (20 Dec 2026) every audit is a set of independent Google AI Studio chats run
    by Jay (four per audit from Audit 0 on, twelve for Audit 1, D241, read in Claude chats that change nothing, D242; `plan/Plan.md` 3z); Claude verifies each finding, fixes and records it, and runs no audits itself (two exceptions, ordered by Jay himself: the full audit of 21-22 Dec 2026, D149, and the manual checks of its backtest report, D169). Before deleting anything: check nothing depends on it and it can be
    restored.
