@@ -239,7 +239,8 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          for b in market-data news-facts; do
+          MORE=""; [ "$(python engine/universe/companies.py active)" != all ] || MORE=market-data-all
+          for b in market-data $MORE news-facts; do
             git clone -q --depth 1 --branch "$b" "$URL" "/tmp/branches/$b" 2>/dev/null \
               && git -C "/tmp/branches/$b" remote set-url --push origin "PUSH-DISABLED-live-check" \
               || echo "::warning::branch $b not readable"
@@ -247,7 +248,7 @@ jobs:
       - name: Real run to /tmp/live_latest.json (not committed)
         run: |
           # evening mode without persisting: the paper ledger is never touched by a live check
-          rc=0; python engine/run_daily.py --mode evening --store /tmp/branches/market-data \
+          rc=0; python engine/run_daily.py --mode evening --store /tmp/branches/market-data --store-all /tmp/branches/market-data-all \
             --news-facts /tmp/branches/news-facts --ledger /tmp/branches/no-ledger \
             --out /tmp/live_latest.json > live.txt 2>&1 || rc=$?
           echo "run_daily exit=$rc" >> live.txt

@@ -82,6 +82,7 @@ on:
       - "engine/quality_lists.py"
       - "engine/config/quality_lists.json"
       - "engine/config/sector_index_map.json"
+      - ".github/scripts/all_companies_night.sh"
       - "engine/decision/sector_trend.py"
       - ".github/workflows/market_data.yml"
   workflow_dispatch:
@@ -118,6 +119,7 @@ jobs:
       run: ${{ steps.gate.outputs.run }}
       reason: ${{ steps.gate.outputs.reason }}
       weekend: ${{ steps.gate.outputs.weekend }}
+      companies: ${{ steps.gate.outputs.companies }}      # nifty500 | all (engine/config/model.json companies.active)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -144,8 +146,18 @@ jobs:
               echo "::warning::branch market-data not readable; the run goes ahead"
             fi
           fi
+          # Batch 5: with the list of all companies a slot is done only when market-data-all holds the session too
+          WHO=$(python engine/universe/companies.py active); SECOND=()
+          if [ "$NEED" = yes ] && [ "$WHO" = all ]; then
+            SECOND=(--second-subject ""); rm -f /tmp/manifest_all.json
+            if git clone -q --depth 1 --filter=blob:none --no-checkout --branch market-data-all "$URL" /tmp/mda \
+               && git -C /tmp/mda show HEAD:manifest.json > /tmp/manifest_all.json; then
+              SECOND=(--second-subject "$(git -C /tmp/mda log -1 --format=%s)" --second-manifest /tmp/manifest_all.json)
+            else echo "::warning::branch market-data-all not readable; the run goes ahead"; fi
+          fi
           python engine/ops/schedule_guard.py market-data-gate --event "$EVENT" --schedule "$SCHED" \
-            --trigger "$TRIGGER" ${MAN:+--manifest "$MAN"} --head-subject "$SUBJ" > /tmp/gate.txt
+            --trigger "$TRIGGER" ${MAN:+--manifest "$MAN"} --head-subject "$SUBJ" "${SECOND[@]}" > /tmp/gate.txt
+          echo "companies=$WHO" >> /tmp/gate.txt
           cat /tmp/gate.txt; cat /tmp/gate.txt >> "$GITHUB_OUTPUT"
           { echo "### market-data gate"; echo '```'; cat /tmp/gate.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
   data:
@@ -409,12 +421,44 @@ jobs:
             echo "::error::a verify-only run must not change market-data / market-data-prev / market-data-log"; exit 1
           fi
           echo "no data branch changed (verify-only run)"
+  # Batch 5 (D216, D217; G387): the prices and the list of the companies outside the Nifty 500, after the 500 are published. Runs only
+  # when model.json companies.active is "all", only on main, never for a pull request. About 75 minutes a night (two questions to NSE
+  # for each of 2,125 companies, one at a time); the evening run starts when this workflow ends. continue-on-error: a fault here must
+  # not stop the evening run - the 500 then keep their sell rules, no new Buy is made (STORE_INCOMPLETE, STORE_NOT_VERIFIED), the health
+  # check names it and the next slot tries again (the gate above asks for both stores).
+  all-companies:
+    needs: [gate, data]
+    if: >-
+      needs.gate.outputs.companies == 'all' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    continue-on-error: true
+    permissions:
+      contents: write        # only market-data-all (.github/scripts/all_companies_night.sh)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+      - name: List and prices of the companies outside the 500
+        env:
+          TOKEN: ${{ github.token }}
+          BUDGET_MINUTES: "240"
+        run: |
+          set -o pipefail
+          git clone -q --depth 1 --branch market-data "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/first
+          python engine/universe/constituents.py fetch --out /tmp/lists || echo "::warning::niftyindices lists not fetched; the committed Total Market list counts"
+          bash .github/scripts/all_companies_night.sh /tmp/first /tmp/lists 2>&1 | tee night.txt
+      - name: Summary
+        if: always()
+        run: |
+          { echo "### companies outside the Nifty 500"; echo '```'; tail -40 night.txt 2>/dev/null | cut -c1-600; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
   # 07-1: after a weekend recovery the Saturday weekly list (paper-ledger weekly/<date>.json) was made on the older
   # store: start daily-run mode weekly once more. Decision: schedule_guard.py weekly-followup (tested). trigger manual,
   # because every other trigger skips once a weekly run succeeded this weekend. continue-on-error: a fault here must not
   # turn this run red - the evening run starts only after a successful market-data run.
   weekly-followup:
-    needs: [gate, data]
+    needs: [gate, data, all-companies]
     if: >-
       always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
       needs.gate.outputs.weekend == 'true' && (needs.data.result == 'success' || needs.data.result == 'skipped')

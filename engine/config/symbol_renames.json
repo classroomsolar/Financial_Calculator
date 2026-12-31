@@ -1192,6 +1192,16 @@
       "new_first_prev_close": 1727.35,
       "checked_on": "2026-12-31",
       "basis": "PDSMFL's last bhavcopy row is 2022-02-16 (close 1727.35, get_bulk_quote); PDSL's first row is 2022-02-17 with prevClose 1727.35 (branch market-data-all); the company changed its symbol (PDS Multinational Fashions -> PDS). Audit 1, P6-4"
+    },
+    {
+      "new": "TCIEXG",
+      "old": "TCIEXP",
+      "last_old_session": "2026-12-29",
+      "first_new_session": "2026-12-30",
+      "old_last_close": 336.6,
+      "new_first_prev_close": 336.6,
+      "checked_on": "2026-12-31",
+      "basis": "NSE circular NSE/CML/78160 of 23 Dec 2026: TCI Express, symbol TCIEXP becomes TCIEXG from 30 Dec 2026 (same company, same ISIN); TCIEXP's last row is 2026-12-29 (close 336.6, branch market-data-all), TCIEXG's first row is 2026-12-30 with prevClose 336.6 (get_stock_history). Named by the first-quote check of Batch 5"
     }
   ],
   "not_joined": [

@@ -2313,6 +2313,8 @@ test('UI-1 Check a stock: one answer by zone, and it never says Buy (D193)', () 
   const a = (decision, rank, reasons) => { const x = W.stockAnswer({ decision, rank, reasons }); return (x.word + ' ' + x.text).trim(); };
   assert.equal(a('BUY', 3), 'Strong. Number 3 in the list.'); assert.equal(a('HOLD', 28), 'Fair. Number 28 in the list.'); assert.equal(a('AVOID', 287), 'Weak. Number 287 in the list.');
   assert.equal(a('HOLD', 17, ['X']), 'Fair. Number 17 in the list. One of its checks failed.'); assert.match(a('AVOID', null, ['LIQUIDITY_BOTTOM_10PCT']), /too little of it is traded/);
+  const young = (sessions) => W.stockAnswer({ decision: 'INSUFFICIENT_DATA', rank: null, missing: ['price_history_sessions'], components: { price: { sessions, required: 253 } } }).text;
+  assert.equal(young(173), 'It is too new on NSE: 173 of the 253 trading days it needs.'); assert.equal(young(null), 'Some of its figures are missing.');      // Batch 5
   assert.match(a('INSUFFICIENT_DATA', null), /^Cannot say\./); assert.equal(W.stockAnswer(null).zone, 'NOT_LISTED');
   for (const d of ['BUY', 'HOLD', 'AVOID', 'INSUFFICIENT_DATA']) assert.doesNotMatch(a(d, 1), /buy/i);
 });

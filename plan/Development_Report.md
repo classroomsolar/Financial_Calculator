@@ -2254,6 +2254,19 @@ does not).
 * `engine/research/backtest_evidence.py`: `rules_note`, `rule_code_sha`, `note_only` (`--note-only`, `--new-figures`), `placebo_stamp`, `_audit_line` over `AUDITED_STATS`, `part_year`, `_sold_row`; `todays_list.honesty_block` and `website/assets/app.js` show the sentence.
 * Published files: only the sentence and the part-year marks are new, no figure. Proofs: `plan/Audit_report.md` 18.16.
 
+### 3A.69 Batch 5: the daily check for all companies, 31 Dec 2026 (branch `all-companies`, not on `main`; D256; gaps G387, G390)
+
+* **State: the code and its tests are built. Open: the price load (run 52874327328) had not ended, so its result is not read, the trial run on GitHub is not made, and the job `all-prices` (workflow, script, `all_prices.py`, tests) is still there.**
+* `engine/universe/companies.py`: the switch `companies.active` of `model.json`, the list in use, the first quotes of new symbols, NSE's SME list, one row per company (`coverage.csv`). `run_daily.py --companies all --store-all DIR` runs all companies without the switch.
+* `prices.PriceStore` reads both stores; `pipeline.run(companies=...)` ranks all companies above Rs 5 crore a day, gives `pipeline_status.sources.company_list` (ranked, below the limit, waiting for 253 days, not known yet, new symbols to look at). Check a stock says for a new company how many of the 253 trading days it has.
+* `.github/scripts/all_companies_night.sh`: list, prices, checks, one push to `market-data-all`. Job `all-companies` of `market_data.yml` calls it when the switch is on "all"; the gate, the store check, the daily run, the check at 09:20 and the live check of a pull request then ask for both stores.
+* `.github/workflows/all_companies_trial.yml`: the trial on GitHub; it starts when `.github/all_companies_trial.txt` is pushed. Both go with Batch 9.
+* **Tried here on real prices** (close of 29 Dec 2026, both stores as they stood): 2,625 companies, 1,194 with a rank, 1,242 below the limit, 175 above it and too new. 78 seconds, 3.9 GB of memory, `latest.json` 3.75 MB (limit 5.0). The 500 with the old and the new code: no difference.
+* Ranks of that day: 19 of the 20 first names are the first 20 of the 500 too; in is SAREGAMA (outside the 500), out is BAJAJ-AUTO (21). Red flags: the same for the 500, six more for companies outside, each looked at and right (EQUITASBNK, JSFB, OMAXE, SMCGLOBAL, CONSOFINVT, SRGHFL). Quality is still the share of NSE's lists, so nearly every company outside the 500 has the mark zero until Batch 7.
+* **A real new symbol was named by the new check:** TCIEXP is TCIEXG since 30 Dec 2026 (last close and first previous close 336.60; NSE circular CML/78160). Reviewed row added. LASA and UNIVAFOODS have left NSE's equity segment and so the list; KBUILD, SDE and SUPREET were listed on 30 Dec and wait.
+* Found on the way: the validator did not know BELOW_TRADING_LIMIT, so a Buy below the limit would have passed it. Fixed.
+* Removed: `trading_2026-12-28.csv` and its manifest. The time of a night, from the 500 (17 minutes for 500 companies on 30 Dec): about 72 minutes for 2,125 [Medium - scaled], so the evening run would start at about 20:45 in place of 19:30.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

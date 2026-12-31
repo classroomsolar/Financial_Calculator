@@ -30,11 +30,12 @@ P7-3); "no" when none does; empty when nobody says so, also when source 3 only s
 files insurers as ordinary companies) or only as far as "Finance" or "Capital Markets" (P7-4). The quality score asks these
 companies no question about debt.
 
-The live engine does not read this list before Batch 9 (plan/Plan.md 3z).
+Made new every night by .github/scripts/all_companies_night.sh into branch market-data-all (companies.py says which list counts); the
+live engine reads it from Batch 9 on (plan/Plan.md 3z).
 
 CLI:
   python engine/universe/all_companies.py build --symbols nse_equity_symbols.csv --asof YYYY-MM-DD [--sme FILE]
-                                                [--store DIR ...] [--first-quotes FILE]
+                                                [--store DIR ...] [--first-quotes FILE] [--total-market FILE]
   --sme: NSE's own list of SME shares, {"read_at", "stocks": {symbol: series}}; one of them on the list = refused
   --store, --first-quotes: to name renames without a row: price stores (which symbols ended, at what close), and NSE's first quote
   of the waiting symbols, {symbol: {"date", "prev_close"}}
@@ -210,6 +211,19 @@ def read_lending_groups(path: Path = LENDING_GROUPS) -> set[str]:
     return set(_one_each(rows, Path(path).name))
 
 
+def total_market_rows(path=None) -> tuple[list[dict], str]:
+    """NSE Indices' Total Market list: the one fetched tonight when it is whole (that is where the industry of a new company comes from
+    without anybody's help, D217), else the committed one. -> (rows, where from)"""
+    if path:
+        try:
+            rows = constituents.parse(Path(path).read_bytes())
+            if constituents.validate(rows, 700, 800)["ok"]:
+                return rows, f"{Path(path).name} of tonight"
+        except (OSError, constituents.ConstituentError):
+            pass
+    return constituents.parse(TOTAL_MARKET.read_bytes()), TOTAL_MARKET.relative_to(CONFIG_DIR).as_posix()
+
+
 def committed_inputs() -> dict:
     """The sources that stand in the repo; NSE's symbol list comes from branch market-data."""
     from decision.ledger import rename_map
@@ -227,6 +241,7 @@ def main(argv=None) -> int:
     b.add_argument("--sme", help="NSE's own list of SME shares (json)")
     b.add_argument("--store", action="append", default=[], help="a price store: which symbols ended")
     b.add_argument("--first-quotes", help="NSE's first quote of the waiting symbols (json)")
+    b.add_argument("--total-market", help="tonight's ind_niftytotalmarket_list.csv; without a whole one the committed list counts")
     b.add_argument("--out", default=str(OUT))
     b.add_argument("--manifest", default=str(MANIFEST))
     a = ap.parse_args(argv)
@@ -239,14 +254,17 @@ def main(argv=None) -> int:
         first = json.loads(Path(a.first_quotes).read_text(encoding="utf-8")) if a.first_quotes else {}
         ended, began = renames.ended_and_began(a.store)
         began.update({s: (q["date"], q["prev_close"]) for s, q in first.items()})
-        rows, rep = build(symbols, asof=a.asof, ended=ended, began=began, **committed_inputs())
+        market, market_from = total_market_rows(a.total_market)
+        rows, rep = build(symbols, asof=a.asof, ended=ended, began=began, **{**committed_inputs(), "total_market": market})
         sme = json.loads(Path(a.sme).read_text(encoding="utf-8")) if a.sme else None
         inside = sorted({r["symbol"] for r in rows} & set(sme["stocks"])) if sme else []
         if inside:
             raise CompanyListError(f"SME shares on the list: {inside[:5]}")
-        old = len(read_rows(Path(a.out))) if Path(a.out).exists() else 0
-        if len(rows) < max(MIN_COMPANIES, (1 - MAX_SHRINK) * old):
-            raise CompanyListError(f"only {len(rows)} companies (the old list has {old})")
+        old = {r["symbol"] for r in read_rows(Path(a.out))} if Path(a.out).exists() else set()
+        if len(rows) < max(MIN_COMPANIES, (1 - MAX_SHRINK) * len(old)):
+            raise CompanyListError(f"only {len(rows)} companies (the old list has {len(old)})")
+        now = {r["symbol"] for r in rows}
+        rep["left_the_list"], rep["new_on_the_list"] = sorted(old - now), sorted(now - old) if old else []
     except (CompanyListError, OSError, ValueError, KeyError) as e:
         print(f"ALL_COMPANIES REFUSED: {e}")
         return 1
@@ -257,7 +275,7 @@ def main(argv=None) -> int:
     man = {"file": Path(a.out).name, "asof": a.asof, "sha256": constituents.sha256(Path(a.out).read_bytes()),
            "decision": "D216, D237 (4), D240",
            "sme_check": {"nse_sme_shares": len(sme["stocks"]), "read_at": sme["read_at"], "on_this_list": 0} if sme else None, "sources": {
-               "symbols": symbol_master.SOURCE, "sector_and_isin": "nifty500.csv and " + TOTAL_MARKET.relative_to(CONFIG_DIR).as_posix(),
+               "symbols": symbol_master.SOURCE, "sector_and_isin": "nifty500.csv and " + market_from,
                "industry_and_lender": "company_details.csv, see company_details_source.json",
                "groups_that_lend": LENDING_GROUPS.name, "new_symbols": renames.RENAMES_FILE.name}, **rep}
     Path(a.manifest).write_text(json.dumps(man, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

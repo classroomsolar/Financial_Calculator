@@ -662,7 +662,9 @@ def market_data_gated(event, schedule="", trigger="") -> bool:
     return False
 
 
-def market_data_gate(event, schedule, manifest, head_subject, now, trigger="") -> dict:
+def market_data_gate(event, schedule, manifest, head_subject, now, trigger="", second=None) -> dict:
+    """second = (manifest, head subject) of market-data-all when the list of all companies is in use (Batch 5): the slot is done only
+    when both stores hold the session. The 500 are then checked again in two minutes, which starts a new evening run."""
     if not market_data_gated(event, schedule, trigger):
         what = f"{event} {schedule or ''}".strip() + (f" ({trigger or 'manual'})" if event == "workflow_dispatch" else "")
         return {"run": True, "reason": what + ": always runs"}
@@ -675,6 +677,9 @@ def market_data_gate(event, schedule, manifest, head_subject, now, trigger="") -
                 "after the weekend: late slot, the weekday slots do the work (07-1)"}
     exp, note = expected_session_info(now, manifest, head_subject)
     done, why = market_data_published(manifest, head_subject, exp)
+    if done and second is not None:
+        done, why = market_data_published(second[0], second[1], exp)
+        why = "companies outside the Nifty 500: " + why
     out = {"run": not done, "reason": ("SKIP: " if done else "RUN: ") + why, "expected_session": exp.isoformat()}
     if note:
         out["session_note"] = note
@@ -800,6 +805,8 @@ def main(argv=None) -> int:
     m.add_argument("--trigger", default="")
     m.add_argument("--manifest")
     m.add_argument("--head-subject", default="")
+    m.add_argument("--second-subject", help="head commit of market-data-all; given only when the list of all companies is in use")
+    m.add_argument("--second-manifest")
     m.add_argument("--now")
     wf = sub.add_parser("weekly-followup", help="07-1: one more weekly run after a weekend recovery of the store?")
     wf.add_argument("--manifest")
@@ -857,7 +864,8 @@ def main(argv=None) -> int:
             print("yes" if needs_evidence(a.workflow, a.event, a.schedule, a.trigger, a.input_mode) else "no")
         else:
             now = _now(a.now)
-            _emit(market_data_gate(a.event, a.schedule, _load_json(a.manifest), a.head_subject, now, trigger=a.trigger))
+            _emit(market_data_gate(a.event, a.schedule, _load_json(a.manifest), a.head_subject, now, trigger=a.trigger,
+                                   second=None if a.second_subject is None else (_load_json(a.second_manifest), a.second_subject)))
             _emit({"weekend": _weekend_gap(now, _holiday_set()) is not None})        # 07-1: job weekly-followup
     except GuardError as e:
         print(f"::error::{e}", file=sys.stderr)

@@ -107,12 +107,13 @@ def test_no_workflow_pushes_a_data_branch_outside_the_known_steps():
     # filings_fetch.yml 0: RU-2 pushes filings-facts from engine/news/filings_build.py (marker via nodeploy)
     # own_prices.yml 1: D212 (G381, G382) nightly push of website/data/nse_closes.json and fund_navs.json to main (HEAD:main)
     # all_prices.yml 0: Batch 4 (G386) pushes market-data-all from .github/scripts/all_prices_store.sh (marker there)
+    # all_companies_trial.yml 0, market_data.yml 2: Batch 5 pushes market-data-all from .github/scripts/all_companies_night.sh (marker there)
     # open_check.yml 1: audit 1 (P2-6) the live prices after the open, website/data/latest.json on main (HEAD:main)
     # benchmarks_probe.yml 2: MB-1 (G227, G240) adds the constituent-snapshot commit to the same input branch
     assert counts == {"benchmarks_probe.yml": 2, "benchmarks_weekly.yml": 1, "ci.yml": 0, "daily_run.yml": 4, "direct_push_check.yml": 0, "filings_fetch.yml": 0,
                       "gemini_import.yml": 0, "health_check.yml": 1, "algo_stats.yml": 1, "market_data.yml": 2, "past_members.yml": 2,
                       "probe_sources.yml": 0, "redflag_probe.yml": 1, "web_articles.yml": 1, "own_prices.yml": 1, "open_check.yml": 1,
-                      "all_prices.yml": 0}
+                      "all_prices.yml": 0, "all_companies_trial.yml": 0}
 
 
 def test_log_branches_are_written_only_through_push_log_sh():

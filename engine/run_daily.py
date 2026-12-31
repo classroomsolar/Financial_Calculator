@@ -12,6 +12,8 @@ red flags and the paper ledger; validate it; then write it.
 
 Data-branch checkouts (made by .github/workflows/daily_run.yml; git-ignored):
   .data/market-data   price store (engine/universe/store.py)      --store
+  .data/market-data-all  prices and list of the companies outside the 500, read only when model.json companies.active is "all"
+                      (engine/universe/companies.py)              --store-all
   .data/news-facts    newspaper facts (engine/news)               --news-facts
   .data/paper-ledger  model-portfolio ledger (engine/decision/ledger.py)   --ledger
   .data/news-feeds    daily headline feeds (engine/news/feeds.py)  --news-feeds  (missing -> news_feeds MISSING)
@@ -65,6 +67,7 @@ from decision import latest21, pipeline, prices, redfeed  # noqa: E402
 from loaders import load_model  # noqa: E402
 from news import feeds as news_feeds  # noqa: E402
 from sources import mf_nav  # noqa: E402
+from universe import companies  # noqa: E402
 from sources.nse_mcp import IST, NseMcpClient  # noqa: E402,F401  (NseMcpClient kept for callers/tests)
 
 REPO = ENGINE.parent
@@ -525,7 +528,9 @@ def main(argv=None) -> int:
     ap.add_argument("--filings-facts", help="filings-facts checkout (default .data/filings-facts when it exists): "
                                             "NSE filing facts of the reader task; read only. Missing -> the run "
                                             "says NSE filings MISSING and carries on (W9)")
-    ap.add_argument("--universe", help="universe CSV (default engine/config/universe/nifty500.csv)")
+    ap.add_argument("--universe", help="universe CSV (default: the list of --companies)")
+    ap.add_argument("--companies", choices=companies.NAMES, help="which companies to follow (default: model.json companies.active)")
+    ap.add_argument("--store-all", help="market-data-all checkout, read only with the list of all companies (default .data/market-data-all)")
     ap.add_argument("--persist", action="store_true", help="append to the paper ledger (evening: fills + buy/sell/trim "
                                                            "orders; morning: fills + red-flag exits) and save "
                                                            "rank / weekly files (morning, weekly)")
@@ -580,7 +585,8 @@ def main(argv=None) -> int:
         out = Path(a.out or REPO / "website" / "data" / "latest.json")
         news = Path(a.news_facts) if a.news_facts else DATA / "news-facts"
         nfd = Path(a.news_feeds) if a.news_feeds else DATA / "news-feeds"
-        kw = dict(universe_csv=a.universe or ENGINE / "config" / "universe" / "nifty500.csv",
+        who = companies.choice(model, a.companies, Path(a.store_all) if a.store_all else DATA / companies.SECOND, now.date())
+        kw = dict(universe_csv=a.universe or who["universe_csv"], companies=who,
                   store_dir=a.store or DATA / "market-data", news_dir=news if news.exists() else None,
                   ledger_dir=Path(a.ledger) if a.ledger else DATA / "paper-ledger",
                   fundamentals_files=[ENGINE / "inputs" / "fundamentals.csv",

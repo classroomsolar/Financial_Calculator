@@ -1,0 +1,67 @@
+# Batch 5, trial run on branch all-companies (plan/Plan.md 3z): the night of all companies as market_data.yml will run it from Batch 9 on
+# (it writes branch market-data-all only), then the evening and the morning run of the engine over all companies with the time
+# of each. Nothing is published: the lists go to /tmp and into the run's artifact; no ledger, no file on main.
+# Start: a push that changes .github/all_companies_trial.txt (a workflow that is not on main cannot be started by hand). Both files go
+# with Batch 9. The same group as the job all-prices: the two never write the branch at the same time.
+name: all-companies-trial
+on:
+  push:
+    branches: [all-companies]
+    paths: [".github/all_companies_trial.txt"]
+permissions:
+  contents: write                # only for market-data-all (.github/scripts/all_companies_night.sh)
+concurrency:
+  group: all-prices
+  cancel-in-progress: false
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    env:
+      TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+      - name: Read-only copies of the data branches
+        run: |
+          URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          for b in market-data news-facts filings-facts paper-ledger news-feeds redflag-archive; do
+            git clone -q --depth 1 --branch "$b" "$URL" ".data/$b" && git -C ".data/$b" remote set-url --push origin "PUSH-DISABLED-trial"
+          done
+      - name: The night (list, prices, checks)
+        env:
+          BUDGET_MINUTES: "240"
+        run: |
+          set -o pipefail
+          t=$(date +%s)
+          python engine/universe/constituents.py fetch --out /tmp/lists || echo "::warning::niftyindices lists not fetched"
+          STORE_DIR=.data/market-data-all bash .github/scripts/all_companies_night.sh .data/market-data /tmp/lists 2>&1 | tee night.txt
+          echo "night: $(( ($(date +%s) - t) / 60 )) minutes" | tee -a night.txt
+      - name: The list over all companies, evening and morning
+        if: ${{ !cancelled() }}
+        run: |
+          python engine/ops/store_verify.py decide --head .data/market-data --also .data/market-data-all --out .data/store_check.json
+          bad=0
+          for m in evening morning; do
+            t=$(date +%s); rc=0
+            /usr/bin/time -f "peak memory %M KB" python engine/run_daily.py --companies all --mode $m --store-check .data/store_check.json \
+              --out /tmp/trial_$m.json > trial_$m.txt 2>&1 || rc=$?
+            echo "$m: exit $rc, $(( $(date +%s) - t )) seconds, $(stat -c %s /tmp/trial_$m.json 2>/dev/null || echo 0) bytes" | tee -a trial_$m.txt
+            tail -25 trial_$m.txt | cut -c1-900; [ "$rc" -eq 0 ] || bad=1
+          done
+          test -z "$(git status --porcelain -- website)" || { echo "::error::a file of the website was changed"; exit 1; }
+          exit $bad
+      - name: Summary
+        if: always()
+        run: |
+          for f in night.txt trial_evening.txt trial_morning.txt; do echo "### $f"; echo '```'; tail -25 $f 2>/dev/null | cut -c1-900; echo '```'; done >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: all-companies-trial
+          path: |
+            /tmp/trial_*.json
+            *.txt
+          retention-days: 14

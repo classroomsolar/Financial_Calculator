@@ -28,7 +28,7 @@ def test_the_renamed_companies_of_the_audit_and_the_others_have_a_row():
         assert rows["accepted"][new]["old"] == old
     doc = json.loads(renames.RENAMES_FILE.read_text(encoding="utf-8"))
     listed = {r["symbol"] for r in ac.read_rows()}
-    mine = [r for r in doc["renames"] if r["checked_on"] == "2026-12-31"]
+    mine = [r for r in doc["renames"] if r["checked_on"] == "2026-12-31" and "Audit 1, P6-4" in r["basis"]]
     assert len(mine) == 89 and all(r["new"] in listed and r["old"] not in listed for r in mine)
     assert not {r["new"] for r in doc["renames"]} & {r["new"] for r in doc["not_joined"]}
 

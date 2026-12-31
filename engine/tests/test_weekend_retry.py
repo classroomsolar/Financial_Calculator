@@ -152,7 +152,7 @@ def test_cli_prints_the_decision(tmp_path, capsys):
 def test_workflow_job_can_never_turn_the_price_job_red_or_run_on_a_pull_request():
     yaml = pytest.importorskip("yaml")
     job = yaml.safe_load(MD)["jobs"]["weekly-followup"]
-    assert job["continue-on-error"] is True and job["needs"] == ["gate", "data"]
+    assert job["continue-on-error"] is True and job["needs"] == ["gate", "data", "all-companies"]
     assert job["permissions"] == {"contents": "read", "actions": "write"}
     for part in ("github.event_name != 'pull_request'", "github.ref == 'refs/heads/main'",
                  "needs.gate.outputs.weekend == 'true'", "needs.data.result == 'success' || needs.data.result == 'skipped'"):

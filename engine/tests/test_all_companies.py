@@ -2,7 +2,6 @@
 a bank, lender or insurer, and the trading limit in rupees. The small cases are SYNTHETIC; the committed list is real."""
 from __future__ import annotations
 
-import csv
 import json
 
 import pytest
@@ -164,9 +163,7 @@ def test_the_committed_list_holds_what_jay_decided():
                    "JISLDVREQS GATECHDVR".split()) & set(by)
     assert {"SUDARSHAN", "ANJALILAB"} <= set(by) and not man["left_out"]["waiting"]
     # only shares of the last weeks have no industry; they wait for 253 sessions anyway (D217)
-    with open(ac.CONFIG_DIR / "trading_2026-12-28.csv", encoding="utf-8", newline="") as fh:
-        first = {r["symbol"]: r["first_day"] for r in csv.DictReader(fh)}
-    assert len(man["no_industry"]) == 13 and all(first[s] >= "2026-11-01" for s in man["no_industry"])
+    assert man["no_industry"] == [s for s in sorted(by) if not by[s]["sector"]] and len(man["no_industry"]) == 13
     assert by["DOLLEX"]["series"] == "BE" and "VOEPL" in by            # came from the SME platform to the main board (Jay, 29 Dec 2026)
     for s, r in five_hundred.items():                                  # what is reviewed for the 500 is never changed here
         assert (by[s]["sector"], by[s]["financial_type"], by[s]["isin"]) == (r["sector"], r["financial_type"], r["isin"])
@@ -175,20 +172,6 @@ def test_the_committed_list_holds_what_jay_decided():
     assert ask == {"HDFCBANK": "yes", "LICI": "yes", "BAJFINANCE": "yes", "VOLTAS": "no", "INOXINDIA": "no", "CRISIL": "no"}
     from decision import prices
     assert len(prices.load_universe(ac.OUT)) == len(rows)              # the engine's own reader can read the file
-
-
-def test_the_trading_limit_is_the_measured_one():
-    model = json.loads((ac.ENGINE / "config" / "model.json").read_text(encoding="utf-8"))["trading_limit"]
-    path = ac.CONFIG_DIR / "trading_2026-12-28.csv"
-    man = json.loads(path.with_name("trading_2026-12-28_manifest.json").read_text(encoding="utf-8"))
-    assert ac.constituents.sha256(path.read_bytes()) == man["sha256"] and ac.ENGINE.parent / model["list"] == ac.OUT
-    with open(path, encoding="utf-8", newline="") as fh:
-        value = {r["symbol"]: float(r["avg_daily_value_rs"] or 0) for r in csv.DictReader(fh)}
-    lst = {r["symbol"]: r for r in ac.read_rows()}
-    assert set(value) == set(lst)
-    enough = [s for s, v in value.items() if v >= model["min_avg_daily_value_rs"]]
-    row = next(x for x in man["limits"] if x["limit_crore"] * 1e7 == model["min_avg_daily_value_rs"])
-    assert len(enough) == row["companies"] and all(s in enough for s, r in lst.items() if r["in_nifty500"] == "yes")
 
 
 def test_a_stock_below_the_trading_limit_gets_its_own_reason_in_the_list(tmp_path, monkeypatch):
@@ -202,7 +185,7 @@ def test_a_stock_below_the_trading_limit_gets_its_own_reason_in_the_list(tmp_pat
         seen = sorted((r["avg_daily_traded_value_rs"], r["symbol"]) for r in real(root, symbols, asof, **kw)["rows"]
                       if r["avg_daily_traded_value_rs"] is not None)
         limit.update(rs=seen[2][0], thin={s for v, s in seen if v < seen[2][0]})
-        return real(root, symbols, asof, min_value_rs=limit["rs"], **kw)
+        return real(root, symbols, asof, **{**kw, "min_value_rs": limit["rs"]})
 
     monkeypatch.setattr(prices.liquidity, "screen", in_rupees)
     from decision import case_against

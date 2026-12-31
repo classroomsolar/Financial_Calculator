@@ -307,7 +307,8 @@ jobs:
         run: |
           URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           mkdir -p .data
-          for b in market-data news-facts filings-facts paper-ledger news-feeds redflag-archive; do
+          MORE=""; [ "$(python engine/universe/companies.py active)" != all ] || MORE=market-data-all      # Batch 5: the companies outside the 500
+          for b in market-data news-facts filings-facts paper-ledger news-feeds redflag-archive $MORE; do
             # audit #3 C2: a branch that cannot be read after five tries stops the run (red, and the later slots try again);
             # before, it counted as "not found" and a list on yesterday's prices or without news went out in green
             st=0; bash .github/scripts/branch_state.sh "$URL" "$b" >/dev/null || st=$?
@@ -351,17 +352,18 @@ jobs:
         run: |
           URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           rm -f .data/store_check.json /tmp/store_check.txt; rm -rf /tmp/md_prev
-          python engine/ops/store_verify.py decide --head .data/market-data --out .data/store_check.json > /tmp/store_check.txt
+          ALSO=(); [ "$(python engine/universe/companies.py active)" != all ] || ALSO=(--also .data/market-data-all)
+          python engine/ops/store_verify.py decide --head .data/market-data "${ALSO[@]}" --out .data/store_check.json > /tmp/store_check.txt
           if grep -qx 'verified=false' /tmp/store_check.txt; then
             if bash .github/scripts/branch_state.sh "$URL" market-data-prev >/dev/null \
                && git clone -q --depth 1 --branch market-data-prev "$URL" /tmp/md_prev; then
-              python engine/ops/store_verify.py decide --head .data/market-data --prev /tmp/md_prev --out .data/store_check.json > /tmp/store_check.txt
+              python engine/ops/store_verify.py decide --head .data/market-data --prev /tmp/md_prev "${ALSO[@]}" --out .data/store_check.json > /tmp/store_check.txt
             fi
             if grep -qx 'use=prev' /tmp/store_check.txt; then
               rm -rf .data/market-data && mv /tmp/md_prev .data/market-data
             fi
-            echo "::warning::$(sed -n 's/^message=//p' /tmp/store_check.txt)"
           fi
+          grep -qx 'state=VERIFIED' /tmp/store_check.txt || echo "::warning::$(sed -n 's/^message=//p' /tmp/store_check.txt)"
           cat /tmp/store_check.txt
           { echo "### market-data store check (G272)"; echo '```'; cat /tmp/store_check.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       # NF-3 (G018, register D103): the NSE equity symbol master from market-data into the resolver's path (never

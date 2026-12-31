@@ -51,9 +51,9 @@ CSV_COLUMNS = ["symbol", "liquidity_rank", "avg_daily_traded_value_rs", "session
 GAP_KEYS = ("series_unresolved_dates", "series_repair_pending", "source_gap_dates")
 
 
-def known_gaps(st: Path) -> dict[str, set[str]]:
-    """Per symbol, the dates the store's manifest lists as source gaps (see module docstring)."""
-    man = store.load_json(Path(st) / "manifest.json", {})
+def known_gaps(st: Path, man: dict | None = None) -> dict[str, set[str]]:
+    """Per symbol, the dates the store's manifest lists as source gaps (see module docstring). man: a manifest that was read already."""
+    man = store.load_json(Path(st) / "manifest.json", {}) if man is None else man
     out = {}
     for sym, e in (man.get("symbols") or {}).items():
         dates = set()
@@ -66,14 +66,15 @@ def known_gaps(st: Path) -> dict[str, set[str]]:
 
 def screen(st: Path, symbols: list[str], asof: str | None = None, months: int = WINDOW_MONTHS,
            drop_fraction: float = DROP_FRACTION, gaps: dict[str, set[str]] | None = None, raw=None,
-           min_value_rs: float | None = None) -> dict:
+           min_value_rs: float | None = None, calendar: list[str] | None = None) -> dict:
     """min_value_rs (D240, for the list of all companies): a stock below this average in rupees is BELOW_TRADING_LIMIT and no
     share of the list is dropped. None = today's rule for the 500, the lowest 10%.
     `gaps` = known source gaps per symbol; default = read from the store's manifest.json.
     raw: optional reader symbol -> RAW bars (the daily engine passes its cached, damage-tolerant reader; a
-    symbol whose file it could not read has no bars here: LIQUIDITY_DATA_MISSING)."""
+    symbol whose file it could not read has no bars here: LIQUIDITY_DATA_MISSING).
+    calendar: the trading days, when the caller knows them; default = seen in the store."""
     gaps = known_gaps(st) if gaps is None else gaps
-    cal = store.trading_calendar(st, symbols, raw=raw)
+    cal = store.trading_calendar(st, symbols, raw=raw) if calendar is None else calendar
     if not cal:
         raise ValueError("no price data in the store")
     asof = asof or cal[-1]

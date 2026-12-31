@@ -7,7 +7,7 @@ of the list changes: no rank, no news, no paper order. When no price can be read
 the open on an older close is checked too (audit 1, P12-5): it has no Buy, but its sells need the price.
 
   python engine/ops/open_check.py wait [--now ISO] [--file FILE]   -> todo=true|false, seconds=N, reason=... ($GITHUB_OUTPUT)
-  python engine/ops/open_check.py run  [--now ISO] [--file FILE] [--store DIR]   -> writes FILE; changed=true|false
+  python engine/ops/open_check.py run  [--now ISO] [--file FILE] [--store DIR] [--store-all DIR]   -> writes FILE; changed=true|false
 Workflow: .github/workflows/open_check.yml, started by every finished morning run.
 """
 from __future__ import annotations
@@ -56,13 +56,13 @@ def wait_seconds(now: dt.datetime) -> int:
     return max(0, int((dt.datetime.combine(now.date(), T["open_check"], IST) - now).total_seconds()))
 
 
-def ticks_of(doc: dict, store) -> dict:
+def ticks_of(doc: dict, store, more=()) -> dict:
     """The price steps for the SELL / TRIM limits, as the morning run works them out; {} when the store cannot be read."""
     try:
         from costs_tax import load_constants
         from decision import pipeline, prices
         from decision.calendar import load_holidays
-        return pipeline._live_ticks(prices.PriceStore(Path(store)), doc, doc["data_asof"], load_holidays(), load_constants(), {})
+        return pipeline._live_ticks(prices.PriceStore(Path(store), more=more), doc, doc["data_asof"], load_holidays(), load_constants(), {})
     except Exception as e:                       # noqa: BLE001 - a rounding help never stops the check
         print(f"WARNING no price steps from the store ({type(e).__name__}: {str(e)[:120]})")
         return {}
@@ -87,6 +87,7 @@ def main(argv=None) -> int:
     ap.add_argument("what", choices=("wait", "run"))
     ap.add_argument("--file", default=str(FILE))
     ap.add_argument("--store", default=".data/market-data")
+    ap.add_argument("--store-all", default=".data/market-data-all", help="read when it is there (the list of all companies)")
     ap.add_argument("--now")
     a = ap.parse_args(argv)
 
@@ -104,7 +105,7 @@ def main(argv=None) -> int:
         print(f"too early: the prices are taken at {T['open_check']:%H:%M} IST\nchanged=false")
         return 1
     import run_daily
-    new = check(doc, clock, ticks_of(doc, a.store))
+    new = check(doc, clock, ticks_of(doc, a.store, [a.store_all] if Path(a.store_all).exists() else ()))
     errors, dropped = run_daily.publish_gate(new)
     print("\n".join(dropped + errors[:30]))
     if not errors and run_daily.rebuild_without(new, errors, dropped):

@@ -16,7 +16,7 @@ Used by .github/workflows/daily_run.yml (morning and weekly: fall back to market
 or tell the engine STORE_NOT_VERIFIED) and algo_stats.yml (skip on an unverified store). The evening run is gated
 already: it starts only after a successful market-data run.
 
-  python engine/ops/store_verify.py decide --head .data/market-data [--prev /tmp/md_prev] [--out FILE]
+  python engine/ops/store_verify.py decide --head .data/market-data [--prev /tmp/md_prev] [--also .data/market-data-all] [--out FILE]
     prints verified=, use=head|prev, state=VERIFIED|FALLBACK_PREV|NOT_VERIFIED, head=, used=, reason=, message=
     and writes FILE (JSON, read by engine/run_daily.py --store-check). Exit 0 always (2 = bad arguments)."""
 from __future__ import annotations
@@ -102,7 +102,24 @@ def read_log(repo, depth: int = 20) -> tuple[str, list[str]]:
     return (rows[0][0] if rows else ""), [r[1] for r in rows]
 
 
-def decide(head_repo, prev_repo=None) -> dict:
+def decide(head_repo, prev_repo=None, also=None) -> dict:
+    """decide_first() for market-data; also = a checkout of market-data-all (Batch 5, only with the list of all companies). When that
+    one did not pass its own check, ranks over all companies cannot be trusted: NOT_VERIFIED, no new buys. It has no copy of the day
+    before: a run that breaks off pushes nothing, and older prices would give no new buys anyway (STORE_INCOMPLETE)."""
+    res = decide_first(head_repo, prev_repo)
+    if also is None or res["state"] == "NOT_VERIFIED":
+        return res
+    sha, subs = read_log(also)
+    v = verify_subjects(subs)
+    if v["status"] == "VERIFIED":
+        return res
+    why = v["reason"].replace("market-data store", "store of the companies outside the Nifty 500")
+    return {**res, "state": "NOT_VERIFIED", "head_subject": v["head_subject"], "reason": why,
+            "message": f"market-data-all {sha or '(none)'} '{_short(v['head_subject']) or 'not readable'}' is NOT verified ({why}): "
+                       "no new buys (STORE_NOT_VERIFIED)"}
+
+
+def decide_first(head_repo, prev_repo=None) -> dict:
     """-> {"state", "use": head|prev, "verified" (bool: the head), "head_sha", "head_subject", "used_sha",
     "used_subject", "reason", "message"}. A verified head is used; else a verified market-data-prev; else the head
     is kept and the state is NOT_VERIFIED (the engine then sets no_new_buys STORE_NOT_VERIFIED)."""
@@ -174,9 +191,10 @@ def main(argv=None) -> int:
     d = sub.add_parser("decide")
     d.add_argument("--head", required=True, help="market-data checkout")
     d.add_argument("--prev", help="market-data-prev checkout (optional)")
+    d.add_argument("--also", help="market-data-all checkout (only when the list of all companies is in use)")
     d.add_argument("--out", help="write the decision as JSON here (engine/run_daily.py --store-check)")
     a = ap.parse_args(argv)
-    res = decide(a.head, a.prev)
+    res = decide(a.head, a.prev, a.also)
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)
         Path(a.out).write_text(json.dumps({k: v for k, v in res.items() if k != "verified"}, indent=1) + "\n",
