@@ -34,7 +34,8 @@
    "verdict_information_only": "FAIL",
    "verdict_basis": "next open (B8, D24): the published verdict fills at the next session's open",
    "source": "report execution_variants.default_50q_50m_post_tax.t1_vwap"
-  }
+  },
+  "rules_note": "Made with the rules and charges of 22 Dec 2026. They have changed since, so a test run now gives other figures and can fail other criteria; new figures come with Batch 8, the test on all companies."
  },
  "algo": {
   "source": "audit of 9 Dec 2026, finding BT-02 (PROJECT_MASTER section 7.1); activation rule: engine/config/algo.json (design choice 9 Dec 2026, W5)",
