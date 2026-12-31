@@ -1293,7 +1293,7 @@ Tests: `engine/tests/test_audit_1_red_flags.py`: every example of the report, an
 
 ### 18.3 Part 03: daily run, latest.json, validator, paper portfolio (report and proof: Project docs `claude/audit1_part03_findings.md`, `audit1_part03_proof.py`)
 
-11 findings, all real. 10 are fixed on `main`; P3-3 goes with Batch 6. Tests: `engine/tests/test_audit_1_part_03.py`; the publish step runs there on a real throw-away repository.
+11 findings, all real. 10 are fixed on `main`; P3-3 is fixed on branch `all-companies` (Batch 6, 1 Jan 2027, D259) and live with Batch 9. Tests: `engine/tests/test_audit_1_part_03.py`; the publish step runs there on a real throw-away repository.
 
 **Old and new code compared on real data (30 Dec 2026):** 13,382 stored texts and the red flags of all 17 stored days. Only two flags change, each rightly: CYIENT (guidance cut) and INDUSINDBK (fraud) are gone. Of 8,759 stored headlines the company changes in 7, all about Cyient DLM.
 
@@ -1301,7 +1301,7 @@ Tests: `engine/tests/test_audit_1_red_flags.py`: every example of the report, an
 |---|---|---|---|
 | P3-1 | high | "Cyient DLM" counted as Cyient (live from 24 to 30 Dec 2026) | fixed: a word in capitals behind a name belongs to the name unless it is on a fixed list; a stored headline is read again by today's rules. All 2,125 other companies tried in three headlines each: 11 names were taken for one of the 500, now none |
 | P3-2 | high | A run that waited behind another one could not publish, and its retry was skipped | fixed: it starts from the newest `main` and puts its files on top (`publish_main.sh`); only a success after the failure stops the retry. Of the other jobs that write to `main`, each writes files of its own and starts from the newest `main`: no change |
-| P3-3 | medium | The block for the stop "20% below the highest close" is left out when all companies are in | **goes with Batch 6** (G400): its limit is named there |
+| P3-3 | medium | The block for the stop "20% below the highest close" is left out when all companies are in | **Fixed 1 Jan 2027 on branch `all-companies`** (Batch 6, G400, D259): the block goes into `latest_part2.json`, no size leaves it out; `test_batch_6.py` |
 | P3-4 | medium | A missed weekly check did not say that the rank sells were not checked | fixed: in the text and on the holding, with the date |
 | P3-5 | medium | "Banks may ...: IndusInd Bank" gave the bank a fraud flag | fixed: no flag when the company speaks about all banks. Not as proposed (every name behind a colon): "Received SEBI notice: Yes Bank" is about the bank itself and keeps its flag |
 | P3-6 | medium | A damaged or lost paper clock started again without a word | fixed: it stops with the reason |

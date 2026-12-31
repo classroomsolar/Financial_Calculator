@@ -2794,3 +2794,41 @@ test('P11-10: Enter opens a stock only on an exact match or a single hit', () =>
   assert.deepEqual(['zzquiet', 'M&M'].map(e), ['ZZQUIET', 'M&M'], 'nobody in the list is near: its own page');
   assert.equal(e('no such firm'), null);
 });
+
+// ---------- Batch 6 (G400, P3-3): the second part of the list, data/latest_part2.json ----------
+{
+  const P = { asof: '2026-12-31', cash_factors_applied: true, unit: 'paise', dates: ['2025-01-01', '2026-05-04', '2026-12-31'], symbols: { SYN_A: { from: '2025-01-01', last: '2026-12-31', p: [0, 50005, 1, 10005, 1, 9999] } }, skipped: {} };
+  const L = { data_asof: '2026-12-31', generated_at_ist: '2027-01-01T08:39:00+05:30' };
+  const D = { schema: 'latest-part2-1.0', data_asof: L.data_asof, generated_at_ist: L.generated_at_ist, peak_staircase: P };
+  test('G400: the second part goes with its own list only, and every other case says why', () => {
+    assert.equal(W.part2Pair(L, D, null).peaks, P);
+    const why = (l, d, e) => { const r = W.part2Pair(l, d, e); assert.equal(r.ok, false); assert.equal(r.peaks, null); assert.match(r.text, /^Highest prices not available/); return r.reason; };
+    assert.equal(why(null, D, null), 'LATEST_NOT_LOADED');
+    assert.equal(why(L, null, 'HTTP 404'), 'PART2_FILE_NOT_LOADED');
+    assert.equal(why(L, Object.assign({}, D, { schema: 'x' }), null), 'PART2_FILE_INVALID');
+    assert.equal(why(L, [], null), 'PART2_FILE_INVALID');
+    assert.equal(why(L, Object.assign({}, D, { generated_at_ist: 'x' }), null), 'PART2_OTHER_RUN');
+    assert.equal(why(L, Object.assign({}, D, { data_asof: 'x' }), null), 'PART2_OTHER_RUN');
+    assert.equal(why(L, Object.assign({}, D, { synthetic: true }), null), 'PART2_OTHER_RUN');
+    assert.equal(why(L, Object.assign({}, D, { peak_staircase: null }), null), 'PART2_NOT_BUILT');
+    assert.equal(why(Object.assign({ peak_staircase: null }, L), D, null), 'PART2_NOT_BUILT');
+    assert.equal(W.part2Pair(Object.assign({ peak_staircase: P }, L), null, 'not asked').peaks, P);        // the SAMPLE file carries its own
+  });
+  test('G400: prices in steps of paise come back exact', () => {
+    const at = d => W.highestCloseSince(null, 'SYN_A', d, undefined, P).value;
+    assert.deepEqual([at('2025-01-01'), at('2025-01-02'), at('2026-05-05'), at('2026-12-31')], [500.05, 400, 300.01, 300.01]);
+  });
+  test('G400: a broken list of points gives no highest close', () => {
+    for (const p of [[], [0], [0, 100, 1], [0.5, 100], [0, 100.5], [-1, 100], [0, 0], [0, 100, 0, 5], [0, 100, 1, 0], [0, 100, 1, 100], [9, 100], [[0, 500]], '01']) {
+      const b = Object.assign({}, P, { symbols: { SYN_A: { from: '2025-01-01', last: '2026-12-31', p } } });
+      const r = W.highestCloseSince(null, 'SYN_A', '2026-12-30', undefined, b);
+      assert.equal(r.value, null, JSON.stringify(p));
+    }
+    assert.equal(W.highestCloseSince(null, 'SYN_A', '2025-06-01', undefined, Object.assign({}, P, { unit: 'rupees' })).staircase_reason, 'PEAK_STAIRCASE_MALFORMED');
+  });
+  test('G400: a list from before Batch 6 (pairs of index and rupees) still counts', () => {
+    const old = (p, since) => { const b = Object.assign({}, P, { symbols: { SYN_A: { from: '2025-01-01', last: '2026-12-31', p } } }); delete b.unit; return W.highestCloseSince(null, 'SYN_A', since, undefined, b); };
+    assert.equal(old([[0, 500.05], [1, 400], [2, 300.01]], '2025-06-01').value, 400);
+    for (const p of [[[0, 500], [1, 500]], [[1, 500], [0, 400]], [[0, 0]], [0, 50005, 1, 10005], [[0, 'x']]]) assert.equal(old(p, '2026-12-30').value, null, JSON.stringify(p));
+  });
+}

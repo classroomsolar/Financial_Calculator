@@ -8744,8 +8744,8 @@
   },
   "peak_staircase": {
    "type": "object",
-   "description": "Optional, additive (SW-2, G073; D22b / AB2-7): per stock the closes that are higher than every later close (suffix maxima) over the whole 5-year market-data store, so the trailing stop finds the highest close since ANY buy date: the value of the first point dated on or after the buy date. Values already carry the read dividend / rights factors (cash_factors_applied true: never multiply again). A buy date before 'from' (store start, or the latest unadjusted-demerger / corporate-action-residual date, G001) or after 'last' is not answered here. Stocks without a trustworthy series are in skipped with the reason. Absent when the engine could not build it (pipeline_status.sources.peak_staircase failed); the website then uses price_history as before.",
-   "x-size": "Validator cap 450,000 bytes (compact JSON; engine/decision/latest21.py PEAK_STAIRCASE_MAX_BYTES, judgement). Real store 16 Dec 2026: about 14,900 points for 500 symbols, about 230 kB (measured 16 Dec 2026, before dividend factors).",
+   "description": "Optional (SW-2, G073; D22b / AB2-7). Since Batch 6 (G400) the daily run writes it into data/latest_part2.json (x-part2-file), not into latest.json; still accepted here for the SAMPLE file. Per stock the closes that are higher than every later close (suffix maxima) over the whole 5-year market-data store, so the trailing stop finds the highest close since ANY buy date: the value of the first point dated on or after the buy date. p = whole numbers: index into dates, paise, then for every further point how many places later in dates and how many paise lower. Without unit: a list from before Batch 6, whose points are [index, rupees] pairs. Values already carry the read dividend / rights factors (cash_factors_applied true: never multiply again). A buy date before 'from' (store start, or the latest unadjusted-demerger / corporate-action-residual date, G001) or after 'last' is not answered here. Stocks without a trustworthy series are in skipped with the reason. Absent when the engine could not build it (pipeline_status.sources.peak_staircase failed); the website then uses price_history as before.",
+   "x-size": "No limit that leaves it out (audit 1, P3-3). 31 Dec 2026: 105,668 points for 2,621 companies, 0.77 MB (0.27 MB compressed).",
    "properties": {
     "asof": {
      "type": "string",
@@ -8756,6 +8756,9 @@
     },
     "cash_factors_applied": {
      "const": true
+    },
+    "unit": {
+     "const": "paise"
     },
     "rule": {
      "type": "string"
@@ -8790,12 +8793,10 @@
         "type": "array",
         "minItems": 1,
         "items": {
-         "type": "array",
-         "minItems": 2,
-         "maxItems": 2,
-         "items": {
-          "type": "number"
-         }
+         "type": [
+          "integer",
+          "array"
+         ]
         }
        }
       },
@@ -10185,12 +10186,12 @@
   }
  },
  "x-size-budget": {
-  "description": "OH-4 A (G082): the size budget of website/data/latest.json, measured as the file's bytes. warn_bytes: above it engine/validate_latest_json.py prints a WARNING line (run and CI still pass). fail_bytes: the hard ceiling; above it `validate_latest_json.py --strict-size` (CI, tests) FAILS, while the daily run's own validator step only prints 'OVER THE HARD CEILING ... the list is still published' - a size problem never stops Jay's list (the publish gate does not look at size). How the numbers were chosen (17 Dec 2026): the file on main is 2,879,578 bytes (price_history 1,017,076, watchlist 868,524, news 332,091, peak_staircase 262,622, algo 181,782, stock_news 119,388, todays_list 85,154, live_prices 67,093 in market hours); the dry run on the small test store is 660,930. warn_bytes = today + about 15 %. fail_bytes = about 1.7 x today. SW-3 moves price_history out (about -1.0 MB, to about 1.9 MB) and DH-2b adds about 25 kB for 20 BUY rows: SW-3d (G237, D129 (6)) did it: latest.json carries no price_history copy and warn_bytes is 2,400,000 (about 1.9 MB + 25 %). The website fetches latest.json as text and parses after the first paint, so even the ceiling stays usable; the budget is a guard against an unnoticed doubling, not a browser limit.",
-  "warn_bytes": 2400000,
+  "description": "OH-4 A (G082), SW-3d, G400: the size budget of website/data/latest.json, measured as the file's bytes. warn_bytes: above it engine/validate_latest_json.py prints a WARNING line (run and CI still pass). fail_bytes: the hard ceiling; above it `validate_latest_json.py --strict-size` (CI, tests) FAILS, while the daily run's own validator step only prints 'OVER THE HARD CEILING ... the list is still published' - a size problem never stops Jay's list (the publish gate does not look at size). Measured on the close of 31 Dec 2026 with all 2,623 companies, without the parts that have files of their own (price_history.json, latest_part2.json): 3,787,883 bytes, 0.42 MB compressed; the live prices of 09:20 add about 0.35 MB and 20 Buy rows about 0.06 MB, so about 4.2 MB. warn_bytes = that + about 10 %; fail_bytes stays 5,000,000. What a phone waits for is the compressed size and the number of files before the first look: measured in plan/Development_Report.md 3A.70.",
+  "warn_bytes": 4600000,
   "fail_bytes": 5000000,
-  "measured_2026_12_17": {
-   "latest_json_main": 2879578,
-   "dry_run_small_store": 660930
+  "measured_2026_12_31": {
+   "all_companies": 3787883,
+   "nifty500_without_part2": 1725804
   }
  },
  "x-price-history-file": {
@@ -10259,5 +10260,44 @@
    "data_asof",
    "price_history"
   ]
+ },
+ "x-part2-file": {
+  "description": "G400 (Batch 6): website/data/latest_part2.json, the second part of the list file, written by engine/run_daily.py next to latest.json in the same run (validator: validate_latest_json.py --part2 FILE --latest latest.json). It holds what the page does not need to open: today the highest closes for the 20% stop. The site reads it when stocks of Jay's own are loaded and pairs it with latest.json by data_asof AND generated_at_ist; a missing file or another run's file -> the stop from the highest close is checked only in part, with the reason, never an older block. Always the whole file: no request names a stock he owns. Public-safe: market closes only.",
+  "type": "object",
+  "properties": {
+   "schema": {
+    "const": "latest-part2-1.0"
+   },
+   "generated_at_ist": {
+    "type": "string"
+   },
+   "data_asof": {
+    "type": "string",
+    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+   },
+   "synthetic": {
+    "type": "boolean"
+   },
+   "note": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "peak_staircase": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "description": "properties.peak_staircase of this contract; null when the run built none."
+   }
+  },
+  "required": [
+   "schema",
+   "generated_at_ist",
+   "data_asof",
+   "peak_staircase"
+  ],
+  "additionalProperties": false
  }
 }

@@ -318,10 +318,10 @@ TEXT_LIMITS = {"summary": 320, "reason": 240, "note": 300}
 
 
 # ---------------------------------------------------------------- SW-2 (B4-2): published blocks
-# G073: peak_staircase. Size cap (judgement, 16 Dec 2026): the real store gave about 14,900 points for 500 symbols
-# (about 230 kB (measured 16 Dec 2026, before dividend factors) in this compact form); the cap leaves room for a longer store and is enforced by the validator.
-# Over the cap the engine leaves the block out (status failed) - the run never stops for it.
-PEAK_STAIRCASE_MAX_BYTES = 450_000
+# G073: peak_staircase. It is published in the second part of the list file (latest_part2.json, G400) and is never left out for
+# its size (audit 1, P3-3: with all companies the old limit of 450,000 bytes took the whole block away, and with it a Sell from
+# the 20% stop). Written as whole paise and as steps from point to point, which is exact and half the size: 0.77 MB in place of
+# 1.54 MB for 2,621 companies on the close of 31 Dec 2026 (105,668 points).
 PEAK_STAIRCASE_RULE = ("Highest close since a buy date (D22b trailing stop) = the value of the first point dated on or "
                        "after the buy date: every point is higher than every later close (suffix maxima of the whole "
                        "market-data store). No point on or after the buy date, or a buy date before 'from' -> not "
@@ -329,20 +329,48 @@ PEAK_STAIRCASE_RULE = ("Highest close since a buy date (D22b trailing stop) = th
 
 
 def peak_staircase_block(st: dict, asof: str) -> dict:
-    """prices.peak_staircases(...) -> latest.json peak_staircase (compact): one shared sorted `dates` list and per
-    symbol {"from", "last" (date of the stock's last close), "p": [[index into dates, value], ...]} oldest first. Values already carry the read dividend /
-    rights factors (cash_factors_applied: the browser must NOT multiply them again)."""
+    """prices.peak_staircases(...) -> peak_staircase (compact): one shared sorted `dates` list and per symbol {"from", "last" (date
+    of the stock's last close), "p"}, oldest first. p = [index into dates, paise, then for every further point: how many places
+    later in dates, how many paise lower]. Values already carry the read dividend / rights factors (cash_factors_applied: the
+    browser must NOT multiply them again) and have 2 decimals, so paise are exact."""
     used = sorted({d for s in st["symbols"].values() for d, _ in s["points"]})
     pos = {d: i for i, d in enumerate(used)}
-    syms = {sym: {"from": s["from"], "last": s["points"][-1][0], "p": [[pos[d], v] for d, v in s["points"]]}
+    syms = {sym: {"from": s["from"], "last": s["points"][-1][0], "p": _peak_steps([(pos[d], round(v * 100)) for d, v in s["points"]])}
             for sym, s in sorted(st["symbols"].items())}
     return {"asof": asof,
             "basis": "split/bonus-adjusted NSE closes from the market-data store (NSE official MCP get_stock_history), "
                      "each x the read dividend / rights factors whose ex-date is after it up to asof (G158)",
-            "cash_factors_applied": True, "rule": PEAK_STAIRCASE_RULE, "dates": used, "symbols": syms,
+            "cash_factors_applied": True, "unit": "paise", "rule": PEAK_STAIRCASE_RULE, "dates": used, "symbols": syms,
             "skipped": dict(sorted(st["skipped"].items())),
             "note": "SW-2 (G073). 'from' = the first date the staircase covers: the store's first bar, or the latest "
                     "unadjusted-demerger / corporate-action-residual date (G001), never a peak from before it."}
+
+
+def _peak_steps(points: list[tuple[int, int]]) -> list[int]:
+    out, at, v = [], 0, 0
+    for i, paise in points:
+        out += [i - at, v - paise if out else paise]
+        at, v = i, paise
+    return out
+
+
+def peak_points(s: dict, n_dates: int) -> list[tuple[int, float]]:
+    """One symbol of the block -> [(index into dates, rupees)], oldest first. ValueError when it is no such list: whole numbers
+    only, every point later and lower than the one before, the last one above zero, no index outside `dates`."""
+    p = s.get("p") if isinstance(s, dict) else None
+    if isinstance(p, list) and p and all(isinstance(x, list) and len(x) == 2 and type(x[0]) is int and type(x[1]) in (int, float) for x in p):
+        p = _peak_steps([(i, round(v * 100)) for i, v in p])        # [index, rupees] pairs: a list written before Batch 6
+    if not isinstance(p, list) or not p or len(p) % 2 or any(type(x) is not int for x in p):
+        raise ValueError("points must be pairs of whole numbers")
+    out, at, v = [], 0, 0
+    for k in range(0, len(p), 2):
+        at, v = at + p[k], p[k + 1] if k == 0 else v - p[k + 1]
+        if k and p[k] < 1 or p[k] < 0 or at >= n_dates:
+            raise ValueError("date indexes out of range or not increasing")
+        if k and p[k + 1] < 1 or v < 1:
+            raise ValueError("values must be positive and strictly falling (each beats every later close)")
+        out.append((at, v / 100))
+    return out
 
 
 def staircase_highest(block: dict, sym: str, since: str):
@@ -351,7 +379,7 @@ def staircase_highest(block: dict, sym: str, since: str):
     if not s or since < s.get("from", ""):
         return None
     dates = block["dates"]
-    for i, v in s["p"]:
+    for i, v in peak_points(s, len(dates)):
         if dates[i] >= since:
             return v
     return None
@@ -474,15 +502,30 @@ def load_evidence(path) -> dict | None:
 
 
 # G082 part (2): website/data/price_history.json. Since SW-3d (D129 (6)) it is the ONLY copy: latest.json drops its own
-# (run_daily.split_price_history) and the site pairs the two files by data_asof + generated_at_ist.
+# (run_daily.split_side) and the site pairs the two files by data_asof + generated_at_ist.
 PRICE_HISTORY_SCHEMA = "price-history-1.0"
 
 
 def price_history_doc(doc: dict) -> dict:
-    out = {"schema": PRICE_HISTORY_SCHEMA, "generated_at_ist": doc.get("generated_at_ist"),
+    return _beside(doc, {"schema": PRICE_HISTORY_SCHEMA, "generated_at_ist": doc.get("generated_at_ist"),
            "data_asof": doc.get("data_asof"), "price_history": doc.get("price_history"),
            "note": "Written with latest.json by engine/run_daily.py (SW-2, G082 part 2); since SW-3d the only copy of the "
-                   "price history: the site pairs it with latest.json by data_asof and generated_at_ist."}
+                   "price history: the site pairs it with latest.json by data_asof and generated_at_ist."})
+
+
+# G400 (Batch 6): website/data/latest_part2.json, the second part of the list file: what the page does not need to open. Today that is
+# the block for the stop from the highest close; the site reads it when stocks of Jay's own are loaded.
+PART2_SCHEMA = "latest-part2-1.0"
+
+
+def part2_doc(doc: dict) -> dict:
+    return _beside(doc, {"schema": PART2_SCHEMA, "generated_at_ist": doc.get("generated_at_ist"),
+                         "data_asof": doc.get("data_asof"), "peak_staircase": doc.get("peak_staircase"),
+                         "note": "The second part of latest.json, written by engine/run_daily.py in the same run (G400): the site "
+                                 "pairs the two by data_asof and generated_at_ist."})
+
+
+def _beside(doc: dict, out: dict) -> dict:
     if doc.get("synthetic"):
         out["synthetic"] = True
     return out

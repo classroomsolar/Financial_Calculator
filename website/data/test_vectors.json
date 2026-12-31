@@ -17327,6 +17327,7 @@
     "asof": "2026-12-16",
     "basis": "SYNTHETIC",
     "cash_factors_applied": true,
+    "unit": "paise",
     "rule": "strict suffix maxima",
     "note": null,
     "dates": [
@@ -17341,26 +17342,16 @@
       "from": "2022-01-03",
       "last": "2026-12-16",
       "p": [
-       [
-        0,
-        500
-       ],
-       [
-        1,
-        420
-       ],
-       [
-        2,
-        300
-       ],
-       [
-        3,
-        280
-       ],
-       [
-        4,
-        250
-       ]
+       0,
+       50000,
+       1,
+       8000,
+       1,
+       12000,
+       1,
+       2000,
+       1,
+       3000
       ]
      }
     },
@@ -17398,6 +17389,7 @@
     "asof": "2026-12-16",
     "basis": "SYNTHETIC",
     "cash_factors_applied": true,
+    "unit": "paise",
     "rule": "strict suffix maxima",
     "note": null,
     "dates": [
@@ -17412,26 +17404,16 @@
       "from": "2022-01-03",
       "last": "2026-12-16",
       "p": [
-       [
-        0,
-        500
-       ],
-       [
-        1,
-        420
-       ],
-       [
-        2,
-        300
-       ],
-       [
-        3,
-        280
-       ],
-       [
-        4,
-        250
-       ]
+       0,
+       50000,
+       1,
+       8000,
+       1,
+       12000,
+       1,
+       2000,
+       1,
+       3000
       ]
      }
     },
@@ -17467,6 +17449,7 @@
     "asof": "2026-12-16",
     "basis": "SYNTHETIC",
     "cash_factors_applied": true,
+    "unit": "paise",
     "rule": "strict suffix maxima",
     "note": null,
     "dates": [
@@ -17481,26 +17464,16 @@
       "from": "2022-01-03",
       "last": "2026-12-16",
       "p": [
-       [
-        0,
-        500
-       ],
-       [
-        1,
-        420
-       ],
-       [
-        2,
-        300
-       ],
-       [
-        3,
-        280
-       ],
-       [
-        4,
-        250
-       ]
+       0,
+       50000,
+       1,
+       8000,
+       1,
+       12000,
+       1,
+       2000,
+       1,
+       3000
       ]
      }
     },
@@ -17542,6 +17515,7 @@
     "asof": "2026-12-16",
     "basis": "SYNTHETIC",
     "cash_factors_applied": true,
+    "unit": "paise",
     "rule": "strict suffix maxima",
     "note": null,
     "dates": [
@@ -17556,26 +17530,16 @@
       "from": "2022-01-03",
       "last": "2026-12-16",
       "p": [
-       [
-        0,
-        500
-       ],
-       [
-        1,
-        420
-       ],
-       [
-        2,
-        300
-       ],
-       [
-        3,
-        280
-       ],
-       [
-        4,
-        250
-       ]
+       0,
+       50000,
+       1,
+       8000,
+       1,
+       12000,
+       1,
+       2000,
+       1,
+       3000
       ]
      }
     },
@@ -17612,6 +17576,7 @@
     "asof": "2026-12-16",
     "basis": "SYNTHETIC",
     "cash_factors_applied": true,
+    "unit": "paise",
     "rule": "strict suffix maxima",
     "note": null,
     "dates": [
@@ -17656,6 +17621,7 @@
     "asof": "2026-12-16",
     "basis": "SYNTHETIC",
     "cash_factors_applied": false,
+    "unit": "paise",
     "rule": "strict suffix maxima",
     "note": null,
     "dates": [
@@ -17670,26 +17636,16 @@
       "from": "2022-01-03",
       "last": "2026-12-16",
       "p": [
-       [
-        0,
-        500
-       ],
-       [
-        1,
-        420
-       ],
-       [
-        2,
-        300
-       ],
-       [
-        3,
-        280
-       ],
-       [
-        4,
-        250
-       ]
+       0,
+       50000,
+       1,
+       8000,
+       1,
+       12000,
+       1,
+       2000,
+       1,
+       3000
       ]
      }
     },
@@ -17724,6 +17680,7 @@
     "asof": "2026-12-15",
     "basis": "SYNTHETIC",
     "cash_factors_applied": true,
+    "unit": "paise",
     "rule": "x",
     "note": null,
     "dates": [
@@ -17735,14 +17692,10 @@
       "from": "2024-02-01",
       "last": "2026-12-15",
       "p": [
-       [
-        0,
-        300
-       ],
-       [
-        1,
-        250
-       ]
+       0,
+       30000,
+       1,
+       5000
       ]
      }
     },

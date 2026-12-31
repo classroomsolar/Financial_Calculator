@@ -61,7 +61,7 @@ def test_price_history_committed_with_latest_json():
     """SW-2 (G082 part 2): price_history.json is written next to latest.json by run_daily; the commit step adds it
     together with latest.json, after the publish gates, and nothing else from website/data."""
     blk = DAILY[DAILY.index("- name: Commit latest.json only"):].split("\n      - name:")[0]
-    assert 'FILES="website/data/latest.json website/data/price_history.json"' in blk and "$FILES website/data/own_money.json" in blk
+    assert 'FILES="website/data/latest.json website/data/latest_part2.json website/data/price_history.json"' in blk and "$FILES website/data/own_money.json" in blk
     assert blk.index("publish-check") < blk.index("bash .github/scripts/publish_main.sh")
     assert "website/data/*" not in blk and "git add -A" not in blk + PUBLISH
 

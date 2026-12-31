@@ -2272,6 +2272,25 @@ does not).
 * The list of that close, made again from the branches with the code after the merge of `main` (offline: no official red-flag source answers there, so no Buy): 2,623 companies, 1,197 with a rank, 1,240 below the limit, 171 too new, 3 not known yet (KBUILD, SDE, SUPREET); validator PASS.
 * **December index lists (#312) merged in:** the committed list of all companies is made again from them; five rows differ (DHOOTTRANS in the 500, HEGAM out of it, the new ISIN of BOSCHLTD, and MILKYMIST in and INDIAGLYCO out of the Total Market list).
 
+### 3A.70 Batch 6: a quick site, 1 Jan 2027 (branch `all-companies`, not on `main`; D259; gap G400, audit finding P3-3)
+
+* **State: done.** Live with Batch 9.
+* **The engine:** `latest21.part2_doc`, `run_daily.SIDE_FILES` and `write_list_files` write `latest_part2.json` in the same run as `latest.json` (contract `x-part2-file`, `validate_latest_json.py --part2`); `daily_run.yml` publishes the two together, `health_check.yml` looks for the second one. The limit `PEAK_STAIRCASE_MAX_BYTES` is gone. The points are whole paise in steps (`latest21.peak_points`); a list from before this batch (pairs) is still read.
+* **The website:** one place for the files that are read when they are needed (`S.side`, `askSide`, `side` in `app.js`; `WealthCore.part2Pair`). Before, the page waited for the price history and the SAMPLE file on every opening.
+* **Measured on a made-up phone** (processor 4 times slower, 390 px, compressed as on the server; close of 31 Dec 2026; middle of three openings) [Medium - not Jay's own phone]:
+
+| | Before, the 500 | After, all 2,623 companies | After, the 500 |
+|---|---|---|---|
+| First look, 4G (10 Mbit) | 2.1 s, 1.16 MB | 1.8 s, 0.84 MB | 1.7 s, 0.65 MB |
+| First look, slow 4G (1.6 Mbit) | 7.3 s | 5.8 s | 4.7 s |
+| With 25 remembered holdings, 4G | 2.5 s | 2.2 s | 2.1 s |
+| With 25 remembered holdings, slow 4G | 7.5 s | 7.3 s | 5.2 s |
+
+* The old page with all companies would have needed 3.0 s and 13.8 s (2.48 MB). "All stocks" with all companies: 4.7 s to draw before, 0.4 s now. The chart of a stock comes about 0.3 s after its page (4G).
+* **Sizes with all companies:** `latest.json` 3.86 MB with 15 Buy rows (0.42 MB compressed), `latest_part2.json` 0.80 MB (0.27 MB), `price_history.json` 4.31 MB (1.57 MB, only when needed). The block for the 20% stop holds 2,621 of 2,621 companies with a price; before it was left out as a whole.
+* **Old against new:** the list of the 500 on the close of 31 Dec is the same to the last character but for the block that moved; 714,480 highest closes (229 buying dates for every stock) in the old and the new browser code: no difference.
+* Browser checks: PASS on the dry-run list. On a real list several older scenarios fail, before this batch too: they are made for the dry-run list.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

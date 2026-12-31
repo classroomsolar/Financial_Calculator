@@ -1044,29 +1044,36 @@
   // Highest close since a date from latest.json price_history ({dates:[...], closes:{SYM:[...]}}). G158: with
   // factors (cashEventFactors) each close on date d is multiplied by the factors with ex_date after d (up to the
   // last history date), so a dividend drop is no fall from the peak; without factors: unchanged.
-  // SW-3 (G073; D22b, AB2-7, D115 (1)-(4)): latest.json peak_staircase first. Its points are the strict suffix maxima of
+  // SW-3 (G073; D22b, AB2-7, D115 (1)-(4)): peak_staircase first (data/latest_part2.json since Batch 6, G400). Its points are the strict suffix maxima of
   // the whole 5-year store (each higher than every later close), so the highest close since ANY buy date is the value of
   // the first point dated on or after it. The values already carry the read dividend / rights factors
   // (cash_factors_applied true): never multiplied again here. A buy date before the symbol's 'from' (store start, or the
   // latest unadjusted-demerger / CA-residual date) or after its 'last', a skipped symbol or a malformed block is not
   // answered: price_history as before (partly checked when it is shorter than the holding). Closes in price_history
   // dated after the staircase's asof (none on a normal file) are still looked at, so a newer close is never missed.
+  // p = whole numbers: index into dates, paise, then for every further point: places later in dates, paise lower (exact, half the size).
   function staircaseHigh(st, symbol, sinceDate) {
     if (!st || typeof st !== 'object' || Array.isArray(st)) return { value: null, reason: 'PEAK_STAIRCASE_NOT_PUBLISHED' };
-    if (st.cash_factors_applied !== true || !Array.isArray(st.dates) || !st.symbols || typeof st.symbols !== 'object' || !isDate(st.asof))
+    if (st.cash_factors_applied !== true || (st.unit !== undefined && st.unit !== 'paise') || !Array.isArray(st.dates) || !st.symbols || typeof st.symbols !== 'object' || !isDate(st.asof))
       return { value: null, reason: 'PEAK_STAIRCASE_MALFORMED' };
     if (st.skipped && typeof st.skipped === 'object' && st.skipped[symbol] !== undefined) return { value: null, reason: 'PEAK_STAIRCASE_SKIPPED: ' + String(st.skipped[symbol]) };
     var s = st.symbols[symbol];
     if (!s || typeof s !== 'object' || !Array.isArray(s.p) || !s.p.length || !isDate(s.from) || !isDate(s.last)) return { value: null, reason: 'PEAK_STAIRCASE_NO_SYMBOL' };
     if (sinceDate < s.from) return { value: null, reason: 'PEAK_STAIRCASE_STARTS_' + s.from };
     if (sinceDate > s.last) return { value: null, reason: 'PEAK_STAIRCASE_ENDS_' + s.last };
-    var prevD = null;
-    for (var i = 0; i < s.p.length; i++) {
-      var pt = s.p[i], ix = Array.isArray(pt) && pt.length === 2 ? pt[0] : null, v = Array.isArray(pt) ? num(pt[1]) : null;
-      var d = Number.isInteger(ix) && ix >= 0 && ix < st.dates.length ? st.dates[ix] : null;
-      if (!isDate(d) || v === null || !(v > 0) || (prevD !== null && d <= prevD)) return { value: null, reason: 'PEAK_STAIRCASE_MALFORMED' };
+    var ix = 0, paise = 0, prevD = null, p = s.p;
+    if (st.unit === undefined) p = p.reduce(function (o, q, k) {         // [index, rupees] pairs: a list written before Batch 6
+      var a = Array.isArray(q) ? q : [], b = k ? s.p[k - 1] : [0, 0], y = Math.round(a[1] * 100);
+      return o.concat(a[0] - b[0], k ? Math.round(b[1] * 100) - y : y);
+    }, []);
+    for (var i = 0; i < p.length; i += 2) {
+      var step = p[i], x = p[i + 1];
+      if (!Number.isInteger(step) || !Number.isInteger(x) || step < (i ? 1 : 0) || x < 1) return { value: null, reason: 'PEAK_STAIRCASE_MALFORMED' };
+      ix += step; paise = i ? paise - x : x;
+      var d = st.dates[ix];
+      if (!isDate(d) || paise < 1 || (prevD !== null && d <= prevD)) return { value: null, reason: 'PEAK_STAIRCASE_MALFORMED' };
       prevD = d;
-      if (d >= sinceDate) return { value: v, date: d, asof: st.asof };
+      if (d >= sinceDate) return { value: paise / 100, date: d, asof: st.asof };
     }
     return { value: null, reason: 'PEAK_STAIRCASE_ENDS_' + s.last };
   }
@@ -2545,6 +2552,22 @@
     if (phDoc.price_history === null || phDoc.price_history === undefined) return no('PRICE_HISTORY_NOT_BUILT', 'Price history not available: this run built none.');
     if (!shapeOk(phDoc.price_history)) return no('PRICE_HISTORY_INVALID', 'Price history not available: data/price_history.json is malformed.');
     return { ok: true, h: phDoc.price_history, source: 'price_history.json', reason: null, text: 'Price history from data/price_history.json (same run as this list, ' + String(latest.data_asof) + ').' };
+  }
+  // Batch 6 (G400, P3-3): the second part of the list, data/latest_part2.json, holds the highest closes (peak_staircase) for the 20%
+  // stop. Paired as the price history: a missing file or one of another run gives none, with the reason, never an older one. A list
+  // that carries the block itself (the SAMPLE file) uses its own; null = that run built none.
+  var PART2_SCHEMA = 'latest-part2-1.0';
+  function part2Pair(latest, doc, loadErr) {
+    var no = function (code, text) { return { ok: false, peaks: null, reason: code, text: 'Highest prices not available: ' + text }; };
+    if (!latest || typeof latest !== 'object') return no('LATEST_NOT_LOADED', 'latest.json is not loaded.');
+    if (latest.peak_staircase) return { ok: true, peaks: latest.peak_staircase, reason: null, text: 'Highest prices from the list itself.' };
+    if (latest.peak_staircase === null) return no('PART2_NOT_BUILT', 'this run built none.');
+    if (loadErr) return no('PART2_FILE_NOT_LOADED', 'data/latest_part2.json was not loaded (' + String(loadErr).slice(0, 80) + ').');
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc) || doc.schema !== PART2_SCHEMA) return no('PART2_FILE_INVALID', 'data/latest_part2.json is not a ' + PART2_SCHEMA + ' file.');
+    if (doc.data_asof !== latest.data_asof || doc.generated_at_ist !== latest.generated_at_ist || !!doc.synthetic !== !!latest.synthetic)
+      return no('PART2_OTHER_RUN', 'data/latest_part2.json is from another run (written ' + String(doc.generated_at_ist) + '; this list: ' + String(latest.generated_at_ist) + '). Reload the page in a minute.');
+    if (!doc.peak_staircase) return no('PART2_NOT_BUILT', 'this run built none.');
+    return { ok: true, peaks: doc.peak_staircase, reason: null, text: 'Highest prices from data/latest_part2.json (same run as this list, ' + String(latest.data_asof) + ').' };
   }
   function nseQuoteUrl(symbol) {
     if (typeof symbol !== 'string' || !symbol || symbol.indexOf('SMPL_') === 0) return null;
@@ -4026,7 +4049,7 @@
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict, shownAlerts: shownAlerts,
     algoPositionAlerts: algoPositionAlerts, algoNotCheckedAlerts: algoNotCheckedAlerts, newsPositionAlerts: newsPositionAlerts, surveillancePositionAlerts: surveillancePositionAlerts, demergerAlert: demergerAlert, priceJumpAlert: priceJumpAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, blockBuyRows: blockBuyRows, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, trimTooSmall: trimTooSmall, orderTicket: orderTicket,
-    nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
+    nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, part2Pair: part2Pair, PART2_SCHEMA: PART2_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     monthEndView: monthEndView, filingMatchView: filingMatchView, caseAgainstFaultView: caseAgainstFaultView, sectorTrendView: sectorTrendView, cashIncomeView: cashIncomeView,
     setupGradeView: setupGradeView, gradeStep: gradeStep, gradeSplitView: gradeSplitView,
     profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, heldStockCost: heldStockCost, skippedHoldings: skippedHoldings, unreadHoldings: unreadHoldings, basisAlerts: basisAlerts, liveSellQuote: liveSellQuote, buyQuote: buyQuote, quoteDay: quoteDay, staircaseHigh: staircaseHigh, SATELLITE_UNTIL_MET: SATELLITE_UNTIL_MET, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,

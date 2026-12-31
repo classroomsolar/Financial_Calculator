@@ -227,7 +227,7 @@ def test_a8_a_halted_stock_with_a_later_dividend():
 
     def errs(day, value, asof):
         doc = {"data_asof": d[-1], "watchlist": [{"symbol": "SUSP", "asof": asof, "components": {"price": {"close": 100.0}}}],
-               "peak_staircase": {"dates": [day], "symbols": {"SUSP": {"p": [[0, value]]}}}}
+               "peak_staircase": {"dates": [day], "symbols": {"SUSP": {"p": [0, round(value * 100)]}}}}
         return [e for e in v._check_display_facts(doc) if "peak_staircase" in e]
     assert errs(d[2], 95.0, d[2]) == []
     assert errs(d[-1], 95.0, d[-1]) and errs(d[2], 105.0, d[2])       # stays: a stock with a bar on the data date; a value above

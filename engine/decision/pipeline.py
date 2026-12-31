@@ -1214,12 +1214,9 @@ def _sw2_blocks(doc, *, ps, symbols, asof, status, evidence_file, notes):
     try:
         st = prices.peak_staircases(ps, symbols, asof)
         block = latest21.peak_staircase_block(st, asof)
-        size = latest21.compact_size(block)
-        if size > latest21.PEAK_STAIRCASE_MAX_BYTES:
-            raise ValueError(f"block is {size} bytes, over the cap {latest21.PEAK_STAIRCASE_MAX_BYTES}")
-        doc["peak_staircase"] = block
+        doc["peak_staircase"] = block          # run_daily.py moves it into latest_part2.json (G400); no size leaves it out (P3-3)
         status["peak_staircase"] = {"status": "ok", "error": None, "asof": asof, "symbols": len(block["symbols"]),
-                                    "skipped": len(block["skipped"]), "bytes": size}
+                                    "skipped": len(block["skipped"]), "bytes": latest21.compact_size(block)}
     except Exception as e:                           # noqa: BLE001 - a display block must never stop the list
         doc.pop("peak_staircase", None)
         status["peak_staircase"] = {"status": "failed", "asof": None,

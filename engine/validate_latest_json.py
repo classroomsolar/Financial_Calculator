@@ -2,6 +2,7 @@
 
 Usage: python validate_latest_json.py [--require 2.1] path/to/latest.json
        python validate_latest_json.py --price-history website/data/price_history.json [--latest latest.json]  (SW-2)
+       python validate_latest_json.py --part2 website/data/latest_part2.json [--latest latest.json]  (G400)
 Exit 0 and print 'PASS ...' when safe; exit 1 and print every 'FAIL ...' otherwise.
 The workflow must stop (and not commit) on exit 1.
 
@@ -140,11 +141,9 @@ _ABS_TOKEN = re.compile(r"(?<![\w.~:=?&-])/(?:home|tmp|Users|root|github/workspa
                         r"|(?<!\w)[A-Za-z]:(?:\\|/(?!/))[^\s)\]\"',;]*")
 
 # OH-4 A (size budget, numbers in the contract's x-size-budget; see its description for how they were chosen).
-# Measured 17 Dec 2026: website/data/latest.json on main 2,879,578 bytes (price_history 1,017,076 of it, peak_staircase
-# 262,622, watchlist 868,524); the dry run on the small test store 660,930. SW-3 drops price_history from latest.json
-# (about -1.0 MB, so about 1.9 MB), DH-2b adds about 25 kB for 20 BUY rows, live_prices about 50-67 kB in market hours.
-LATEST_JSON_WARN_BYTES = 2_400_000      # SW-3d (G237): the file without its price_history copy (about 1.9 MB) + about 25 %
-LATEST_JSON_FAIL_BYTES = 5_000_000      # about 1.7 x today: above it `--strict-size` (CI, tests) FAILS; a real run only warns
+# Measured on the close of 31 Dec 2026 with all companies: 3,787,883 bytes; with the live prices and 20 Buy rows about 4.2 MB.
+LATEST_JSON_WARN_BYTES = 4_600_000      # G400: that + about 10 %
+LATEST_JSON_FAIL_BYTES = 5_000_000      # above it `--strict-size` (CI, tests) FAILS; a real run only warns
 
 
 def size_status(size_bytes: int) -> tuple[str, str]:
@@ -582,7 +581,7 @@ def _check_weekly_ranks(doc) -> list[str]:
 def _check_sw2(doc) -> list[str]:
     """SW-2 (B4-2) optional blocks, each re-checked when present: peak_staircase (G073: shape, strictly falling
     points, the last point = the stock's last value on or before data_asof is not checkable here, but the last point
-    must be the newest date the block covers for that stock, size cap), switch_on (G070: MET only when all three
+    must be the newest date the block covers for that stock), switch_on (G070: MET only when all three
     tests are MET; test 2 MET needs a reached 24-month paper-clock mark with test2 PASS) and live_prices (G074:
     only from a morning list published in market hours, fresh positive quotes, the sell-limit rule labelled
     judgement)."""
@@ -591,9 +590,6 @@ def _check_sw2(doc) -> list[str]:
     asof = doc.get("data_asof")
     ps = doc.get("peak_staircase")
     if isinstance(ps, dict):
-        size = latest21.compact_size(ps)
-        if size > latest21.PEAK_STAIRCASE_MAX_BYTES:
-            errors.append(f"FAIL peak_staircase is {size} bytes, over its size cap {latest21.PEAK_STAIRCASE_MAX_BYTES}")
         if ps.get("asof") != asof:
             errors.append(f"FAIL peak_staircase.asof {ps.get('asof')} != data_asof {asof}")
         dates = ps.get("dates") if isinstance(ps.get("dates"), list) else []
@@ -603,25 +599,15 @@ def _check_sw2(doc) -> list[str]:
             errors.append("FAIL peak_staircase.cash_factors_applied must be true (values carry the G158 factors)")
         for sym, s in (ps.get("symbols") or {}).items():
             p = f"peak_staircase {sym}"
-            pts = (s or {}).get("p") if isinstance(s, dict) else None
-            if not isinstance(pts, list) or not pts:
-                errors.append(f"FAIL {p}: no points")
-                continue
             try:
-                idx = [int(x[0]) for x in pts]
-                val = [float(x[1]) for x in pts]
-            except (TypeError, ValueError, IndexError):
-                errors.append(f"FAIL {p}: points must be [date index, value]")
+                pts = latest21.peak_points(s, len(dates))
+            except ValueError as e:
+                errors.append(f"FAIL {p}: {e}")
                 continue
-            if any(i < 0 or i >= len(dates) for i in idx) or idx != sorted(set(idx)):
-                errors.append(f"FAIL {p}: date indexes out of range or not increasing")
-                continue
-            if any(a <= b for a, b in zip(val, val[1:])) or any(v <= 0 for v in val):
-                errors.append(f"FAIL {p}: values must be positive and strictly falling (each beats every later close)")
-            if dates[idx[0]] < str(s.get("from") or ""):
+            if dates[pts[0][0]] < str(s.get("from") or ""):
                 errors.append(f"FAIL {p}: a point dated before its 'from' {s.get('from')}")
-            if s.get("last") is not None and dates[idx[-1]] != s.get("last"):
-                errors.append(f"FAIL {p}: last point {dates[idx[-1]]} is not the stock's last close {s.get('last')}")
+            if s.get("last") is not None and dates[pts[-1][0]] != s.get("last"):
+                errors.append(f"FAIL {p}: last point {dates[pts[-1][0]]} is not the stock's last close {s.get('last')}")
     errors += _check_switch_on(doc)
     errors += _check_live_prices(doc)
     return errors
@@ -737,6 +723,32 @@ def validate_price_history(ph, latest=None) -> list[str]:
         if "price_history" in latest and latest["price_history"] != ph.get("price_history"):
             errors.append("FAIL price_history.json differs from latest.json price_history (one run writes both)")
     return errors
+
+
+def validate_part2(p2, latest=None) -> list[str]:
+    """G400: website/data/latest_part2.json, the second part of the list file: the contract's x-part2-file, the privacy walk, the
+    block for the stop from the highest close (its points; given latest, each last point against the close of that row) and
+    the same run as latest.json (data_asof AND generated_at_ist, the two fields the site pairs them by)."""
+    if not isinstance(p2, dict):
+        return ["FAIL latest_part2.json: top level must be an object"]
+    errors: list[str] = []
+    _walk(p2, "", errors)
+    try:
+        import jsonschema_lite
+        contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
+        block = p2.get("peak_staircase")
+        errors += [f"FAIL latest_part2.json contract {e}"
+                   for e in jsonschema_lite.check(p2, contract["x-part2-file"])
+                   + (jsonschema_lite.check(block, contract["properties"]["peak_staircase"]) if block is not None else [])]
+    except (OSError, ValueError, KeyError, ImportError) as e:
+        errors.append(f"FAIL latest_part2.json contract not readable ({type(e).__name__}: {e})")
+    if isinstance(latest, dict):
+        for k in ("data_asof", "generated_at_ist"):
+            if p2.get(k) != latest.get(k):
+                errors.append(f"FAIL latest_part2.json {k} {p2.get(k)} != latest.json {k} {latest.get(k)} (one run writes both)")
+    seen = {"data_asof": p2.get("data_asof"), "peak_staircase": p2.get("peak_staircase"),
+            "watchlist": (latest or {}).get("watchlist") if isinstance(latest, dict) else None}
+    return errors + _check_sw2(seen) + [e for e in _check_display_facts(seen) if "peak_staircase" in e]
 
 
 def _check_reader_quality(doc) -> list[str]:
@@ -1192,6 +1204,7 @@ def _check_display_facts(doc) -> list[str]:
     OPTIONAL_DISPLAY_FIELDS): scorecard rows, call_levels, mf_navs, paper_clock, headline_link, news_basis (which
     papers were read), filings_basis (how old the NSE filings are), peak_staircase."""
     from decision import calendar as cal
+    from decision import latest21
     from decision import todays_list as tl
     errors = []
     run_day = str(doc.get("generated_at_ist") or "")[:10]
@@ -1236,8 +1249,9 @@ def _check_display_facts(doc) -> list[str]:
     dates = ps.get("dates") if isinstance(ps.get("dates"), list) else []
     for sym, st in (ps.get("symbols") or {}).items():
         try:
-            day, v = dates[int(st["p"][-1][0])], float(st["p"][-1][1])
-        except (TypeError, ValueError, IndexError, KeyError):
+            at, v = latest21.peak_points(st, len(dates))[-1]
+            day = dates[at]
+        except ValueError:
             continue                                        # the shape is reported by _check_sw2
         w = rows.get(sym) or {}
         close = _num(((w.get("components") or {}).get("price") or {}).get("close"))
@@ -2772,10 +2786,10 @@ def _check_valid_from(doc) -> list[str]:
 def main(argv=None) -> int:
     argv = list(argv if argv is not None else sys.argv[1:])
     require = None
-    if argv and argv[0] == "--price-history":
-        # G082 part (2): validate_latest_json.py --price-history FILE [--latest LATEST]
+    if argv and argv[0] in ("--price-history", "--part2"):
+        # G082 part (2), G400: validate_latest_json.py --price-history | --part2 FILE [--latest LATEST]
         if len(argv) not in (2, 4) or (len(argv) == 4 and argv[2] != "--latest"):
-            print("usage: validate_latest_json.py --price-history price_history.json [--latest latest.json]")
+            print("usage: validate_latest_json.py --price-history price_history.json | --part2 latest_part2.json [--latest latest.json]")
             return 2
         with open(argv[1], encoding="utf-8") as fh:
             ph = json.load(fh)
@@ -2783,11 +2797,15 @@ def main(argv=None) -> int:
         if len(argv) == 4:
             with open(argv[3], encoding="utf-8") as fh:
                 latest = json.load(fh)
-        errors = validate_price_history(ph, latest)
+        errors = (validate_price_history if argv[0] == "--price-history" else validate_part2)(ph, latest)
         if errors:
             print("\n".join(errors))
             print(f"RESULT FAIL {len(errors)} problem(s) in {argv[1]}")
             return 1
+        if argv[0] == "--part2":
+            b = ph.get("peak_staircase") or {}
+            print(f"PASS {argv[1]}: highest closes of {len(b.get('symbols') or {})} symbols, data_asof {ph.get('data_asof')}")
+            return 0
         h = ph.get("price_history") or {}
         print(f"PASS {argv[1]}: {len(h.get('closes') or {})} symbols x {len(h.get('dates') or [])} sessions, "
               f"data_asof {ph.get('data_asof')}")
