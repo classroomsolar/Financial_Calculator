@@ -2248,6 +2248,7 @@
     var parts = Object.keys(sw.parts || {}).map(function (k) { return esc(k.replace(/_/g, ' ')) + ': ' + (sw.parts[k] === true ? 'met' : sw.parts[k] === false ? 'not met' : 'not evaluated'); }).join('; ');
     var out = '<p class="hint">' + esc(d.report || '') + ' (' + esc(d.report_location || '') + '), ' + esc(w.from || '?') + ' to ' + esc(w.to || '?') + ', ' + esc(w.years || '?') + ' years. Yearly growth; the model lines are after costs (one before tax, one after tax), the indices are total return with no costs or tax. A backtest is history the rules were chosen on, not a promise.</p>';
     out += d.verdict ? '<p><b' + tm('backtest_verdict_line') + '>Backtest verdict: ' + critText(d.verdict) + '</b> <small>- ' + esc(d.verdict.basis_note || 'basis: next open') + '</small></p>' : '<p>' + pill('MISSING') + ' The verdict is not in this file.</p>';
+    if (d.rules_note) out += '<div class="verdict index" role="note" id="perfRulesNote"><b>Older rules.</b> ' + esc(d.rules_note) + '</div>';   // P4-1
     out += table([['Line', 'post_tax_return'], ['Per year', 'post_tax_return', 'num'], ['Max drawdown', 'max_drawdown', 'num']], rows);
     out += costsLineHtml(d);                                                                       // RN-4 (G144, S1)
     var ye = d.your_execution;
@@ -2418,7 +2419,7 @@
       'model lines ' + esc(c.label || 'after all costs') + '.' :
       pill('MISSING') + ' this file does not say which costs its numbers are after (built before RN-4); the model lines are after costs by the engine rule.') + '</p>';
     out += '<p id="perfCostDrag"><b' + tm('cost_drag') + '>Cost drag per year</b>: ' + (cd.status === 'ok' && (cd.rows || []).length ?
-      cd.rows.map(function (x) { return esc(x.year) + ' ' + (isNum(x.cost_drag_pct) ? pc(x.cost_drag_pct) : 'n/a'); }).join('; ') + '. <small>' + esc(cd.basis || '') + '</small>' :
+      cd.rows.map(function (x) { return esc(x.year) + ' ' + (isNum(x.cost_drag_pct) ? pc(x.cost_drag_pct) : 'n/a') + (x.partial ? ' (part of the year)' : ''); }).join('; ') + '. <small>' + esc(cd.basis || '') + '</small>' :
       pill(cd.status || 'MISSING') + ' ' + esc(cd.reason || 'not in this file')) + '</p>';
     return out;
   }

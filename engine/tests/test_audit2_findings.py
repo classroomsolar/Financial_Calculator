@@ -228,7 +228,7 @@ def test_b12_a_run_without_a_number_fails_its_criteria():
 
 def test_b7_b10_the_sell_row_and_the_run_id_use_the_right_inputs():
     src = (ENGINE / "backtest.py").read_text(encoding="utf-8")
-    assert '"quantity": round(value / raw_open, 6)' in src and '"cash_yield_history_sha256"' in src
+    assert '"quantity": round(value / raw_price, 6)' in src and "book_sale(s, value, raw_open, day" in src and '"cash_yield_history_sha256"' in src
     c = costs_tax.load_constants()
     assert (ENGINE / "config" / c["risk_free_and_cash_yield"]["_history_file"]).exists()
 

@@ -2248,6 +2248,12 @@ does not).
 * Branch `all-companies`: `engine/universe/renames.py` (`load_holidays` with NSE Indices' trading days, `candidates`, `ended_and_began`, command `find`), 89 rows and 6 `not_joined` in `symbol_renames.json`; `backfill.py` (every quarter, `WALK_REV`, `--whole-walk`, `_ca_override_rows` with the old symbol); `all_companies.py` (`renamed`, `rename_to_review`, `not_in_segment`, `lending_groups`, `--store`, `--first-quotes`); `lending_groups.csv`; `all_prices.py` (`left`, `in_order`) and `all_prices.yml` (trial with CCAVENUE).
 * Proofs: `plan/Audit_report.md` 18.15.
 
+### 3A.68 Audit 1, step 12: the backtest and its evidence page, 31 Dec 2026 (#309)
+
+* `engine/backtest.py`: `STOPPED_TRADING_SESSIONS`, `simulate` (`sale_of`, `book_sale`, `stopped_trading`, `closing`), `after_all_tax` (`if_sold`), `walk_forward` (one curve per candidate), `held_stock_years` and `dividend_band_block` called in `run`, `decide` (`raw_close`).
+* `engine/research/backtest_evidence.py`: `rules_note`, `rule_code_sha`, `note_only` (`--note-only`, `--new-figures`), `placebo_stamp`, `_audit_line` over `AUDITED_STATS`, `part_year`, `_sold_row`; `todays_list.honesty_block` and `website/assets/app.js` show the sentence.
+* Published files: only the sentence and the part-year marks are new, no figure. Proofs: `plan/Audit_report.md` 18.16.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

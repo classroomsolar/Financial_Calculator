@@ -141,23 +141,28 @@
   "rows": [
    {
     "year": 2022,
-    "cost_drag_pct": 0.2423
+    "cost_drag_pct": 0.2423,
+    "partial": true
    },
    {
     "year": 2023,
-    "cost_drag_pct": 0.9744
+    "cost_drag_pct": 0.9744,
+    "partial": false
    },
    {
     "year": 2024,
-    "cost_drag_pct": 1.1235
+    "cost_drag_pct": 1.1235,
+    "partial": false
    },
    {
     "year": 2025,
-    "cost_drag_pct": 1.2028
+    "cost_drag_pct": 1.2028,
+    "partial": false
    },
    {
     "year": 2026,
-    "cost_drag_pct": 0.7253
+    "cost_drag_pct": 0.7253,
+    "partial": true
    }
   ]
  },
@@ -830,5 +835,6 @@
   "draws": 1000,
   "seed": "20261219:model:default_50q_50m",
   "method": "max = longest run of losing trades (net <= 0 after costs, pre-tax) in exit order; p95 = 95th percentile of the longest run over seeded random orders of the same trades"
- }
+ },
+ "rules_note": "Made with the rules and charges of 22 Dec 2026. They have changed since, so a test run now gives other figures and can fail other criteria; new figures come with Batch 8, the test on all companies."
 }
