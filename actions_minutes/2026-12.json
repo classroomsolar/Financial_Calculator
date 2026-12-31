@@ -8689,9 +8689,29 @@
    "milli_usd": 0,
    "minutes": 0
   },
+  "52976095189": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
   "52976095301": {
    "milli_usd": 0,
    "minutes": 0
+  },
+  "52980202769": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "52980282508": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "52980282545": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "52980282628": {
+   "milli_usd": 6,
+   "minutes": 1
   }
  },
  "schema": "actions_minutes 1"
