@@ -148,11 +148,11 @@ from Monday to Friday. Until it is in, the engine asks NSE's price data whether 
 {"date": "HOLIDAY_DATE", "description": "NAME"}
 ```
 
-*Price jump.* The price fell or rose like a split, but NSE's list has no split on that day. The stock gets no BUY and no stop-loss
+*Price jump.* The price fell or rose like a split or a merger of shares, but NSE's list has none on that day. The stock gets no BUY and no stop-loss
 signal until you say what it was. Look at nseindia.com -> the company -> Corporate actions, and at the quantity in your broker app.
 
-* It WAS a split or bonus: add this row under `rows` in `engine/config/corporate_action_overrides.json`. OLD_BY_NEW = the
-  old number of shares divided by the new number (1:1 bonus = 0.5; face value 10 to 5 = 0.5; face value 10 to 1 = 0.1). The link is the company's or NSE's own notice.
+* It WAS a split, a bonus or a merger of shares: add this row under `rows` in `engine/config/corporate_action_overrides.json`. OLD_BY_NEW = the
+  old number of shares divided by the new number (1:1 bonus = 0.5; face value 10 to 5 = 0.5; face value 10 to 1 = 0.1; merger of shares, face value 1 to 10 = 10). The link is the company's or NSE's own notice.
 
 ```json
 {"symbol": "SYMBOL", "event": "EQUITY_FACTOR", "ex_date": "JUMP_DATE", "factor": OLD_BY_NEW, "source_url": "LINK", "checked_on": "TODAY", "reviewer_note": "WHAT_YOU_SAW"}
