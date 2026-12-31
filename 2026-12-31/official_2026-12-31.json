@@ -1,0 +1,106 @@
+{
+ "schema_version": 1,
+ "kind": "official_redflag_items",
+ "date": "2026-12-31",
+ "updated_at_ist": "2026-12-31T15:35:15+05:30",
+ "counts": {
+  "items": 7,
+  "by_source": {
+   "rbi_press_releases": 7
+  }
+ },
+ "items": [
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 30, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64289",
+   "published_ist": "2026-12-31T09:00:00+05:30",
+   "date_only": false,
+   "raw_text": "(Amount in ₹ crore, Rate in Per cent) MONEY MARKETS @ --> Money Markets @ Volume (One Leg) Weighted Average Rate Range A. Overnight Segment (I+II+III+IV) 6,78,187.30 6.07 4.80-8.40 I. Call Money 15,018.72 6.04 4.80-6.20 II. Triparty Repo 4,82,532.10 6.07 5.75-6.35 III. Market Repo 1,70,796.48 6.0...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-31T15:35:15+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "RBI to conduct Overnight Variable Rate Repo (VRR) auction under LAF on December 31, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64290",
+   "published_ist": "2026-12-31T10:20:00+05:30",
+   "date_only": false,
+   "raw_text": "On a review of current and evolving liquidity conditions, it has been decided to conduct a Variable Rate Repo (VRR) auction on Thursday, December 31, 2026, as under: Sl. No. Notified Amount (₹ crore) Tenor (day) Window Timing Date of Reversal 1 50,000 1 10:30 AM to 11:00 AM January 01, 2027 (Frid...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-31T15:35:15+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Scheduled Banks’ Statement of Position in India as on December 15, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64291",
+   "published_ist": "2026-12-31T10:40:00+05:30",
+   "date_only": false,
+   "raw_text": "(Amount in ₹ crore) SCHEDULED COMMERCIAL BANKS (Including RRBs, SFBs, PBs and LABs) ALL SCHEDULED BANKS 15-Dec-2025 30-Nov-2026 15-Dec-2026 15-Dec-2025 30-Nov-2026 15-Dec-2026 I LIABILITIES TO THE BKG.SYSTEM (A) a) Demand & Time deposits from banks 308549.36 444532.04 459056.53 315722.70 452263.1...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-31T15:35:15+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Underwriting Auction for sale of Government Securities for ₹36,000 crore on January 01, 2027",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64292",
+   "published_ist": "2026-12-31T11:10:00+05:30",
+   "date_only": false,
+   "raw_text": "Government of India has announced the sale (re-issue) of Government Securities, as detailed below, through auction to be held on January 01, 2027 (Friday). As per the extant scheme of underwriting commitment notified on November 14, 2007, the amounts of Minimum Underwriting Commitment (MUC) and t...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-31T15:35:15+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Result of the Overnight Variable Rate Repo (VRR) auction held on December 31, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64293",
+   "published_ist": "2026-12-31T11:25:00+05:30",
+   "date_only": false,
+   "raw_text": "Tenor 1-day Notified Amount (in ₹ crore) 50,000 Total amount of bids received (in ₹ crore) 42,060 Amount allotted (in ₹ crore) 42,060 Cut off Rate (%) 6.02 Weighted Average Rate (%) 6.11 Partial Allotment Percentage of bids received at cut off rate (%) NA Ajit Prasad Deputy General Manager (Commu...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-31T15:35:15+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Cross-border and FX services – Structured Customer Service interface mechanism with the Reserve Bank of India (RBI)",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64294",
+   "published_ist": "2026-12-31T13:15:00+05:30",
+   "date_only": false,
+   "raw_text": "As announced in the Statement on Developmental and Regulatory Policies released along with the Monetary Policy Statement on December 04, 2026 , the Reserve Bank is putting in place a mechanism for a structured customer service interface with the Foreign Exchange Department (FED) across various Of...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-31T15:35:15+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Foreign Direct Investment – Digitisation and Retrieval of Old Records",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64295",
+   "published_ist": "2026-12-31T14:25:00+05:30",
+   "date_only": false,
+   "raw_text": "Indian Companies receiving Foreign Direct Investment (FDI) are required to report the same on the FIRMS (Foreign Investment Reporting and Management System) Portal of the Reserve Bank of India through FC-GPR (Foreign Currency Gross Provisional Return) form. The FIRMS Portal was implemented and ma...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-31T15:35:15+05:30"
+  }
+ ],
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+}
