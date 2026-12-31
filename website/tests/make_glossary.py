@@ -405,7 +405,7 @@ t("bank_model", "Bank / NBFC quality model", "rankings", "learn-ranks",
   "Puts banks on a fair footing.")
 t("completeness_gate", "Completeness gate", "rankings", "learn-ranks",
   "A stock is ranked only when every input it needs is there.",
-  "Quality-lists mode: a current quality score and a full year of prices (fewer than 253 sessions -> INSUFFICIENT_DATA, reason COMPLETENESS_GATE). The older fundamentals path also needed 80% of its quality inputs.",
+  "Quality-lists mode: a current quality score and a full year of prices (fewer than 253 sessions -> INSUFFICIENT_DATA, reason COMPLETENESS_GATE). After more than 20 sessions running without a trade the count begins again. The older fundamentals path also needed 80% of its quality inputs.",
   "Illustration: a stock listed 8 months ago has too little price history -> not ranked.",
   "No rank from half a picture.")
 t("quality_coverage", "Quality coverage", "rankings", "learn-ranks",

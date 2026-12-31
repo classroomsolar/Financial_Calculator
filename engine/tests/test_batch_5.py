@@ -15,6 +15,7 @@ import pytest
 import yaml
 
 import run_daily
+import scoring
 from decision import pipeline, prices
 from decision_helpers import MODEL, env, run
 from ops import nodeploy, schedule_guard, store_verify
@@ -448,3 +449,29 @@ def test_the_trial_writes_nothing_that_is_live():
     on = wf.get("on") or wf.get(True)
     assert on == {"push": {"branches": ["all-companies"], "paths": [".github/all_companies_trial.txt"]}}
     assert "--persist" not in text and "git push" not in text and "daily_run.yml" not in text and "--out /tmp/" in text
+
+
+# ---------------------------------------------------------------- a long pause (D257), found with the prices of 30 Dec 2026
+@pytest.mark.parametrize("pause, back, closes", [
+    (0, 100, 330), (20, 100, 310), (21, 100, 100), (60, 100, 100),      # more than 20 sessions running without a trade: the history begins again
+    (60, 252, 252), (60, 253, 270)])                                   # a pause before the 253 bars that are used changes nothing
+def test_after_a_long_pause_the_price_history_begins_again(tmp_path, pause, back, closes):
+    """NSE's own previous close proves that nothing was traded (no lost bar, S4), so only this rule sees the pause."""
+    e = env(tmp_path)
+    ps = prices.PriceStore(e["store"])
+    cal = ps.calendar([u["symbol"] for u in prices.load_universe(e["universe"])])
+    asof = cal[-1]
+    gone = set(cal[len(cal) - back - pause:len(cal) - back])
+    raw, adj = ([dict(b) for b in f("SYN050") if b["date"] not in gone] for f in (ps.raw, ps.adj))
+    for a, b in zip(raw, raw[1:]):
+        b["prev_close"] = a["close"]
+    ps.raw, ps.adj = (lambda s: raw), (lambda s: adj)
+    p = prices.symbol_prices(ps, "SYN050", asof, cal, MODEL)
+    assert p["ok"] and p["gaps"] == 0 and len(p["closes"]) == closes and p["closes"] == [b["close"] for b in adj][-closes:]
+    feats, missing = scoring.price_features(p["closes"])
+    assert (missing == ["price_history_sessions"] and feats["sessions"] == closes) if closes < 253 else (missing == [])
+    assert p["last_close"] == adj[-1]["close"]                         # a held share keeps its close and its stop-loss
+
+
+def test_the_limit_of_a_pause_stands_in_model_json():
+    assert MODEL["max_pause_sessions"] == 20 and "D257" in MODEL["max_pause_sessions_note"]

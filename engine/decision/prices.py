@@ -34,6 +34,9 @@ Rules (Step 3, PROJECT_MASTER section 7; D12, D15, D16):
     ranked, but no BUY (the pipeline turns a BUY label into HOLD with the reason SURVEILLANCE_SERIES).
   * more than model.json max_price_gap_sessions_12m store sessions without a bar in the last
     lookback_sessions -> INSUFFICIENT_DATA, PRICE_GAPS_IN_LOOKBACK.
+  * a pause of more than model.json max_pause_sessions sessions without any trade inside the last lookback_sessions BARS (D257): the
+    history begins again after it, as for a newly listed company (missing price_history_sessions until 253 bars are there). The
+    not-traded rule proves only that no bar was lost; a 12-month return that starts on a price of 2023 is still none.
   * a stock whose last bar is before the data date -> INSUFFICIENT_DATA, STALE_PRICES.
   * store coverage (audit 9 Dec 2026, CODE-01): store_coverage() counts the universe symbols that have a RAW bar
     on the data date; the pipeline marks the data stale (STORE_INCOMPLETE, no new buys) when the share is below
@@ -486,6 +489,15 @@ def _event_flags(ps, sym: str, e: dict, adj: list[dict], asof: str, window: list
     return dem, res
 
 
+def after_last_pause(dates: list[str], calendar: list[str], n: int, limit: int) -> int:
+    """Index in `dates` (the days with a bar, oldest first) of the first bar after the latest pause of more than `limit` store
+    sessions inside the last n bars; 0 = no such pause. A pause that lies further back does not touch any number of the rank."""
+    for i in range(len(dates) - 1, max(0, len(dates) - n), -1):
+        if bisect.bisect_left(calendar, dates[i]) - bisect.bisect_right(calendar, dates[i - 1]) > limit:
+            return i
+    return 0
+
+
 def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg: dict) -> dict:
     """-> {"ok": bool, "closes", "reasons", "missing", "flags", "last", "last_close", "gaps"} for one symbol.
 
@@ -549,7 +561,8 @@ def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg:
         # percentile pool (no BUY), the close kept, until a reviewed override row clears it in the store
         out.update(reasons=["CA_RESIDUAL_REVIEW"], missing=["reviewed_corporate_action_row"])
         return out
-    out.update(ok=True, closes=[b["close"] for b in adj])
+    start = after_last_pause([b["date"] for b in adj], upto, n, int(cfg.get("max_pause_sessions", 20)))
+    out.update(ok=True, closes=[b["close"] for b in adj[start:]])
     return out
 
 

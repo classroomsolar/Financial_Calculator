@@ -3804,7 +3804,7 @@
     if (row.decision === 'INSUFFICIENT_DATA') {
       var p = (row.components || {}).price || {}, days = num(p.sessions), need = num(p.required);          // D217: a new company waits for a year of prices
       return { zone: 'INSUFFICIENT_DATA', word: 'Cannot say.', text: (row.missing || []).indexOf('price_history_sessions') >= 0 && days !== null && need !== null && days < need ?
-        'It is too new on NSE: ' + days + ' of the ' + need + ' trading days it needs.' : 'Some of its figures are missing.' };
+        'It has too few trading days on NSE: ' + days + ' of the ' + need + ' it needs.' : 'Some of its figures are missing.' };
     }
     if (rank === null) return { zone: 'AVOID', word: 'Weak.', text: (row.reasons || []).some(function (r) { return r === 'LIQUIDITY_BOTTOM_10PCT' || r === 'BELOW_TRADING_LIMIT'; }) ? 'No place in the list: too little of it is traded.' : 'No place in the list: one of its checks failed.' };
     return { zone: 'AVOID', word: 'Weak.', text: place };

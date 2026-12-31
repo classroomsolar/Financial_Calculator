@@ -830,7 +830,7 @@
    "title": "Completeness gate",
    "category": "rankings",
    "plain": "A stock is ranked only when every input it needs is there.",
-   "definition": "Quality-lists mode: a current quality score and a full year of prices (fewer than 253 sessions -> INSUFFICIENT_DATA, reason COMPLETENESS_GATE). The older fundamentals path also needed 80% of its quality inputs.",
+   "definition": "Quality-lists mode: a current quality score and a full year of prices (fewer than 253 sessions -> INSUFFICIENT_DATA, reason COMPLETENESS_GATE). After more than 20 sessions running without a trade the count begins again. The older fundamentals path also needed 80% of its quality inputs.",
    "formula": "No formula - rule: a current quality score and at least 253 price sessions, else INSUFFICIENT_DATA (COMPLETENESS_GATE)",
    "example": "Illustration: a stock listed 8 months ago has too little price history -> not ranked.",
    "why": "No rank from half a picture.",
