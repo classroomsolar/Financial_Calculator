@@ -10,6 +10,13 @@ below knows as a company, and the 500 themselves. NSE keeps SME shares in a segm
   left out, `waiting`         a symbol no source knows yet, for instance a company listed last week. It is named in the manifest,
                               never guessed. It needs 253 sessions before it can be ranked (D217), and the company file is renewed
                               every June and December (D238), so it is known in time.
+  a new symbol                (audit 1, P7-2) a reviewed row of symbol_renames.json carries everything the sources know under the old
+                              symbol over to the new one. Without a row the new symbol waits; when its first previous close is the
+                              last close of a symbol that ended the day before (--store, --first-quotes), the pair is named under
+                              `rename_to_review` and the company stays on the list under its old symbol, without a series: a held
+                              share is then a case for a person, never "no longer on the list".
+  gone from the segment       (P7-7, D240 (1)) a member of the 500 that NSE moved to BZ or suspended stays for the sell rules, with an
+                              empty series and its name under `not_in_segment`; the price store blocks a Buy.
 SOURCES, the first one that answers wins:
   1. nifty500.csv                      sector of NSE Indices, reviewed bank / lender types
   2. NSE Indices' Total Market list    sector and ISIN of the 750 largest
@@ -17,15 +24,20 @@ SOURCES, the first one that answers wins:
                                        words of NSE Indices' own classification, and whether it files its accounts as a lender
 The basic industry fixes industry, sector and macro sector through the guideline (nse_industry_structure.json). When it does not
 fit the sector NSE Indices gives, that sector stays, the finer levels stay empty and the manifest names the company.
-lender_or_insurer (D237 (4)): "yes" when source 3 calls it a lender or our own type is bank, nbfc or insurer; "no" when neither;
-empty when nobody says so, also when source 3 only says "no lender" and the industry is not known (it files insurers as ordinary
-companies). The quality score asks these companies no question about debt.
+lender_or_insurer (D237 (4)): "yes" when source 3 calls it a lender, our own type is bank, nbfc or insurer, or our own list
+lending_groups.csv says that the GROUP lends (source 3 looks at the parent company, the accounts are those of the group; audit 1,
+P7-3); "no" when none does; empty when nobody says so, also when source 3 only says "no lender" and the industry is not known (it
+files insurers as ordinary companies) or only as far as "Finance" or "Capital Markets" (P7-4). The quality score asks these
+companies no question about debt.
 
 The live engine does not read this list before Batch 9 (plan/Plan.md 3z).
 
 CLI:
   python engine/universe/all_companies.py build --symbols nse_equity_symbols.csv --asof YYYY-MM-DD [--sme FILE]
+                                                [--store DIR ...] [--first-quotes FILE]
   --sme: NSE's own list of SME shares, {"read_at", "stocks": {symbol: series}}; one of them on the list = refused
+  --store, --first-quotes: to name renames without a row: price stores (which symbols ended, at what close), and NSE's first quote
+  of the waiting symbols, {symbol: {"date", "prev_close"}}
 Exit 0 written, 1 refused (the old list stays).
 """
 from __future__ import annotations
@@ -42,11 +54,12 @@ ENGINE = Path(__file__).resolve().parents[1]
 if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 
-from universe import classify, constituents  # noqa: E402
+from universe import classify, constituents, renames  # noqa: E402
 
 CONFIG_DIR = constituents.CONFIG_DIR
 OUT, MANIFEST = CONFIG_DIR / "all_companies.csv", CONFIG_DIR / "all_companies_manifest.json"
 DETAILS, DETAILS_SOURCE = CONFIG_DIR / "company_details.csv", CONFIG_DIR / "company_details_source.json"
+LENDING_GROUPS = CONFIG_DIR / "lending_groups.csv"
 TOTAL_MARKET = CONFIG_DIR / "lists_2026-12-16" / "ind_niftytotalmarket_list.csv"
 COLUMNS = classify.OUTPUT_COLUMNS + ["in_nifty500", "lender_or_insurer"]
 DETAIL_COLUMNS = ["symbol", "company_name", "industry_name", "lender", "source"]
@@ -58,6 +71,8 @@ TYPE_OF = {"Public Sector Bank": "bank", "Private Sector Bank": "bank", "Other B
            "Financial Institution": "nbfc", "Housing Finance Company": "nbfc", "Microfinance Institutions": "nbfc",
            "Non Banking Financial Company (NBFC)": "nbfc",
            "General Insurance": "insurer", "Life Insurance": "insurer", "Other Insurance Companies": "insurer"}
+TYPE_OF_INDUSTRY = {"Banks": "bank", "Insurance": "insurer"}        # when the source names only the industry above
+LENDERS_HIDE_IN = ("Finance", "Capital Markets")                       # ... and here it says nothing about lending
 
 
 class CompanyListError(Exception):
@@ -83,18 +98,38 @@ def _one_each(rows: list[dict], what: str) -> dict:
     return {r["symbol"]: r for r in rows}
 
 
-def _financial_type(basic: str, lender: str) -> str:
-    return TYPE_OF.get(basic) or ("nbfc" if lender == "yes" else "other_financial")
+def _financial_type(industry: str, basic: str, lender: str) -> str:
+    """'' = not known: only the industry above the basic one is named, and lenders and others stand in it side by side."""
+    if basic:
+        return TYPE_OF.get(basic) or ("nbfc" if lender == "yes" else "other_financial")
+    return TYPE_OF_INDUSTRY.get(industry) or ("nbfc" if lender == "yes" else "" if industry in LENDERS_HIDE_IN else "other_financial")
+
+
+def _carried(rows: dict, listed: dict, renamed: dict, done: dict) -> dict:
+    """A source that still holds a company under its old symbol gives it under the new one (reviewed renames, {old: new})."""
+    out = dict(rows)
+    for old, new in renamed.items():
+        if old in out and new in listed and old not in listed:
+            row = out.pop(old)
+            out.setdefault(new, {**row, "symbol": new})
+            done[old] = new
+    return out
 
 
 def build(symbols: list[dict], nifty500: list[dict], total_market: list[dict], details: list[dict], structure: dict, *, asof: str,
-          not_companies=()) -> tuple[list[dict], dict]:
-    """-> (rows with COLUMNS, sorted by symbol; report for the manifest)."""
-    listed, n500 = _one_each(symbols, "NSE's list"), _one_each(nifty500, "nifty500.csv")
-    market, det = _one_each(total_market, "Total Market list"), _one_each(details, "company_details.csv")
+          not_companies=(), renamed: dict | None = None, lending_groups=(), ended: dict | None = None,
+          began: dict | None = None) -> tuple[list[dict], dict]:
+    """-> (rows with COLUMNS, sorted by symbol; report for the manifest). renamed {old symbol: symbol now}, the reviewed rows;
+    lending_groups: symbols; ended {symbol: (last session, close)}, began {symbol: (first session, previous close)}."""
+    listed, done = _one_each(symbols, "NSE's list"), {}
+    n500, market, det = (_carried(_one_each(rows, what), listed, renamed or {}, done) for rows, what in
+                         ((nifty500, "nifty500.csv"), (total_market, "Total Market list"), (details, "company_details.csv")))
+    unknown_now = {s for s in listed if not (s in n500 or s in market or s in det) and s not in not_companies}
+    review = [r for r in renames.candidates({s: x for s, x in (ended or {}).items() if s not in listed and (s in n500 or s in market or s in det)},
+                                            {s: x for s, x in (began or {}).items() if s in unknown_now})]
     levels, macro, aliases = _levels(structure), structure["sector_macro"], structure["aliases"]
-    out, waiting, funds, conflicts, unknown = [], [], [], [], {}
-    for sym in sorted(set(listed) | set(n500)):
+    out, waiting, funds, conflicts, unknown, gone = [], [], [], [], {}, []
+    for sym in sorted(set(listed) | set(n500) | {r["old"] for r in review}):
         own, tm, d = n500.get(sym), market.get(sym), det.get(sym)
         if not (own or tm or d) or sym in not_companies:
             if own or tm or d:
@@ -121,13 +156,18 @@ def build(symbols: list[dict], nifty500: list[dict], total_market: list[dict], d
         if own:
             ftype = own["financial_type"]
         else:
-            ftype = "" if not fin else "none" if fin == "no" else _financial_type(basic, d["lender"])
-        lender = "yes" if d["lender"] == "yes" or ftype in LENDER_TYPES else \
-            "no" if (d["lender"] == "no" and sector) or ftype == "none" or own else ""
+            ftype = "" if not fin else "none" if fin == "no" else _financial_type(industry, basic, d["lender"])
+        lender = "yes" if d["lender"] == "yes" or ftype in LENDER_TYPES or sym in lending_groups else \
+            "no" if (d["lender"] == "no" and ftype) or ftype == "none" or own else ""
         if d["lender"]:
             src.append(f"lender: {d['source']}")
+        if sym in lending_groups:
+            src.append(f"lending group: {LENDING_GROUPS.name}")
+        series = listed[sym]["series"] if sym in listed else own["series"] if own and own["series"] not in SERIES else ""
+        if not series:
+            gone.append(sym)
         out.append({"symbol": sym, "company_name": (own or tm or d)["company_name"], "isin": (own or tm or {}).get("isin", ""),
-                    "series": listed[sym]["series"] if sym in listed else own["series"],
+                    "series": series,
                     "nifty_industry": (own or tm or {}).get("nifty_industry", ""), "macro_sector": macro.get(sector, ""),
                     "sector": sector, "industry": industry, "basic_industry": basic, "is_financial": fin, "financial_type": ftype,
                     "classification_source": "; ".join(src), "asof": asof, "in_nifty500": "yes" if own else "no",
@@ -139,6 +179,8 @@ def build(symbols: list[dict], nifty500: list[dict], total_market: list[dict], d
               "no_industry": [r["symbol"] for r in out if not r["sector"]],
               "lender_not_known": [r["symbol"] for r in out if not r["lender_or_insurer"]],
               "conflicts": conflicts, "unknown_industry_names": unknown,
+              "renamed": done, "rename_to_review": review, "not_in_segment": gone,
+              "lending_groups_not_on_the_list": sorted(set(lending_groups) - {r["symbol"] for r in out}),
               "left_out": {"not_a_company": funds, "waiting": waiting}}
     return out, report
 
@@ -160,11 +202,20 @@ def read_details(path: Path = DETAILS) -> list[dict]:
     return rows
 
 
+def read_lending_groups(path: Path = LENDING_GROUPS) -> set[str]:
+    with open(path, encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    if any(not all(r.get(k) for k in ("symbol", "why", "source", "reviewed_by", "reviewed_on")) for r in rows):
+        raise CompanyListError(f"{Path(path).name}: a row without a reason, a source or a date")
+    return set(_one_each(rows, Path(path).name))
+
+
 def committed_inputs() -> dict:
-    """The three sources that stand in the repo; NSE's symbol list comes from branch market-data."""
+    """The sources that stand in the repo; NSE's symbol list comes from branch market-data."""
+    from decision.ledger import rename_map
     return {"nifty500": classify.read_universe(CONFIG_DIR / "nifty500.csv"),
             "total_market": constituents.parse(TOTAL_MARKET.read_bytes()), "details": read_details(),
-            "structure": classify.load_structure(),
+            "structure": classify.load_structure(), "renamed": rename_map(), "lending_groups": read_lending_groups(),
             "not_companies": set(json.loads(DETAILS_SOURCE.read_text(encoding="utf-8"))["not_companies"])}
 
 
@@ -174,6 +225,8 @@ def main(argv=None) -> int:
     b.add_argument("--symbols", required=True, help="nse_equity_symbols.csv of branch market-data")
     b.add_argument("--asof", required=True, help="the day of that list")
     b.add_argument("--sme", help="NSE's own list of SME shares (json)")
+    b.add_argument("--store", action="append", default=[], help="a price store: which symbols ended")
+    b.add_argument("--first-quotes", help="NSE's first quote of the waiting symbols (json)")
     b.add_argument("--out", default=str(OUT))
     b.add_argument("--manifest", default=str(MANIFEST))
     a = ap.parse_args(argv)
@@ -183,7 +236,10 @@ def main(argv=None) -> int:
         odd = sorted({r["series"] for r in symbols} - set(SERIES))
         if odd:
             raise CompanyListError(f"NSE's list has series {odd}: decide first whether they belong on the list")
-        rows, rep = build(symbols, asof=a.asof, **committed_inputs())
+        first = json.loads(Path(a.first_quotes).read_text(encoding="utf-8")) if a.first_quotes else {}
+        ended, began = renames.ended_and_began(a.store)
+        began.update({s: (q["date"], q["prev_close"]) for s, q in first.items()})
+        rows, rep = build(symbols, asof=a.asof, ended=ended, began=began, **committed_inputs())
         sme = json.loads(Path(a.sme).read_text(encoding="utf-8")) if a.sme else None
         inside = sorted({r["symbol"] for r in rows} & set(sme["stocks"])) if sme else []
         if inside:
@@ -202,8 +258,14 @@ def main(argv=None) -> int:
            "decision": "D216, D237 (4), D240",
            "sme_check": {"nse_sme_shares": len(sme["stocks"]), "read_at": sme["read_at"], "on_this_list": 0} if sme else None, "sources": {
                "symbols": symbol_master.SOURCE, "sector_and_isin": "nifty500.csv and " + TOTAL_MARKET.relative_to(CONFIG_DIR).as_posix(),
-               "industry_and_lender": "company_details.csv, see company_details_source.json"}, **rep}
+               "industry_and_lender": "company_details.csv, see company_details_source.json",
+               "groups_that_lend": LENDING_GROUPS.name, "new_symbols": renames.RENAMES_FILE.name}, **rep}
     Path(a.manifest).write_text(json.dumps(man, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    for r in rep["rename_to_review"]:
+        print(f"::warning::{r['new']} looks like the new symbol of {r['old']} (last close {r['old_last_close']} on {r['last_old_session']}, first "
+              f"previous close the same on {r['first_new_session']}): look, then add the row to engine/config/symbol_renames.json")
+    if rep["lending_groups_not_on_the_list"]:
+        print(f"::warning::{LENDING_GROUPS.name}: not on the list: {', '.join(rep['lending_groups_not_on_the_list'])}")
     print(f"ALL_COMPANIES {rep['companies']} companies, industry known for {rep['industry_known']}, lenders and insurers "
           f"{rep['lender_or_insurer']}, waiting {len(rep['left_out']['waiting'])}, conflicts {len(rep['conflicts'])}")
     return 0

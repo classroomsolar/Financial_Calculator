@@ -4,7 +4,8 @@
 The fetching is backfill.py's own (`run`, `verify`): same store format, checks and manifest, so Batch 5 can go on with both stores.
 This file adds only what a first load of about 2,100 companies needs (job .github/workflows/all_prices.yml):
   symbols   the list for this run, companies without a stored price first
-  left      how many companies have not been asked yet, or failed only once
+  left      how many companies have not been asked yet (for the newest day of the store), failed only once, wait for the prices under
+            their old symbol (a reviewed rename) or for the quarters an older first load left out (audit 1, P6-4, P6-7)
   window    the hours in which the load may ask NSE: outside the morning and the evening chain
   coverage  one row per company: first and last day, sessions, gaps, corporate actions, what is missing
 
@@ -50,17 +51,29 @@ def manifest(st) -> dict:
     return store.load_json(Path(st) / "manifest.json", backfill.new_manifest())
 
 
+def _older_prices_missing(s: str, man: dict) -> bool:
+    """A stored company whose prices under its old symbol, or behind two empty quarters, were never asked."""
+    e, target, row = man["symbols"].get(s) or {}, man.get("target_session"), backfill._rename_row(s)
+    if not target or not e.get("last_date"):
+        return False
+    start = backfill.months_back(dt.date.fromisoformat(target), backfill.HISTORY_MONTHS).isoformat()
+    return backfill._walk_pending(e) or bool(row and backfill._stitch_pending(e, row, start, target))
+
+
 def in_order(symbols: list[str], man: dict) -> list[str]:
-    """Never stored first: a load that goes on after a new session does not bring the finished ones up to date before that."""
-    return sorted(symbols, key=lambda s: bool((man["symbols"].get(s) or {}).get("last_date")))      # stable
+    """Never stored first, then those whose older prices are missing: a load that goes on after a new session does not bring the
+    finished ones up to date before that."""
+    return sorted(symbols, key=lambda s: 0 if not (man["symbols"].get(s) or {}).get("last_date") else
+                  1 if _older_prices_missing(s, man) else 2)                                                # stable
 
 
 def left(symbols: list[str], man: dict) -> list[str]:
-    """Not asked yet, or failed in one job run only (a second run asks once more; then the reason stands in the coverage)."""
+    """Not asked yet for the newest day of the store, older prices missing, or failed in one job run only (a second run asks once more;
+    then the reason stands in the coverage)."""
     out = []
     for s in symbols:
         e = man["symbols"].get(s) or {}
-        if not e.get("attempted_target") or (e.get("status") == "failed" and int((e.get("tries") or {}).get("n") or 0)
+        if not e.get("attempted_target") or e["attempted_target"] != man.get("target_session") or _older_prices_missing(s, man) or (e.get("status") == "failed" and int((e.get("tries") or {}).get("n") or 0)
                                              < backfill.MAX_ATTEMPTS_PER_RUN):
             out.append(s)
     return out

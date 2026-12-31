@@ -1,7 +1,7 @@
 {
  "file": "all_companies.csv",
  "asof": "2026-12-28",
- "sha256": "6916c9303cc43d5f8bb6a6d90ee87e7a6b97bba80c270899b112e5f6e95e7339",
+ "sha256": "fbea78caca257879ca1e91bfffffca6081b3abd2ef7fac2bf28d5c5fc89c3ce5",
  "decision": "D216, D237 (4), D240",
  "sme_check": {
   "nse_sme_shares": 573,
@@ -11,7 +11,9 @@
  "sources": {
   "symbols": "NSE official MCP endpoint https://mcp.nseindia.in/cmmkt/mcp (cm_get_equity_stocks, prefix-paged; count from cm_get_allstocks_status)",
   "sector_and_isin": "nifty500.csv and lists_2026-12-16/ind_niftytotalmarket_list.csv",
-  "industry_and_lender": "company_details.csv, see company_details_source.json"
+  "industry_and_lender": "company_details.csv, see company_details_source.json",
+  "groups_that_lend": "lending_groups.csv",
+  "new_symbols": "symbol_renames.json"
  },
  "companies": 2625,
  "in_nifty500": 500,
@@ -23,8 +25,8 @@
  "industry_known": 2612,
  "lender_or_insurer": {
   "not known": 12,
-  "no": 2454,
-  "yes": 159
+  "no": 2446,
+  "yes": 167
  },
  "no_industry": [
   "ANJALILAB",
@@ -63,6 +65,10 @@
   }
  ],
  "unknown_industry_names": {},
+ "renamed": {},
+ "rename_to_review": [],
+ "not_in_segment": [],
+ "lending_groups_not_on_the_list": [],
  "left_out": {
   "not_a_company": [
    "ABGSEC",

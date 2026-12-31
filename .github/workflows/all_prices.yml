@@ -3,7 +3,9 @@
 # Writes only branch market-data-all; never main, never market-data. Nothing live reads that branch.
 # It asks NSE only outside the morning and the evening chain (engine/universe/all_prices.py window); a part that starts in
 # between waits. Resumable: a stored company costs no call, so a new run goes on where the last one ended.
-# Loads: 29 Dec 2026 (2,124 companies, run 52560668050); 30 Dec 2026 (ANJALILAB and SUDARSHAN, on the list since that night).
+# Loads: 29 Dec 2026 (2,124 companies, run 52560668050); 30 Dec 2026 (ANJALILAB and SUDARSHAN, on the list since that night);
+# 31 Dec 2026 (audit 1, step 11: the prices of 89 renamed companies under their old symbol, the quarters behind two empty ones for the
+# late starters, five mergers of shares; and every company brought to the newest day).
 # Start: a push of this file to branch all-companies (a workflow that is not on main cannot be started by hand). This file
 # goes with the batch that takes the prices over.
 name: all-prices
@@ -17,7 +19,7 @@ concurrency:
   group: all-prices
   cancel-in-progress: false
 jobs:
-  trial:                         # three companies into a folder that is thrown away: one that came from SME, two ordinary ones
+  trial:                         # four companies into a folder that is thrown away: one that came from SME, one renamed, two ordinary ones
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -28,15 +30,18 @@ jobs:
         with:
           python-version: "3.11"
       - run: |
-          printf 'symbol,\nDOLLEX,\n20MICRONS,\nLLOYDSME,\n' > /tmp/three.csv
-          python engine/universe/backfill.py run --store /tmp/trial --universe /tmp/three.csv --run-id trial
+          printf 'symbol,\nDOLLEX,\n20MICRONS,\nLLOYDSME,\nCCAVENUE,\n' > /tmp/four.csv
+          python engine/universe/backfill.py run --store /tmp/trial --universe /tmp/four.csv --run-id trial
           python - <<'EOF'
           import json
           s = json.load(open("/tmp/trial/manifest.json"))["symbols"]
           for k, e in s.items():
-              print(k, {x: e.get(x) for x in ("status", "first_date", "last_date", "rows", "series_counts", "sme_sessions", "flags")})
-          assert len(s) == 3 and all(e["status"] == "ok" for e in s.values())
+              print(k, {x: e.get(x) for x in ("status", "first_date", "last_date", "rows", "series_counts", "sme_sessions", "stitched_from", "flags", "notes")})
+          assert len(s) == 4 and all(e["status"] == "ok" for e in s.values())
           assert s["DOLLEX"]["sme_sessions"]["last"] < s["DOLLEX"]["first_date"] and "SM" not in s["DOLLEX"]["series_counts"]
+          c = s["CCAVENUE"]      # joined with INFIBEAM; the merger of shares of Oct 2026 and the bonus of 2022 each counted once
+          assert c["stitched_from"]["old"] == "INFIBEAM" and c["rows"] > 1200 and not [f for f in c["flags"] if f.startswith("UNEXPLAINED")]
+          assert {a["exDate"]: a["factor"] for a in c["corporate_actions"]["applied"]} == {"2022-03-14": 0.5, "2026-10-13": 10.0}
           EOF
   load:
     needs: trial
@@ -73,7 +78,7 @@ jobs:
             [ "$mins" -gt 0 ] || { echo "time used up; the next part goes on"; break; }
             pass=$((pass+1)); rc=0
             python engine/universe/all_prices.py symbols --store store --out /tmp/symbols.csv
-            python engine/universe/backfill.py run --store store --universe /tmp/symbols.csv --max-symbols "$BATCH" \
+            python engine/universe/backfill.py run --store store --universe /tmp/symbols.csv --max-symbols "$BATCH" --whole-walk \
               --budget-minutes "$mins" --run-id "$GITHUB_RUN_ID" > run.log 2>&1 || rc=$?
             grep -E 'FAILED|NO BAR|^target' run.log | cut -c1-250 || true
             echo "part ${{ matrix.part }} pass $pass exit $rc $(date -u +%FT%TZ)"

@@ -77,7 +77,7 @@ MAX_REPAIR_CALLS = 40      # 1-month re-queries per symbol per run (covers ~3 ye
 RETRY_UNRESOLVED_MONTHS, RETRY_UNRESOLVED_DAYS = 3, 7     # 07-8: recent collision dates are asked again once a week
 MAX_ATTEMPTS_PER_RUN = 2   # 07-1: a failed symbol is tried once more in the same job run (run id), then left
 QUARANTINED = "quarantined"
-MAX_EMPTY_CHUNKS = 2       # stop going back after 6 months with no data (listing date reached)
+WALK_REV = 2               # audit 1, P6-7: 2 = every quarter back to the start was asked (before: it stopped after two empty ones)
 SURVIVORSHIP_LIMIT = (
     "The universe is TODAY's Nifty 500 list (niftyindices ind_nifty500list.csv, dated snapshot). Past "
     "Nifty 500 membership is NOT point-in-time: no official historical constituent file was found on "
@@ -132,26 +132,22 @@ class Fetcher:
             raise
 
     def chunks(self, tool: str, key: str, name: str, chunk_months: int, end: str, stop_at: str) -> tuple[list, list]:
-        """Walk back in chunks from `end` until a row on/before `stop_at` is seen, the window is
-        exhausted, or MAX_EMPTY_CHUNKS chunks in a row bring nothing. -> (rows, notes); SourceDataError: see rows()."""
-        rows, notes, empty = [], [], 0
+        """Walk back in chunks from `end` until a row on/before `stop_at` is seen or the window is exhausted. Every chunk is
+        asked, also after empty ones: a share can be away from NSE for years and come back (audit 1, P6-7; DATA-05: KENNAMET
+        and KIRLFER, no rows from Oct 2023 to Apr 2026). -> (rows, notes); SourceDataError: see rows()."""
+        rows, notes, empty = [], [], []
         cur = end
         stop = dt.date.fromisoformat(stop_at)
         for _ in range(HISTORY_MONTHS // chunk_months + 2):
             data, none = self.rows(tool, {key: name, "months": chunk_months, "endDate": cur})
             got = [r for r in data["data"] if r.get("date")]
             if none:
-                notes.append(f"chunk ending {cur}: {none[:160]}")
+                empty.append(cur)
+                words = none
             if got:
-                empty = 0
                 rows.extend(got)
                 earliest = min(r["date"] for r in got)
                 if earliest <= stop_at:
-                    break
-            else:
-                empty += 1
-                if empty >= MAX_EMPTY_CHUNKS:
-                    notes.append(f"stopped: {MAX_EMPTY_CHUNKS} chunks in a row without data before {cur}")
                     break
             nxt = data.get("next_end_date")
             cur_d = dt.date.fromisoformat(cur) if cur != "today" else today_ist()
@@ -161,6 +157,9 @@ class Fetcher:
             if nxt_d < stop:
                 break
             cur = nxt_d.isoformat()
+        if empty:
+            notes.append(f"{len(empty)} chunk(s) without data, ending {empty[0]}" + (f" to {empty[-1]}" if len(empty) > 1 else "")
+                         + f": {words[:160]}")
         return rows, notes
 
 
@@ -245,8 +244,14 @@ def _offline_upgrade(e: dict, target: str) -> bool:
         and e.get("ca_checked_through") == target and ca.get("status") == "ok" and "split_bonus_events" in ca
 
 
-def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dict:
-    """Bring one symbol up to `target`. Returns its manifest entry (also stored in man)."""
+def _walk_pending(e: dict) -> bool:
+    """audit 1, P6-7: a stored symbol that starts late and whose first load may have stopped at two empty quarters."""
+    return e.get("status") == "ok" and bool(e.get("history_starts_late")) and int(e.get("walk_rev") or 1) < WALK_REV
+
+
+def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str, whole_walk: bool = False) -> dict:
+    """Bring one symbol up to `target`. Returns its manifest entry (also stored in man). whole_walk: a late starter of an older
+    first load (_walk_pending) is asked for every quarter once more."""
     entry = man["symbols"].get(sym, {})
     old = store.read_bars(store.raw_path(st, sym))
     start = months_back(dt.date.fromisoformat(target), HISTORY_MONTHS).isoformat()
@@ -258,6 +263,13 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
         notes = [f"QUARANTINE_REFETCH: {entry['quarantine'].get('date')} not confirmed; refetched in full"]
         merged = _full_refetch(f, sym, target, start, old, entry, notes, entry["quarantine"].get("date"))
         merged, repairs = _repair_series(f, sym, [b for b in merged if b["date"] <= target], entry)
+        return _store_and_adjust(st, man, f, sym, target, start, merged, entry, notes, repairs)
+    if whole_walk and old and _walk_pending(entry):
+        merged = [b for b in _full_refetch(f, sym, target, start, old, entry, notes) if b["date"] <= target]
+        merged, repairs = _repair_series(f, sym, merged, entry)
+        entry["walk_rev"] = WALK_REV
+        if merged[0]["date"] < old[0]["date"]:
+            notes.append(f"EARLIER_BARS: {sum(1 for b in merged if b['date'] < old[0]['date'])} session(s) before {old[0]['date']} found")
         return _store_and_adjust(st, man, f, sym, target, start, merged, entry, notes, repairs)
     if old and old[-1]["date"] >= target and _dividends_pending(entry, target):
         # batch B2 (contract 6C-M1): an entry stored before dividend rows were kept gets ONE full-window
@@ -286,6 +298,7 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
     elif not old:
         rows, notes = f.chunks("get_stock_history", "symbol", sym, 3, target, start)
         merged = store.bars_from_mcp(rows)
+        entry["walk_rev"] = WALK_REV
     else:
         merged = old
     merged = [b for b in merged if b["date"] <= target]
@@ -404,12 +417,19 @@ _RENAMES: dict | None = None
 _OVERRIDES: dict | None = None
 
 
-def _ca_override_rows(sym: str) -> list[dict]:
-    """The ACCEPTED reviewed corporate-action override rows of `sym` (engine/config/corporate_action_overrides.json)."""
+def _ca_override_rows(sym: str, stitched_from: dict | None = None) -> list[dict]:
+    """The ACCEPTED reviewed corporate-action override rows of `sym` (engine/config/corporate_action_overrides.json). A company
+    whose history under its old symbol is joined (manifest stitched_from) keeps the rows of the old symbol up to its last
+    session (audit 1, P6-4: the bonus of INFIBEAM of 2022 is one of CCAVENUE); a row of its own on the same day wins."""
     global _OVERRIDES
     if _OVERRIDES is None:
         _OVERRIDES = ca_overrides.load()
-    return _OVERRIDES["accepted"].get(sym) or []
+    rows = list(_OVERRIDES["accepted"].get(sym) or [])
+    sf = stitched_from or {}
+    if sf.get("old") and sf.get("last_old_session"):
+        own = {r["ex_date"] for r in rows}
+        rows += [r for r in _OVERRIDES["accepted"].get(sf["old"]) or [] if r["ex_date"] <= sf["last_old_session"] and r["ex_date"] not in own]
+    return rows
 
 
 def _rename_row(sym: str) -> dict | None:
@@ -477,7 +497,7 @@ def _adjusted(st: Path, sym: str, raw: list[dict], actions: list[dict] | None, e
                                  for a in actions if a.get("actionType") == "DIVIDEND"]
         ca["dividend_lookup"] = {"status": "ok", "target": target}
         # batch 6C step 6.4 (decision 9, DATA-07): reviewed overrides first; NSE's own list is kept beside them
-        rows = _ca_override_rows(sym)
+        rows = _ca_override_rows(sym, entry.get("stitched_from"))
         if rows:
             nse_actions = [dict(a) for a in actions]
             actions, ov_report = ca_overrides.apply(sym, actions, raw, rows)
@@ -767,7 +787,7 @@ def latest_session(f: Fetcher) -> str:
 
 def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = None,
         budget_s: float | None = None, clock=time.monotonic, log=print, sector_indices: list[str] | None = None,
-        run_id: str = "") -> int:
+        run_id: str = "", whole_walk: bool = False) -> int:
     st = Path(st)
     man = store.load_json(st / "manifest.json", new_manifest())
     man.setdefault("symbols", {})
@@ -804,6 +824,8 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
             pass                                   # DATA-02: a complete symbol still gets its rename stitch once
         elif e.get("quarantine") and (e.get("tries") or {}).get("key") != run_key:
             pass                                   # 07-1: a quarantined symbol is refetched once per job run
+        elif whole_walk and _walk_pending(e):
+            pass                                   # P6-7: the quarters behind two empty ones were never asked
         elif (_complete(e, target) or (len(marked) <= limit and _no_bar(e, target))) \
                 and not _dividends_pending(e, target):
             continue                               # batch B2: an entry without dividend rows is read once more
@@ -815,7 +837,7 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
         if (max_symbols is not None and done_now >= max_symbols) or (budget_s is not None and clock() - t0 > budget_s):
             break
         try:
-            e = update_symbol(st, man, f, sym, target)
+            e = update_symbol(st, man, f, sym, target, whole_walk)
             log(f"{sym}: {e.get('status')} {e.get('first_date')}..{e.get('last_date')} rows {e.get('rows')} "
                 f"ca {e.get('corporate_actions', {}).get('status')} calls {f.calls}")
         except (McpError, net.HttpError, SourceDataError) as ex:
@@ -1588,6 +1610,7 @@ def main(argv=None) -> int:
     r.add_argument("--max-symbols", type=int)
     r.add_argument("--budget-minutes", type=float)
     r.add_argument("--ledger", help="paper-ledger checkout: the model's held stocks outside the universe are fetched too")
+    r.add_argument("--whole-walk", action="store_true", help="late starters of an older first load: ask every quarter once more (P6-7)")
     v = sub.add_parser("verify")
     v.add_argument("--store", required=True)
     v.add_argument("--universe", required=True)
@@ -1605,7 +1628,7 @@ def main(argv=None) -> int:
             if err:
                 print(f"SECTOR_INDEX_FAILED sector_index_map.json not read ({err}); no sectoral indices this run")
             return run(Path(a.store), symbols + held_model_symbols(a.ledger, symbols), f, max_symbols=a.max_symbols, budget_s=budget, sector_indices=sec,
-                       run_id=a.run_id)
+                       run_id=a.run_id, whole_walk=a.whole_walk)
         rep = verify(Path(a.store), symbols, f, a.checks, run_id=a.run_id)
         sc = rep.get("spot_checks", {})
         failures = verify_failures(rep)
