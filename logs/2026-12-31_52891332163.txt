@@ -1,0 +1,34 @@
+daily-run success | mode morning | event workflow_dispatch | commit 1f103ebf7fa7bed96c5a9ca06b179cf97a3c1a8a | run 52891332163 | 2026-12-31T03:09:19Z
+--- pytest
+todays_list FINAL (morning): BUY 10 (no New marks) [SYN067:5/8, SYN113:5/8, SYN109:5/8, SYN108:5/8, SYN055:5/8, SYN081:5/8, SYN056:5/8, SYN064:5/8, SYN094:5/8, SYN027:5/8] (checks passed) | paper portfolio buys on this close (weekly check) no | WATCH 10 (not good enough 7, SURVEILLANCE_SERIES 0) | buy_status OPEN | news PARTIAL (FE=READ ET=READ Mint=PARTIAL BS=READ NSE_FILINGS=MISSING OFFICIAL_RED_FLAGS=READ HEADLINES=READ) | sha256:kmbgeegapoal
+sources market_data_store=ok, universe_list=disabled, liquidity_screen=ok, quality_lists=ok, fundamentals_file=ok, fundamentals_financials_file=ok, newspaper_reader=stale, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=disabled, red_flags_archive=disabled, filings_link=disabled, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, algo_engine=ok, amfi_nav=failed, mfapi=ok, nse_holiday_calendar=ok, constants_expiry=ok, session_check=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok, benchmark_tri=ok, weekly_ranks=disabled, peak_staircase=ok, case_against_stats=ok, case_against_events=disabled, sector_trend=stale, order_helpers=ok, news_layer=ok, todays_list=ok, month_end_closes=ok, market_context=disabled, live_prices=disabled
+PASS /tmp/dry_run_latest.json: 142 watchlist, 1 MF NAVs, 7 news clusters, regime RISK_ON, schema 2.1: 7 actions, 5 red flags, contract OK, todays_list FINAL: 10 BUY, 10 WATCH, news PARTIAL
+--- news feeds
+news feeds ok: 8 ok, 0 empty, 0 failed of 8; 234 headlines (285 before de-duplication), 45 with an NSE symbol, 2 SUSPECTED red-flag headlines -> .data/news-feeds/2026-12-31/news_feeds_2026-12-31.json
+window 2026-12-30T15:30:00+05:30 .. 2026-12-31T08:38:02+05:30
+  et_markets: ok (10 in window of 50)
+--- NSE filings runner (RU-2)
+filings-runner: morning -> 2026-12-31 (mode source, window from 2026-12-30T08:38+05:30)
+filings-runner: feeds Announcements=ok, Financial Results=stale_source, Corporate Actions=ok, Board Meetings=quiet, Reason For Encumbrance=undated, Insider Trading=quiet
+filings-runner: 205 item(s) in the window, 0 red-flag fact(s) built, 0 unresolved, 0 rejected; file 2 item(s) (0 new), status OK
+filings-runner: pushed to filings-facts
+--- run_daily
+market-data store check: VERIFIED (verified)
+live prices NOT_APPLICABLE: published outside market hours (PRE_OPEN): no live price
+live-price guard NOT_APPLICABLE: published outside market hours (PRE_OPEN): no live price
+red-flag archive: wrote 2 file(s) (2026-12-30/official_2026-12-30.json, 2026-12-31/run_2026-12-31_morning.json)
+paper ledger: 44 event(s), head e572-ec6b-fecf-adad-967f-4466-5777-0ff4-9575-e7ef-cf7a-9d23-3160-14b0-2139-4dc3, anchor checked
+price_history.json written: /home/runner/work/Financial_Calculator/Financial_Calculator/website/data/price_history.json (500 symbols x 260 sessions)
+own_money.json written: TRI OK 2005-04-01 to 2026-12-24
+mode morning
+NOTE QUALITY_MEMBER_WITHOUT_ROW: 3MINDIA, JSWDULUX, LATENTVIEW, MAPMYINDIA, SAREGAMA, SONATSOFTW - on a quality list, but in no row of the company file: gone from the Nifty 500, or a new symbol without a row in symbol_renames.json
+NOTE NEW_QUALITY_SNAPSHOT_PENDING_REVIEW: Quality lists: a newer snapshot store/2026-12-28 (effective 2026-12-28; changed: nifty200) is on branch market-data and waits for review (a copy PR). The reviewed snapshot 2026-12-08 stays in use until then, or until 2027-01-04: then the new one is used UNREVIEWED if a later download still matches it (G040, ST8-4, D163).
+data_asof 2026-12-30 (expected session 2026-12-30), regime RISK_ON, paused False, no_new_buys none
+watchlist AVOID 450, BUY 19, HOLD 21, INSUFFICIENT_DATA 10 | ranked 440 | MF NAVs 14 | news 247
+actions none | red flags 14 | newspapers FE=FAILED ET=MISSING Mint=MISSING BS=READ
+actions valid PRE_OPEN: session 2026-12-31 (planned 2026-12-31; signal close 2026-12-30; finished 2026-12-31T08:38:33+05:30); paper orders fill at none
+todays_list FINAL (morning): BUY 14 (1 new) [ANANDRATHI:6/8, SONACOMS:6/8, SOLARINDS:6/8, MOTILALOFS:6/8, PERSISTENT:6/8, LTTS:6/8, FORCEMOT:6/8, MARICO:6/8, LALPATHLAB:6/8, COFORGE:6/8 ...] (checks passed) | paper portfolio buys on this close (weekly check) no | WATCH 6 (not good enough 5, SURVEILLANCE_SERIES 0) | buy_status OPEN | news PARTIAL (FE=MISSING ET=MISSING Mint=MISSING BS=READ NSE_FILINGS=READ OFFICIAL_RED_FLAGS=READ HEADLINES=READ) | sha256:mmbaljbhdlop
+sources market_data_store=ok, universe_list=ok, liquidity_screen=ok, quality_lists=ok, fundamentals_file=disabled, fundamentals_financials_file=disabled, newspaper_reader=stale, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=ok, red_flags_archive=ok, filings_link=ok, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, market_data_verify=ok, algo_engine=ok, amfi_nav=ok, mfapi=disabled, nse_holiday_calendar=ok, constants_expiry=ok, session_check=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok, benchmark_tri=ok, weekly_ranks=ok, peak_staircase=ok, mf_review=ok, case_against_stats=ok, case_against_events=ok, sector_trend=stale, order_helpers=ok, news_layer=ok, todays_list=ok, month_end_closes=ok, market_context=ok, live_prices=disabled
+PASS /home/runner/work/Financial_Calculator/Financial_Calculator/website/data/latest.json: 500 watchlist, 14 MF NAVs, 247 news clusters, regime RISK_ON, schema 2.1: 0 actions, 14 red flags, contract OK, todays_list FINAL: 14 BUY, 6 WATCH, news PARTIAL
+run_daily exit=0
+PASS website/data/latest.json: 500 watchlist, 14 MF NAVs, 247 news clusters, regime RISK_ON, schema 2.1: 0 actions, 14 red flags, contract OK, todays_list FINAL: 14 BUY, 6 WATCH, news PARTIAL
