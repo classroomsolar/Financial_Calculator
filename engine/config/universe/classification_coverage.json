@@ -1,5 +1,5 @@
 {
- "asof": "2026-12-16",
+ "asof": "2026-12-31",
  "rows": 500,
  "filled": {
   "sector": 500,
@@ -359,6 +359,10 @@
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
    },
    {
+    "symbol": "DHOOTTRANS",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
     "symbol": "LALPATHLAB",
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
    },
@@ -501,10 +505,6 @@
    {
     "symbol": "HCLTECH",
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
-   },
-   {
-    "symbol": "HEGAM",
-    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
    },
    {
     "symbol": "HFCL",
@@ -1745,6 +1745,10 @@
     "reason": "no allowed per-stock source"
    },
    {
+    "symbol": "DHOOTTRANS",
+    "reason": "no allowed per-stock source"
+   },
+   {
     "symbol": "DIVISLAB",
     "reason": "no allowed per-stock source"
    },
@@ -1942,10 +1946,6 @@
    },
    {
     "symbol": "HDFCLIFE",
-    "reason": "no allowed per-stock source"
-   },
-   {
-    "symbol": "HEGAM",
     "reason": "no allowed per-stock source"
    },
    {

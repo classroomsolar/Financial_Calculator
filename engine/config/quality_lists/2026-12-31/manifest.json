@@ -1,0 +1,82 @@
+{
+ "snapshot_date": "2026-12-31",
+ "retrieved_at_ist": "2026-12-31T19:01:07+05:30",
+ "retrieved_how": "GitHub Actions market_data job run 52973370377: weekly refresh (engine/quality_lists.py refresh), plain GET, honest User-Agent; exact bytes; every list passed check_list",
+ "github_run_id": "52973370377",
+ "user_agent": "Financial_Calculator-research/1.0 (private personal research)",
+ "effective_from": "2026-12-31",
+ "effective_from_basis": "retrieval date: the membership is proven from this date on. The index's own reconstitution effective date (NSE Indices press release) may be earlier; a backtest must not apply this snapshot before effective_from (look-ahead).",
+ "rebalance_note": "Quality indices are reconstituted semi-annually (index pages: June and December for Nifty500 Quality 50 and Nifty Smallcap250 Quality 50; 'semi-annually' for the others). Refresh the snapshot after each reconstitution.",
+ "lists": {
+  "nifty500_quality50": {
+   "index": "Nifty500 Quality 50",
+   "role": "quality",
+   "file": "ind_nifty500Quality50_list.csv",
+   "source_url": "https://www.niftyindices.com/IndexConstituent/ind_nifty500Quality50_list.csv",
+   "page_url": "https://www.niftyindices.com/indices/equity/strategy-indices/nifty500-quality-50",
+   "sha256": "1886e6b9f0b4fc990dbaf5412be1a2402cd2bdbb8ae0a316bd7c214ad4121f6a",
+   "bytes": 3489,
+   "rows": 50
+  },
+  "nifty200_quality30": {
+   "index": "NIFTY200 Quality 30",
+   "role": "quality",
+   "file": "ind_nifty200Quality30_list.csv",
+   "source_url": "https://www.niftyindices.com/IndexConstituent/ind_nifty200Quality30_list.csv",
+   "page_url": "https://www.niftyindices.com/indices/equity/strategy-indices/nifty200-quality-30",
+   "sha256": "5b6dbb4fcdcb7815a8a99e3cf9efaf6225b2b17ed000ac7afa56ba5ef43248d6",
+   "bytes": 2064,
+   "rows": 30
+  },
+  "midcap150_quality50": {
+   "index": "Nifty Midcap150 Quality 50",
+   "role": "quality",
+   "file": "ind_niftymidcap150quality50list.csv",
+   "source_url": "https://www.niftyindices.com/IndexConstituent/ind_niftymidcap150quality50list.csv",
+   "page_url": "https://www.niftyindices.com/indices/equity/strategy-indices/nifty-midcap150-quality-50",
+   "sha256": "aca9315f4ef0497e60eaf9fe725d703d6cf10d1ba2ab3b5ab329d1e6656d71ad",
+   "bytes": 3386,
+   "rows": 50
+  },
+  "smallcap250_quality50": {
+   "index": "Nifty Smallcap250 Quality 50",
+   "role": "quality",
+   "file": "ind_niftySmallcap250_Quality50_list.csv",
+   "source_url": "https://www.niftyindices.com/IndexConstituent/ind_niftySmallcap250_Quality50_list.csv",
+   "page_url": "https://www.niftyindices.com/indices/equity/strategy-indices/nifty-smallcap250-quality-50",
+   "sha256": "e90c55dee669635a7ca74c3ddd03dfb77364c1cd74e3f4a1c41ead5d2ead9c20",
+   "bytes": 3495,
+   "rows": 50
+  },
+  "nifty200": {
+   "index": "Nifty 200",
+   "role": "parent",
+   "file": "ind_nifty200list.csv",
+   "source_url": "https://www.niftyindices.com/IndexConstituent/ind_nifty200list.csv",
+   "page_url": "https://www.niftyindices.com/indices/equity/broad-based-indices/nifty-200",
+   "sha256": "4b4a16ba43caa63996951ea51644d6d1e5cd5d2b1a32a6a145eb9e9876fd2eb1",
+   "bytes": 13020,
+   "rows": 200
+  },
+  "midcap150": {
+   "index": "Nifty Midcap 150",
+   "role": "parent",
+   "file": "ind_niftymidcap150list.csv",
+   "source_url": "https://www.niftyindices.com/IndexConstituent/ind_niftymidcap150list.csv",
+   "page_url": "https://www.niftyindices.com/indices/equity/broad-based-indices/nifty-midcap-150",
+   "sha256": "c99b7ef386cd421c5816c0d3e7517c69ce29f8f27a204deff55a7e0a99c909ee",
+   "bytes": 9759,
+   "rows": 150
+  },
+  "smallcap250": {
+   "index": "Nifty Smallcap 250",
+   "role": "parent",
+   "file": "ind_niftysmallcap250list.csv",
+   "source_url": "https://www.niftyindices.com/IndexConstituent/ind_niftysmallcap250list.csv",
+   "page_url": "https://www.niftyindices.com/indices/equity/broad-based-indices/niftysmallcap250",
+   "sha256": "f541360dc0f63c6206520ef0444a19d2b66561b2ef1d40d59ee8e4bc42a42fe9",
+   "bytes": 16461,
+   "rows": 250
+  }
+ }
+}

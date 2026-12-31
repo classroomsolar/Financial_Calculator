@@ -337,8 +337,8 @@ def test_validator_rejects_wrong_reasons_and_past_opens(base, market_doc):
 
 # ---------------------------------------------------------------- 1. quality-list status in latest.json
 def test_pipeline_status_names_the_snapshot_and_its_verification(tmp_path):
-    now = T("2026-12-09", 7, 30)                                              # after the committed snapshot date
-    e = env(tmp_path, now=now, asof=dt.date(2026, 12, 8))
+    now = T("2027-01-01", 7, 30)                                              # after the committed snapshot date
+    e = env(tmp_path, now=now, asof=dt.date(2026, 12, 31))
     doc = valid(run(e, now=now, quality_scores=None))                         # real committed snapshot, no store
     q = doc["pipeline_status"]["sources"]["quality_lists"]
     newest = ql.latest_snapshot_dir().name
@@ -348,10 +348,10 @@ def test_pipeline_status_names_the_snapshot_and_its_verification(tmp_path):
     store_ql = Path(e["store"]) / ql.STORE_SUBDIR
     store_ql.mkdir()
     idx = ql._empty_index()
-    ql._record(idx, ql.fingerprint(man), f"config/{newest}", T("2026-12-08", 19, 5), "77", "UNCHANGED")
+    ql._record(idx, ql.fingerprint(man), f"config/{newest}", T("2026-12-31", 19, 5), "77", "UNCHANGED")
     ql._write_index(store_ql, idx)
     q = valid(run(e, now=now, quality_scores=None))["pipeline_status"]["sources"]["quality_lists"]
-    assert q["status"] == "ok" and q["verified_on"] == "2026-12-08" and q["location"] == "config"
+    assert q["status"] == "ok" and q["verified_on"] == "2026-12-31" and q["location"] == "config"
 
 
 # ---------------------------------------------------------------- 2. model.json note
