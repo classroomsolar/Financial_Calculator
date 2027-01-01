@@ -14,7 +14,7 @@ runs today; each changes only when its point is live on `main`.
 
 **Order of work (Jay, 1 Jan 2027, D262; the table is `plan/Plan.md` 3z, part A0):** Audit 0, the old records, Batches 1 to 7 and Audit 1 with its fixes are done and on `main`
 since 1 Jan 2027, both switches off: `companies.active` = nifty500, `quality_source` = nse_quality_lists. Now: **Last Audit 1** (everything from the first day, 14 parts, read in Claude chats that change nothing, D242)
--> **Last Batch 1** (the 205 companies left, 2 Jan) -> **Last Batch 2** (the fixes, then the big clean-up; Jay sees the list first) -> the old Batches 8 and 9 as Last Batches 3 to 6 ->
+-> **Last Batch 1** (the 205 companies left; done 2 Jan, D264) -> **Last Batch 2** (the fixes, then the big clean-up; Jay sees the list first) -> the old Batches 8 and 9 as Last Batches 3 to 6 ->
 Last Audit 2 -> Last Batch 7; these only when Jay says so. Strictly one after the other, one fresh chat each, Jay starts each one. Every audit reads everything built from the start to that day. Every batch
 removes in the same step what it makes useless. After a batch: a short report to Jay with the line for the next chat. The three-day
 gates P5 and P10 hold nothing back any more. **Time of the site: fresh data by 09:00 IST on every NSE working day; no newspaper is read after 09:05; the updated values are on the site by 09:30** (point 3, D215, D235, D236, D263). Every

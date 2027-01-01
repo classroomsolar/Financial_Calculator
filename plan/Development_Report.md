@@ -2293,7 +2293,7 @@ does not).
 
 ### 3A.71 Batch 7: the own quality score, 1 Jan 2027 (built on branch `all-companies`, on `main` since 1 Jan 2027 (#319), switch off; D260; gap G388)
 
-* **State: built;** open: the last 11 readings (the 205 least traded companies) after 00:00 IST on 2 Jan. Live with Batch 9.
+* **State: built.** The numbers of this section are those of 1 Jan 2027; the last 205 companies came on 2 Jan (3A.75). Live with Batch 9.
 * **The figures:** `engine/config/company_figures/figures.csv` (1.2 MB) and `manifest.json`: 15,091 yearly rows of 2,611 companies, each with its source and day. 499 of the 500 were read on 29 Dec 2026, 1,908 others on 1 Jan 2027, all through mcapital.in's connector; 204 come from the file of 28 Dec 2026 and end in March 2025. Seven more are held back, because the source itself says that their figures look like another company's: GCSL, GENCON, MITTAL, ONEPOINT, SBC, SHIVAUM, TFCILTD.
 * **Checked:** all 39,707 figures that the reading and the file both hold are the same [High - compared one by one]. The examples of D237 come out the same.
 * **The engine:** `engine/company_figures.py` (the three answers, the marks, the file of June and December), one switch in `scoring.py`, `pipeline.py`, `run_daily.py --quality`, the validator and the contract (`quality_parts`, four new reasons for "no score"). Unreadable figures = no new Buys. `expiry.py` names the day the next file is due.
@@ -2327,6 +2327,16 @@ does not).
 * Every program file stands in exactly one of Parts 1 to 11 and 13 (164 files, 69,931 lines, compared with the repository line by line: no difference). Parts 12 (the whole chain) and 14 (real data of all companies) have no file of their own.
 * Each file: how to work (six rounds, read only, every finding run on real data, with the commit it came in with and the test that would catch it), the questions of the part, the fixes of Audit 1 to check again, its decisions, old findings and open points, the functions it calls elsewhere, its settings, and its code with line numbers, a mark for lines changed since Audit 1 (with the commit) and one for lines no test ever ran (Python 92.7% of the lines are run, `wealth_core.js` and `groww.js` measured too).
 * Real results are in Parts 12, 13 and 14: the times of the last lists, the scores of 2,560 companies and the figures that look odd, the last price day of all 2,623 companies, 110 price changes above 25%, and the list of 31 Dec 2026 made four times (500 and all companies, NSE's lists and the own score: 14, 12, 15 and 8 Buy rows).
+
+### 3A.75 Last Batch 1: the last 205 companies, 2 Jan 2027 (D264, G388)
+
+* **Read:** 11 readings of mcapital.in's connector on 2 Jan 2027 from 00:25 IST: the 204 companies whose years came from the file of 28 Dec 2026, and the 14 without figures. Every answer was of the company that was asked for. Loaded with the program's own command `company_figures.py add-readings`.
+* **Saved now:** 15,108 yearly rows of 2,612 companies. 206 came with this batch: the 204, SPECTSTM (new) and GENCON (the source holds it back no longer; its profits of March 2025 and 2026 are the same in the press). 2,585 companies now end in March 2026.
+* **Still without figures, 13 of 2,625:** held back by the source: GCSL, MITTAL, ONEPOINT, SBC, SHIVAUM, TFCILTD; held back by us: HEGAM (figures of another company, LA13-5, LA14-1; read again, unchanged); no full year at the source: ENNATURE, HEGRAPHITE, IGLSPIRITS, KWIL, TIERAMET, VEDPOWER (new companies, split off or listed lately).
+* **Checked:** the 4,039 figures that the reading and the file both hold are the same; no saved number of any company changed [High - compared one by one]. Capital and profit by EPS fit the number of shares; no second case like HEGAM among the 206.
+* **Scores:** 2,563 of 2,625 (2,560 before): GENCON, MELSTAR, SPECTSTM and YOGI came, HEGAM went. The 202 that had a score moved by 0.04 on average (at most 0.37, HGM) because March 2026 is in; all others by at most 0.002. **On 1 Apr 2027 no score ends any more; before, 203 would have ended on that day.**
+* **The list of 31 Dec 2026, old figures against new, same stores and ledger:** with the switches of today no difference at all. The 500 with the own score: no rank moves. All companies with the own score: the same eight Buys, the same first 40, a few neighbours change places; no rank moves by more than 6; HEGAM (341) has none. Of the 206 only GMRP&UI trades enough to have a rank (1134).
+* **Seen on the way, already in the audit:** shares bought back count as "outside shareholders" (LA13-6, LA14-2): the number of shares read today is the same as the saved one, so the figures are right and the rule is at fault.
 
 ### 3B.0 The news engine in one picture (plain words)
 
