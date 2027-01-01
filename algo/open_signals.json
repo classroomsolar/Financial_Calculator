@@ -1,6 +1,6 @@
 {
  "schema": "algo-open-signals-1.0",
- "asof": "2026-12-31",
+ "asof": "2027-01-01",
  "written_by": "evening",
  "open": [
   {
@@ -15,10 +15,10 @@
    "stop_loss": 1216.4,
    "effective_stop": 1216.4,
    "target": null,
-   "last_close": 1285.0,
-   "last_date": "2026-12-31",
+   "last_close": 1292.0,
+   "last_date": "2027-01-01",
    "high_close": 1295.0,
-   "sessions": 15,
+   "sessions": 16,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -33,10 +33,10 @@
    "stop_loss": 4158.48,
    "effective_stop": 4158.48,
    "target": null,
-   "last_close": 4255.0,
-   "last_date": "2026-12-31",
+   "last_close": 4312.0,
+   "last_date": "2027-01-01",
    "high_close": 4540.0,
-   "sessions": 6,
+   "sessions": 7,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -51,10 +51,10 @@
    "stop_loss": 1447.94,
    "effective_stop": 1447.94,
    "target": null,
-   "last_close": 1660.6,
-   "last_date": "2026-12-31",
-   "high_close": 1660.6,
-   "sessions": 5,
+   "last_close": 1670.3,
+   "last_date": "2027-01-01",
+   "high_close": 1670.3,
+   "sessions": 6,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -69,10 +69,10 @@
    "stop_loss": 2426.23,
    "effective_stop": 2426.23,
    "target": null,
-   "last_close": 2490.0,
-   "last_date": "2026-12-31",
+   "last_close": 2475.0,
+   "last_date": "2027-01-01",
    "high_close": 2540.0,
-   "sessions": 9,
+   "sessions": 10,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -87,10 +87,10 @@
    "stop_loss": 774.22,
    "effective_stop": 774.22,
    "target": null,
-   "last_close": 857.7,
-   "last_date": "2026-12-31",
+   "last_close": 843.35,
+   "last_date": "2027-01-01",
    "high_close": 880.0,
-   "sessions": 12,
+   "sessions": 13,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -105,10 +105,10 @@
    "stop_loss": 2031.84,
    "effective_stop": 2031.84,
    "target": null,
-   "last_close": 2097.7,
-   "last_date": "2026-12-31",
+   "last_close": 2104.0,
+   "last_date": "2027-01-01",
    "high_close": 2205.0,
-   "sessions": 9,
+   "sessions": 10,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -123,10 +123,10 @@
    "stop_loss": 261.04,
    "effective_stop": 261.04,
    "target": null,
-   "last_close": 280.18,
-   "last_date": "2026-12-31",
+   "last_close": 277.75,
+   "last_date": "2027-01-01",
    "high_close": 294.64,
-   "sessions": 7,
+   "sessions": 8,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -141,10 +141,10 @@
    "stop_loss": 381.21,
    "effective_stop": 381.21,
    "target": null,
-   "last_close": 431.1,
-   "last_date": "2026-12-31",
+   "last_close": 427.45,
+   "last_date": "2027-01-01",
    "high_close": 448.4,
-   "sessions": 14,
+   "sessions": 15,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -159,10 +159,10 @@
    "stop_loss": 231.18,
    "effective_stop": 231.18,
    "target": null,
-   "last_close": 278.2,
-   "last_date": "2026-12-31",
+   "last_close": 270.9,
+   "last_date": "2027-01-01",
    "high_close": 294.43,
-   "sessions": 10,
+   "sessions": 11,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -177,10 +177,10 @@
    "stop_loss": 524.96,
    "effective_stop": 524.96,
    "target": null,
-   "last_close": 597.75,
-   "last_date": "2026-12-31",
+   "last_close": 593.5,
+   "last_date": "2027-01-01",
    "high_close": 601.15,
-   "sessions": 15,
+   "sessions": 16,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -195,10 +195,10 @@
    "stop_loss": 12685.28,
    "effective_stop": 12685.28,
    "target": null,
-   "last_close": 14001.0,
-   "last_date": "2026-12-31",
+   "last_close": 13788.0,
+   "last_date": "2027-01-01",
    "high_close": 14193.0,
-   "sessions": 13,
+   "sessions": 14,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -213,10 +213,10 @@
    "stop_loss": 209.16,
    "effective_stop": 209.16,
    "target": null,
-   "last_close": 213.17,
-   "last_date": "2026-12-31",
+   "last_close": 220.0,
+   "last_date": "2027-01-01",
    "high_close": 224.55,
-   "sessions": 7,
+   "sessions": 8,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -231,10 +231,10 @@
    "stop_loss": 4621.72,
    "effective_stop": 4621.72,
    "target": null,
-   "last_close": 5075.0,
-   "last_date": "2026-12-31",
+   "last_close": 5065.0,
+   "last_date": "2027-01-01",
    "high_close": 5270.0,
-   "sessions": 10,
+   "sessions": 11,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -249,10 +249,10 @@
    "stop_loss": 8091.13,
    "effective_stop": 8091.13,
    "target": null,
-   "last_close": 8485.5,
-   "last_date": "2026-12-31",
-   "high_close": 8485.5,
-   "sessions": 11,
+   "last_close": 8846.0,
+   "last_date": "2027-01-01",
+   "high_close": 8846.0,
+   "sessions": 12,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -267,10 +267,10 @@
    "stop_loss": 2767.94,
    "effective_stop": 2767.94,
    "target": null,
-   "last_close": 3148.6,
-   "last_date": "2026-12-31",
-   "high_close": 3148.6,
-   "sessions": 12,
+   "last_close": 3151.3,
+   "last_date": "2027-01-01",
+   "high_close": 3151.3,
+   "sessions": 13,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -285,10 +285,10 @@
    "stop_loss": 299.94,
    "effective_stop": 299.94,
    "target": null,
-   "last_close": 338.8,
-   "last_date": "2026-12-31",
+   "last_close": 341.25,
+   "last_date": "2027-01-01",
    "high_close": 343.15,
-   "sessions": 7,
+   "sessions": 8,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -303,10 +303,10 @@
    "stop_loss": 380.72,
    "effective_stop": 380.72,
    "target": null,
-   "last_close": 417.0,
-   "last_date": "2026-12-31",
-   "high_close": 417.0,
-   "sessions": 15,
+   "last_close": 417.95,
+   "last_date": "2027-01-01",
+   "high_close": 417.95,
+   "sessions": 16,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -321,10 +321,10 @@
    "stop_loss": 23879.64,
    "effective_stop": 23879.64,
    "target": null,
-   "last_close": 27200.0,
-   "last_date": "2026-12-31",
-   "high_close": 27200.0,
-   "sessions": 12,
+   "last_close": 28100.0,
+   "last_date": "2027-01-01",
+   "high_close": 28100.0,
+   "sessions": 13,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -339,10 +339,10 @@
    "stop_loss": 2892.12,
    "effective_stop": 2892.12,
    "target": null,
-   "last_close": 3361.3,
-   "last_date": "2026-12-31",
+   "last_close": 3374.7,
+   "last_date": "2027-01-01",
    "high_close": 3412.5,
-   "sessions": 15,
+   "sessions": 16,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -357,10 +357,10 @@
    "stop_loss": 2470.15,
    "effective_stop": 2470.15,
    "target": null,
-   "last_close": 2658.8,
-   "last_date": "2026-12-31",
+   "last_close": 2569.7,
+   "last_date": "2027-01-01",
    "high_close": 2727.6,
-   "sessions": 9,
+   "sessions": 10,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -375,10 +375,10 @@
    "stop_loss": 954.16,
    "effective_stop": 954.16,
    "target": null,
-   "last_close": 995.0,
-   "last_date": "2026-12-31",
+   "last_close": 999.0,
+   "last_date": "2027-01-01",
    "high_close": 1015.0,
-   "sessions": 12,
+   "sessions": 13,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -393,10 +393,10 @@
    "stop_loss": 4116.6,
    "effective_stop": 4116.6,
    "target": null,
-   "last_close": 4200.0,
-   "last_date": "2026-12-31",
+   "last_close": 4193.5,
+   "last_date": "2027-01-01",
    "high_close": 4324.8,
-   "sessions": 11,
+   "sessions": 12,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -411,10 +411,10 @@
    "stop_loss": 2108.49,
    "effective_stop": 2108.49,
    "target": null,
-   "last_close": 2114.2,
-   "last_date": "2026-12-31",
+   "last_close": 2111.2,
+   "last_date": "2027-01-01",
    "high_close": 2285.0,
-   "sessions": 9,
+   "sessions": 10,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -429,10 +429,10 @@
    "stop_loss": 724.97,
    "effective_stop": 724.97,
    "target": null,
-   "last_close": 816.2,
-   "last_date": "2026-12-31",
+   "last_close": 803.5,
+   "last_date": "2027-01-01",
    "high_close": 829.4,
-   "sessions": 12,
+   "sessions": 13,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -447,10 +447,10 @@
    "stop_loss": 1190.59,
    "effective_stop": 1190.59,
    "target": null,
-   "last_close": 1352.0,
-   "last_date": "2026-12-31",
-   "high_close": 1352.0,
-   "sessions": 15,
+   "last_close": 1390.0,
+   "last_date": "2027-01-01",
+   "high_close": 1390.0,
+   "sessions": 16,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -465,10 +465,10 @@
    "stop_loss": 10838.96,
    "effective_stop": 10838.96,
    "target": null,
-   "last_close": 11193.0,
-   "last_date": "2026-12-31",
+   "last_close": 11189.0,
+   "last_date": "2027-01-01",
    "high_close": 12090.0,
-   "sessions": 15,
+   "sessions": 16,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -483,10 +483,10 @@
    "stop_loss": 21679.15,
    "effective_stop": 21679.15,
    "target": null,
-   "last_close": 23050.0,
-   "last_date": "2026-12-31",
+   "last_close": 23305.0,
+   "last_date": "2027-01-01",
    "high_close": 23865.0,
-   "sessions": 12,
+   "sessions": 13,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -501,10 +501,10 @@
    "stop_loss": 361.6,
    "effective_stop": 361.6,
    "target": null,
-   "last_close": 385.6,
-   "last_date": "2026-12-31",
-   "high_close": 385.6,
-   "sessions": 15,
+   "last_close": 388.25,
+   "last_date": "2027-01-01",
+   "high_close": 388.25,
+   "sessions": 16,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -519,10 +519,10 @@
    "stop_loss": 1557.98,
    "effective_stop": 1557.98,
    "target": null,
-   "last_close": 1589.1,
-   "last_date": "2026-12-31",
+   "last_close": 1585.6,
+   "last_date": "2027-01-01",
    "high_close": 1644.7,
-   "sessions": 13,
+   "sessions": 14,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -537,10 +537,10 @@
    "stop_loss": 255.33,
    "effective_stop": 255.33,
    "target": null,
-   "last_close": 270.42,
-   "last_date": "2026-12-31",
-   "high_close": 273.77,
-   "sessions": 11,
+   "last_close": 277.05,
+   "last_date": "2027-01-01",
+   "high_close": 277.05,
+   "sessions": 12,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -555,10 +555,10 @@
    "stop_loss": 3759.67,
    "effective_stop": 3759.67,
    "target": null,
-   "last_close": 4109.7,
-   "last_date": "2026-12-31",
+   "last_close": 4063.5,
+   "last_date": "2027-01-01",
    "high_close": 4181.2,
-   "sessions": 11,
+   "sessions": 12,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -573,10 +573,10 @@
    "stop_loss": 135.57,
    "effective_stop": 135.57,
    "target": null,
-   "last_close": 141.86,
-   "last_date": "2026-12-31",
+   "last_close": 143.97,
+   "last_date": "2027-01-01",
    "high_close": 147.57,
-   "sessions": 15,
+   "sessions": 16,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -591,10 +591,10 @@
    "stop_loss": 852.67,
    "effective_stop": 852.67,
    "target": null,
-   "last_close": 915.15,
-   "last_date": "2026-12-31",
-   "high_close": 925.1,
-   "sessions": 11,
+   "last_close": 939.15,
+   "last_date": "2027-01-01",
+   "high_close": 939.15,
+   "sessions": 12,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -609,10 +609,10 @@
    "stop_loss": 1910.45,
    "effective_stop": 1910.45,
    "target": null,
-   "last_close": 2128.6,
-   "last_date": "2026-12-31",
+   "last_close": 2151.6,
+   "last_date": "2027-01-01",
    "high_close": 2191.0,
-   "sessions": 11,
+   "sessions": 12,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -627,10 +627,10 @@
    "stop_loss": 1899.11,
    "effective_stop": 1899.11,
    "target": null,
-   "last_close": 2186.3,
-   "last_date": "2026-12-31",
+   "last_close": 2116.8,
+   "last_date": "2027-01-01",
    "high_close": 2250.6,
-   "sessions": 14,
+   "sessions": 15,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -645,10 +645,10 @@
    "stop_loss": 5021.18,
    "effective_stop": 5021.18,
    "target": null,
-   "last_close": 5486.9,
-   "last_date": "2026-12-31",
+   "last_close": 5403.0,
+   "last_date": "2027-01-01",
    "high_close": 5511.5,
-   "sessions": 15,
+   "sessions": 16,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -663,10 +663,10 @@
    "stop_loss": 1906.09,
    "effective_stop": 1906.09,
    "target": null,
-   "last_close": 2136.0,
-   "last_date": "2026-12-31",
+   "last_close": 2139.0,
+   "last_date": "2027-01-01",
    "high_close": 2206.2,
-   "sessions": 12,
+   "sessions": 13,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -681,10 +681,10 @@
    "stop_loss": 4972.91,
    "effective_stop": 4972.91,
    "target": null,
-   "last_close": 5185.0,
-   "last_date": "2026-12-31",
+   "last_close": 5130.0,
+   "last_date": "2027-01-01",
    "high_close": 5264.0,
-   "sessions": 10,
+   "sessions": 11,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -699,10 +699,10 @@
    "stop_loss": 1262.09,
    "effective_stop": 1262.09,
    "target": null,
-   "last_close": 1296.0,
-   "last_date": "2026-12-31",
+   "last_close": 1303.0,
+   "last_date": "2027-01-01",
    "high_close": 1339.3,
-   "sessions": 9,
+   "sessions": 10,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -717,10 +717,10 @@
    "stop_loss": 287.07,
    "effective_stop": 287.07,
    "target": null,
-   "last_close": 329.4,
-   "last_date": "2026-12-31",
+   "last_close": 332.35,
+   "last_date": "2027-01-01",
    "high_close": 335.15,
-   "sessions": 10,
+   "sessions": 11,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -735,10 +735,10 @@
    "stop_loss": 995.83,
    "effective_stop": 995.83,
    "target": null,
-   "last_close": 1109.9,
-   "last_date": "2026-12-31",
+   "last_close": 1113.7,
+   "last_date": "2027-01-01",
    "high_close": 1113.9,
-   "sessions": 5,
+   "sessions": 6,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -753,10 +753,10 @@
    "stop_loss": 3410.15,
    "effective_stop": 3410.15,
    "target": null,
-   "last_close": 3781.3,
-   "last_date": "2026-12-31",
+   "last_close": 3739.7,
+   "last_date": "2027-01-01",
    "high_close": 3807.0,
-   "sessions": 12,
+   "sessions": 13,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -769,12 +769,12 @@
    "entry_ref": 282.75,
    "entry_date": "2026-12-24",
    "stop_loss": 242.23,
-   "effective_stop": 260.56622574861217,
+   "effective_stop": 261.4036381951398,
    "target": null,
-   "last_close": 280.18,
-   "last_date": "2026-12-31",
+   "last_close": 277.75,
+   "last_date": "2027-01-01",
    "high_close": 294.64,
-   "sessions": 5,
+   "sessions": 6,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -789,10 +789,10 @@
    "stop_loss": 3953.0,
    "effective_stop": 3953.0,
    "target": null,
-   "last_close": 4149.9,
-   "last_date": "2026-12-31",
+   "last_close": 4170.0,
+   "last_date": "2027-01-01",
    "high_close": 4312.1,
-   "sessions": 6,
+   "sessions": 7,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -807,10 +807,10 @@
    "stop_loss": 199.04,
    "effective_stop": 199.04,
    "target": null,
-   "last_close": 232.78,
-   "last_date": "2026-12-31",
-   "high_close": 232.78,
-   "sessions": 3,
+   "last_close": 234.4,
+   "last_date": "2027-01-01",
+   "high_close": 234.4,
+   "sessions": 4,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -823,12 +823,12 @@
    "entry_ref": 2992.0,
    "entry_date": "2026-12-17",
    "stop_loss": 2757.8,
-   "effective_stop": 2823.218735879598,
+   "effective_stop": 2835.274540459627,
    "target": null,
-   "last_close": 3148.6,
-   "last_date": "2026-12-31",
-   "high_close": 3148.6,
-   "sessions": 10,
+   "last_close": 3151.3,
+   "last_date": "2027-01-01",
+   "high_close": 3151.3,
+   "sessions": 11,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -843,10 +843,10 @@
    "stop_loss": 576.55,
    "effective_stop": 576.55,
    "target": null,
-   "last_close": 625.05,
-   "last_date": "2026-12-31",
-   "high_close": 625.05,
-   "sessions": 2,
+   "last_close": 629.15,
+   "last_date": "2027-01-01",
+   "high_close": 629.15,
+   "sessions": 3,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -861,10 +861,10 @@
    "stop_loss": 1248.14,
    "effective_stop": 1248.14,
    "target": null,
-   "last_close": 1660.6,
-   "last_date": "2026-12-31",
-   "high_close": 1660.6,
-   "sessions": 12,
+   "last_close": 1670.3,
+   "last_date": "2027-01-01",
+   "high_close": 1670.3,
+   "sessions": 13,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -879,10 +879,10 @@
    "stop_loss": 5030.23,
    "effective_stop": 5030.23,
    "target": null,
-   "last_close": 5304.5,
-   "last_date": "2026-12-31",
+   "last_close": 5275.0,
+   "last_date": "2027-01-01",
    "high_close": 5321.0,
-   "sessions": 7,
+   "sessions": 8,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -897,10 +897,10 @@
    "stop_loss": 13653.9,
    "effective_stop": 13653.9,
    "target": null,
-   "last_close": 14449.0,
-   "last_date": "2026-12-31",
+   "last_close": 14470.0,
+   "last_date": "2027-01-01",
    "high_close": 14884.0,
-   "sessions": 4,
+   "sessions": 5,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -915,10 +915,10 @@
    "stop_loss": 604.44,
    "effective_stop": 604.44,
    "target": null,
-   "last_close": 688.4,
-   "last_date": "2026-12-31",
+   "last_close": 681.9,
+   "last_date": "2027-01-01",
    "high_close": 688.4,
-   "sessions": 9,
+   "sessions": 10,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -933,10 +933,10 @@
    "stop_loss": 1191.81,
    "effective_stop": 1191.81,
    "target": null,
-   "last_close": 1290.4,
-   "last_date": "2026-12-31",
+   "last_close": 1308.5,
+   "last_date": "2027-01-01",
    "high_close": 1339.8,
-   "sessions": 11,
+   "sessions": 12,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -951,10 +951,28 @@
    "stop_loss": 189.81,
    "effective_stop": 189.81,
    "target": null,
-   "last_close": 204.72,
-   "last_date": "2026-12-31",
+   "last_close": 206.66,
+   "last_date": "2027-01-01",
    "high_close": 222.72,
-   "sessions": 10,
+   "sessions": 11,
+   "state_reason": "signal at the close; reference entry = next open"
+  },
+  {
+   "symbol": "CROMPTON",
+   "strategy": "ma_cross_20_50",
+   "side": "BUY",
+   "state": "VALID",
+   "signal_at": "2027-01-01",
+   "since": "2027-01-01",
+   "entry_ref": null,
+   "entry_date": null,
+   "stop_loss": 203.43168007212833,
+   "effective_stop": 203.43168007212833,
+   "target": null,
+   "last_close": 220.0,
+   "last_date": "2027-01-01",
+   "high_close": null,
+   "sessions": 0,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -969,10 +987,10 @@
    "stop_loss": 417.65,
    "effective_stop": 417.65,
    "target": null,
-   "last_close": 422.04,
-   "last_date": "2026-12-31",
+   "last_close": 424.0,
+   "last_date": "2027-01-01",
    "high_close": 429.03,
-   "sessions": 11,
+   "sessions": 12,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -987,10 +1005,10 @@
    "stop_loss": 788.76,
    "effective_stop": 788.76,
    "target": null,
-   "last_close": 811.9,
-   "last_date": "2026-12-31",
+   "last_close": 818.15,
+   "last_date": "2027-01-01",
    "high_close": 872.05,
-   "sessions": 15,
+   "sessions": 16,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1005,10 +1023,10 @@
    "stop_loss": 509.03,
    "effective_stop": 509.03,
    "target": null,
-   "last_close": 527.5,
-   "last_date": "2026-12-31",
+   "last_close": 527.0,
+   "last_date": "2027-01-01",
    "high_close": 546.8,
-   "sessions": 9,
+   "sessions": 10,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1023,10 +1041,10 @@
    "stop_loss": 512.94,
    "effective_stop": 512.94,
    "target": null,
-   "last_close": 566.95,
-   "last_date": "2026-12-31",
+   "last_close": 563.95,
+   "last_date": "2027-01-01",
    "high_close": 566.95,
-   "sessions": 5,
+   "sessions": 6,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1041,10 +1059,10 @@
    "stop_loss": 277.7221895754701,
    "effective_stop": 277.7221895754701,
    "target": null,
-   "last_close": 307.2,
-   "last_date": "2026-12-31",
+   "last_close": 306.95,
+   "last_date": "2027-01-01",
    "high_close": 307.2,
-   "sessions": 1,
+   "sessions": 2,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1059,10 +1077,10 @@
    "stop_loss": 591.2,
    "effective_stop": 591.2,
    "target": null,
-   "last_close": 625.05,
-   "last_date": "2026-12-31",
+   "last_close": 629.15,
+   "last_date": "2027-01-01",
    "high_close": 643.3,
-   "sessions": 3,
+   "sessions": 4,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1077,10 +1095,10 @@
    "stop_loss": 1802.58,
    "effective_stop": 1802.58,
    "target": null,
-   "last_close": 1866.0,
-   "last_date": "2026-12-31",
+   "last_close": 1859.1,
+   "last_date": "2027-01-01",
    "high_close": 1896.1,
-   "sessions": 6,
+   "sessions": 7,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1095,10 +1113,10 @@
    "stop_loss": 3488.96,
    "effective_stop": 3488.96,
    "target": null,
-   "last_close": 3656.8,
-   "last_date": "2026-12-31",
+   "last_close": 3703.0,
+   "last_date": "2027-01-01",
    "high_close": 3779.2,
-   "sessions": 14,
+   "sessions": 15,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1113,10 +1131,10 @@
    "stop_loss": 4194.38,
    "effective_stop": 4194.38,
    "target": null,
-   "last_close": 4750.5,
-   "last_date": "2026-12-31",
+   "last_close": 4716.7,
+   "last_date": "2027-01-01",
    "high_close": 4750.5,
-   "sessions": 5,
+   "sessions": 6,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1131,10 +1149,10 @@
    "stop_loss": 18851.43,
    "effective_stop": 18851.43,
    "target": null,
-   "last_close": 20250.0,
-   "last_date": "2026-12-31",
+   "last_close": 20400.0,
+   "last_date": "2027-01-01",
    "high_close": 20400.0,
-   "sessions": 13,
+   "sessions": 14,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1149,10 +1167,10 @@
    "stop_loss": 320.54,
    "effective_stop": 320.54,
    "target": null,
-   "last_close": 338.9,
-   "last_date": "2026-12-31",
+   "last_close": 346.05,
+   "last_date": "2027-01-01",
    "high_close": 354.7,
-   "sessions": 4,
+   "sessions": 5,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1167,10 +1185,10 @@
    "stop_loss": 185.21,
    "effective_stop": 185.21,
    "target": null,
-   "last_close": 202.0,
-   "last_date": "2026-12-31",
+   "last_close": 188.13,
+   "last_date": "2027-01-01",
    "high_close": 211.0,
-   "sessions": 5,
+   "sessions": 6,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1185,10 +1203,10 @@
    "stop_loss": 1471.24,
    "effective_stop": 1471.24,
    "target": null,
-   "last_close": 1651.5,
-   "last_date": "2026-12-31",
+   "last_close": 1615.2,
+   "last_date": "2027-01-01",
    "high_close": 1709.0,
-   "sessions": 10,
+   "sessions": 11,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1203,10 +1221,10 @@
    "stop_loss": 667.72,
    "effective_stop": 667.72,
    "target": null,
-   "last_close": 722.0,
-   "last_date": "2026-12-31",
+   "last_close": 725.55,
+   "last_date": "2027-01-01",
    "high_close": 729.25,
-   "sessions": 15,
+   "sessions": 16,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1221,10 +1239,10 @@
    "stop_loss": 438.2133501848736,
    "effective_stop": 438.2133501848736,
    "target": null,
-   "last_close": 472.0,
-   "last_date": "2026-12-31",
+   "last_close": 462.5,
+   "last_date": "2027-01-01",
    "high_close": 472.0,
-   "sessions": 1,
+   "sessions": 2,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1239,10 +1257,10 @@
    "stop_loss": 736.09,
    "effective_stop": 736.09,
    "target": null,
-   "last_close": 788.15,
-   "last_date": "2026-12-31",
+   "last_close": 780.0,
+   "last_date": "2027-01-01",
    "high_close": 789.6,
-   "sessions": 7,
+   "sessions": 8,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1257,10 +1275,10 @@
    "stop_loss": 22994.46,
    "effective_stop": 22994.46,
    "target": null,
-   "last_close": 27200.0,
-   "last_date": "2026-12-31",
-   "high_close": 27200.0,
-   "sessions": 12,
+   "last_close": 28100.0,
+   "last_date": "2027-01-01",
+   "high_close": 28100.0,
+   "sessions": 13,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1275,10 +1293,10 @@
    "stop_loss": 1123.7,
    "effective_stop": 1123.7,
    "target": null,
-   "last_close": 1243.4,
-   "last_date": "2026-12-31",
+   "last_close": 1245.9,
+   "last_date": "2027-01-01",
    "high_close": 1247.6,
-   "sessions": 7,
+   "sessions": 8,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1293,10 +1311,10 @@
    "stop_loss": 2001.21,
    "effective_stop": 2001.21,
    "target": null,
-   "last_close": 2414.5,
-   "last_date": "2026-12-31",
+   "last_close": 2392.0,
+   "last_date": "2027-01-01",
    "high_close": 2414.5,
-   "sessions": 7,
+   "sessions": 8,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1311,10 +1329,10 @@
    "stop_loss": 4775.1,
    "effective_stop": 4775.1,
    "target": null,
-   "last_close": 5486.9,
-   "last_date": "2026-12-31",
+   "last_close": 5403.0,
+   "last_date": "2027-01-01",
    "high_close": 5511.5,
-   "sessions": 12,
+   "sessions": 13,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1329,10 +1347,10 @@
    "stop_loss": 23.41,
    "effective_stop": 23.41,
    "target": null,
-   "last_close": 23.58,
-   "last_date": "2026-12-31",
+   "last_close": 23.93,
+   "last_date": "2027-01-01",
    "high_close": 26.22,
-   "sessions": 12,
+   "sessions": 13,
    "state_reason": "signal at the close; reference entry = next open"
   },
   {
@@ -1347,10 +1365,10 @@
    "stop_loss": 251.45,
    "effective_stop": 251.45,
    "target": null,
-   "last_close": 271.65,
-   "last_date": "2026-12-31",
+   "last_close": 266.3,
+   "last_date": "2027-01-01",
    "high_close": 292.3,
-   "sessions": 12,
+   "sessions": 13,
    "state_reason": "signal at the close; reference entry = next open"
   }
  ],
@@ -2114,74 +2132,30 @@
   {
    "symbol": "MPHASIS",
    "strategy": "ema200_rising",
-   "side": "BUY",
    "state": "EXITED",
    "signal_at": "2026-12-15",
-   "since": "2026-12-17",
-   "entry_ref": 2510.0,
-   "entry_date": "2026-12-16",
-   "stop_loss": 2260.04,
-   "effective_stop": 2260.04,
-   "target": null,
-   "last_close": 2415.0,
-   "last_date": "2026-12-17",
-   "high_close": 2462.0,
-   "sessions": 2,
-   "state_reason": "close 2,415.00 below the 200-EMA 2,429.26"
+   "since": "2026-12-17"
   },
   {
    "symbol": "CARTRADE",
    "strategy": "ema200_rising",
-   "side": "BUY",
    "state": "EXITED",
    "signal_at": "2026-12-16",
-   "since": "2026-12-17",
-   "entry_ref": 2615.0,
-   "entry_date": "2026-12-17",
-   "stop_loss": 2300.53,
-   "effective_stop": 2300.53,
-   "target": null,
-   "last_close": 2525.4,
-   "last_date": "2026-12-17",
-   "high_close": 2525.4,
-   "sessions": 1,
-   "state_reason": "close 2,525.40 below the 200-EMA 2,563.63"
+   "since": "2026-12-17"
   },
   {
    "symbol": "BAJAJ-AUTO",
    "strategy": "ema200_rising",
-   "side": "BUY",
    "state": "EXITED",
    "signal_at": "2026-12-11",
-   "since": "2026-12-17",
-   "entry_ref": 10450.0,
-   "entry_date": "2026-12-14",
-   "stop_loss": 9671.83,
-   "effective_stop": 9671.83,
-   "target": null,
-   "last_close": 10311.0,
-   "last_date": "2026-12-17",
-   "high_close": 10763.0,
-   "sessions": 4,
-   "state_reason": "close 10,311.00 below the 200-EMA 10,406.52"
+   "since": "2026-12-17"
   },
   {
    "symbol": "CUPID",
    "strategy": "donchian_55",
-   "side": "BUY",
    "state": "STOPPED",
    "signal_at": "2026-12-09",
-   "since": "2026-12-17",
-   "entry_ref": 469.0,
-   "entry_date": "2026-12-10",
-   "stop_loss": 433.33,
-   "effective_stop": 433.33,
-   "target": null,
-   "last_close": 430.95,
-   "last_date": "2026-12-17",
-   "high_close": 470.1,
-   "sessions": 6,
-   "state_reason": "close 430.95 at or below the initial stop 433.33"
+   "since": "2026-12-17"
   },
   {
    "symbol": "BALRAMCHIN",

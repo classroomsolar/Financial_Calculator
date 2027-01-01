@@ -1,11 +1,11 @@
 {
  "schema": 1,
- "events": 44,
- "head_sha": "e572ec6bfecfadad967f446657770ff49575e7efcf7a9d23316014b021394dc3",
- "written_ist": "2027-01-01T08:40:17+05:30",
- "written_by": "morning",
- "data_asof": "2026-12-31",
- "nav_inr": 992638.54,
+ "events": 46,
+ "head_sha": "49cfcf3192055c61c11ab32ceb927519a492a108e27011c2f191a9f706f43c7b",
+ "written_ist": "2027-01-01T19:20:35+05:30",
+ "written_by": "evening",
+ "data_asof": "2027-01-01",
+ "nav_inr": 993319.55,
  "runs": [
   {
    "data_asof": "2026-12-09",
@@ -277,6 +277,13 @@
    "orders": 0,
    "fills": 0,
    "weekly_check": false
+  },
+  {
+   "data_asof": "2027-01-01",
+   "mode": "evening",
+   "recorded_ist": "2027-01-01T19:20:35+05:30",
+   "orders": 2,
+   "fills": 0
   }
  ],
  "note": "Paper ledger anchor (MODEL portfolio only): a ledger shorter than `events`, or whose line `events` has another hash, is refused (LEDGER_INVALID)."
