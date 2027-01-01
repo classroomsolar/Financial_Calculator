@@ -139,9 +139,11 @@ def test_vercel_headers_send_the_same_csp():
     assert hdr.get("Referrer-Policy") == "no-referrer" and hdr.get("X-Content-Type-Options") == "nosniff"
 
 
-# DH-2 (G146): the one outside address allowed in the site's code - NSE's own quote page, built only by
+# DH-2 (G146): the one outside address allowed in the scripts - NSE's own quote page, built only by
 # WealthCore.nseQuoteUrl and used only as a link Jay opens himself (rel="noopener noreferrer"); never fetched.
 NSE_QUOTE_LINK = "https://www.nseindia.com/get-quotes/equity?symbol="
+# D261 (6): the one in the page - GDELT allows every use of its headlines to whoever names it with this link; never fetched either.
+GDELT_LINK = '<a href="https://www.gdeltproject.org/" rel="noopener noreferrer" target="_blank">'
 
 
 def test_no_urls_to_outside_hosts_and_no_inline_code():
@@ -150,6 +152,9 @@ def test_no_urls_to_outside_hosts_and_no_inline_code():
         if p.name == "wealth_core.js":
             assert text.count(NSE_QUOTE_LINK) == 1 and "function nseQuoteUrl(" in text
             text = text.replace("'" + NSE_QUOTE_LINK + "'", "''")
+        if p.name == "index.html":
+            assert text.count(GDELT_LINK) == 1
+            text = text.replace(GDELT_LINK, "")
         urls = re.findall(r"(?:https?:)?//[a-z0-9.-]+\.[a-z]{2,}", text, re.I)
         assert not urls, f"{p.name}: outside URL(s) {urls[:3]}"
         assert "@import" not in text and "url(http" not in text
