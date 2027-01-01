@@ -8,7 +8,7 @@ mapped in `plan/Plan.md` section 5.
 **Live today:** the newspapers are read only by the Gemini reader in Jay's own Apps Script and the NSE filings come from the GitHub runner,
 both since the evening of Wed 23 Dec 2026 (D93, D142, D160); the program of the old Claude reader is deleted (D230). Simple website and
 daily Buy list (D189-D198). Of Jay's 14 points (D213-D226) 1, 2, 3 and 9 to 14 are live, point 8 for the 500 (1 and 3, papers before 08:00 and site
-by 09:00, since Wed 30 Dec 2026, Batch 1, D235; the live prices follow at 09:20, D244); 4 to 7 are decided, not built (all
+by 09:00, since Wed 30 Dec 2026, Batch 1, D235; the live prices follow at 09:20, tried until 10:00, D244, D261); 4 to 7 are decided, not built (all
 main-market companies, own quality score, one test on all). The rules below describe the engine as it
 runs today; each changes only when its point is live on `main`.
 
@@ -70,7 +70,7 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
 6. Never treat a TARGET item as existing: check with `git ls-files` first.
 7. No Claude scheduled task reads the papers or runs a part of the daily chain (the 09:30 reader of D17, D30 ended on Wed 23 Dec 2026). Quality rule D31: read everything completely; one item = one article;
    every fact with paper and page/section; verify before publishing. Since GR-4 (D93, D142; Wed 23 Dec 2026) the papers are read only by the
-   Gemini Apps Script reader (weekends too; a second free model when the first is busy, D171); a Gemini fault is fixed in the Gemini reader, never by Claude reading again.
+   Gemini Apps Script reader (weekends too; four more free models, one after the other, when the first is busy, D171, D261); a Gemini fault is fixed in the Gemini reader, never by Claude reading again.
    The filings come from the GitHub runner (RU-2 route, RU-3), without waiting for gate P4 (Jay, 22 Dec 2026, D160).
 8. Take design decisions from the decision register; do not hand decided questions back to Jay. Ask him
    only for real choices between options, any spending, anything irreversible, or changing a

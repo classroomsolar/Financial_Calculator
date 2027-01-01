@@ -1638,8 +1638,8 @@ def test_tick_edge_vectors_match_the_engine_band_rule():
                 if e["effective_from"] == "2025-04-15")["value"]["bands"]        # the circular the vectors copy (11-2)
     assert V["tick_for_edges"][0]["table"]["bands"] == live
     js = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
-    # 4 call sites since DH-5: the BUY row helpers, the size cell, the ticket and the DH-5 buy plan (same row tick)
-    assert js.count("W.rowTickTable(r.nse_tick, ") == 4 and js.count("W.rowTickNote(r.nse_tick, ") == 4 and "W.tickTableOf(" not in js
+    # 5 call sites: the BUY row helpers, the size cell, the ticket, the DH-5 buy plan and the two price limits of D261 (same row tick)
+    assert js.count("W.rowTickTable(r.nse_tick, ") == 5 and js.count("W.rowTickNote(r.nse_tick, ") == 5 and "W.tickTableOf(" not in js
 
 
 # ---------------- RN-5: the MF review card on the Planner (G071 page, G132, G155 / S12) ----------------

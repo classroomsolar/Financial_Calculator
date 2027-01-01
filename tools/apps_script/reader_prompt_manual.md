@@ -14,9 +14,9 @@ file holds the question to ask. The question below is word for word the first qu
 **Steps**
 
 1. First, before 09:00 IST, run `restartToday` in the Apps Script project "MarketMind Gemini reader" (Code.gs). Go on only when it did not help:
-   the paper is still not read and the log says that both models are busy or failed.
+   the paper is still not read and the log says that all its models are busy or failed.
 2. Open https://aistudio.google.com -> **Playground** -> a new chat. In **Run settings** choose the reader's model:
-   `gemini-helium`; when that one is busy, `gemini-4-hydrogen`.
+   `gemini-helium`; when that one is busy, `gemini-4-hydrogen`, then `gemini-3.8-flash` or `gemini-3.6-flash`.
 3. Set the same thinking level as the reader: `checkSetup` prints it. If it prints "the model's default", change nothing.
    Leave **Output length** (advanced settings) at 65536 and leave every tool off.
 4. Add the paper's PDF with the insert button (+) beside the text box and wait until it is loaded.

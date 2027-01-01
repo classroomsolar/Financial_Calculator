@@ -21,6 +21,7 @@ raises and never blocks the list.
 from __future__ import annotations
 
 import math
+import re
 import sys
 import time
 from pathlib import Path
@@ -56,6 +57,13 @@ def _num(x):
     return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) else None
 
 
+def why(e: BaseException) -> str:
+    """The kind of the error and what the server said, short, for the public list: no address in it (D261; before only the kind, so
+    the cause of 31 Dec 2026 is not known)."""
+    text = re.sub(r"https?://\S+|(?:/[\w.-]+){2,}", "", str(e))
+    return f"{type(e).__name__} {' '.join(text.split())[:70]}".strip(" :")
+
+
 def parse_quote(reply: dict, band_fields: list[str] | None = None) -> dict:
     """One cm_get_stock_quote reply -> the guard's raw record (only the fields the guard uses)."""
     st = (reply or {}).get("stock") or {}
@@ -77,7 +85,7 @@ def fetch(symbols: list[str], cfg: dict, *, client=None, clock=time.monotonic) -
                                   timeout=timeout)
         client.initialize()
     except (McpError, SourceDataError, net.HttpError, OSError, ValueError) as e:
-        return {s: {"error": f"cm-market MCP not reachable: {type(e).__name__}"} for s in symbols}
+        return {s: {"error": f"cm-market MCP not reachable: {why(e)}"} for s in symbols}
     start = clock()
     for s in symbols:
         if clock() - start > BUDGET_S:
@@ -86,7 +94,7 @@ def fetch(symbols: list[str], cfg: dict, *, client=None, clock=time.monotonic) -
         try:
             out[s] = parse_quote(client.call(TOOL, {"symbol": s}), cfg.get("upper_band_fields") or [])
         except (McpError, SourceDataError, net.HttpError, OSError, ValueError, TypeError, AttributeError) as e:
-            out[s] = {"error": f"{TOOL} failed: {type(e).__name__}"}
+            out[s] = {"error": f"{TOOL} failed: {why(e)}"}
     return out
 
 
@@ -134,7 +142,7 @@ def fetch_bulk(symbols: list[str], cfg: dict, *, client=None, clock=time.monoton
                                   timeout=timeout)
         client.initialize()
     except (McpError, SourceDataError, net.HttpError, OSError, ValueError, TypeError) as e:
-        out["error"] = f"cm-market MCP not reachable: {type(e).__name__}"
+        out["error"] = f"cm-market MCP not reachable: {why(e)}"
         out["missing"] = {s: out["error"] for s in want}
         return out
     left = set(want)
@@ -164,7 +172,7 @@ def fetch_bulk(symbols: list[str], cfg: dict, *, client=None, clock=time.monoton
             page = parse_bulk(client.call(tool, {"limit": limit, "symbolFilter": p}), prefix=p, limit=limit)
         except (McpError, SourceDataError, net.HttpError, OSError, ValueError, TypeError, AttributeError) as e:
             for s in mine:
-                out["missing"][s] = f"{tool} failed: {type(e).__name__}"
+                out["missing"][s] = f"{tool} failed: {why(e)}"
                 left.discard(s)
             continue
         for s in mine:

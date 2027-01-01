@@ -527,10 +527,10 @@ def test_a_list_without_its_prices_after_the_open_is_named():
         said = any("open-check" in n for n in r["notes"])
         assert r["checks"]["morning_run"]["prices_after_open_missing"] is said and r["ok"]
         return said
-    assert rec(at(11, 9, 45)) is True and rec(at(11, 9, 30)) is False
-    assert rec(at(11, 9, 45), live_guard={"status": "CHECKED"}) is False
-    assert rec(at(11, 9, 45), valid_reason="MARKET_HOURS", published_ist="2026-12-11T09:18:00+05:30") is False
-    assert rec(at(11, 9, 45), valid_reason="AFTER_CLOSE") is True        # P12-5: a list of 08:52 on an older close
+    assert rec(at(11, 10, 10)) is True and rec(at(11, 9, 45)) is rec(at(11, 9, 30)) is False           # until 10:00 they are asked for again (D261)
+    assert rec(at(11, 10, 10), live_guard={"status": "CHECKED"}) is False
+    assert rec(at(11, 10, 10), valid_reason="MARKET_HOURS", published_ist="2026-12-11T09:18:00+05:30") is False
+    assert rec(at(11, 10, 10), valid_reason="AFTER_CLOSE") is True        # P12-5: a list of 08:52 on an older close
 
 
 def test_the_last_list_made_after_the_nine_o_clock_stop_is_not_called_late():
