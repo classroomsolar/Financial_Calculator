@@ -3,7 +3,7 @@
  "source": "mcapital.in (Minerva Capital Research Solutions), shown here with credit to mcapital.in",
  "held_back": [
   "GCSL",
-  "GENCON",
+  "HEGAM",
   "MITTAL",
   "ONEPOINT",
   "SBC",
@@ -27,30 +27,32 @@
    "same_as_saved": 0,
    "restated_not_taken": []
   },
-  "file 2026-12-28": {
-   "what": "file \"one row per company\", downloaded by hand",
-   "read_on": "2026-12-28",
-   "file": "mcapital-all-companies-yearly-statements-2026-12-28.csv",
-   "sha256": "cf1f1185b2b8c059c0e02f0f0b746c52837fa8c3639be3bf9584bac1a145e175",
-   "companies_with_new_years": 204,
-   "new_years": 1198,
+  "connector 2027-01-02": {
+   "what": "mcapital.in's own data connector (compare_companies), read by Claude: the 205 least traded companies, and GENCON, which the source holds back no longer",
+   "read_on": "2027-01-02",
+   "companies_with_new_years": 206,
+   "new_years": 1221,
    "same_as_saved": 0,
    "restated_not_taken": []
   }
  },
  "length_of_the_years": "Read from the file of 28 Dec 2026, which marks a year of odd length; the connector does not.",
- "checked": "All 39,707 figures that the reading of 1 Jan 2027 and the file of 28 Dec 2026 both hold are the same; so are the 2,444 year figures of the 500 (29 Dec 2026).",
+ "checked": "All 39,707 figures that the reading of 1 Jan 2027 and the file of 28 Dec 2026 both hold are the same; so are the 4,039 of the reading of 2 Jan 2027 and the 2,444 year figures of the 500 (29 Dec 2026). The file: mcapital-all-companies-yearly-statements-2026-12-28.csv, sha256 cf1f1185b2b8c059c0e02f0f0b746c52837fa8c3639be3bf9584bac1a145e175.",
  "review_by": "2027-06-30",
- "sha256": "53f019ef7c978e3222fa98d4831266343884ab45956bf417c3be0b3fa466a155",
- "companies": 2611,
- "rows": 15091,
+ "sha256": "f2bdef73b7bb43926d508f58fa22f09872ff9247cb4ede41852cf339d6e6905a",
+ "companies": 2612,
+ "rows": 15108,
  "last_year": {
   "2024-12-31": 1,
-  "2025-03-31": 206,
+  "2025-03-31": 2,
   "2025-09-30": 1,
   "2025-12-31": 20,
-  "2026-03-31": 2380,
+  "2026-03-31": 2585,
   "2026-06-30": 2,
   "2026-09-30": 1
+ },
+ "held_back_why": {
+  "HEGAM": "the old HEG: the source gives sales of 0, equity of Rs 36 crore and share capital of Rs 3.83 crore for a company worth Rs 10,130 crore (read again 2 Jan 2027; Last Audit 1, LA13-5 and LA14-1)",
+  "the others": "the source itself says that their figures look like another company's (read again 2 Jan 2027: still so)"
  }
 }
