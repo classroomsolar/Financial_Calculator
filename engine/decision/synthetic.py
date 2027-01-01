@@ -336,7 +336,7 @@ def official_http(now: dt.datetime, fail=()):
     day = now.date() - dt.timedelta(days=1)
     rfc = day.strftime("%d %b, %Y") + " +0530"
     sebi = ("<?xml version='1.0'?><rss version='2.0'><channel><title>SYNTHETIC</title>"
-            "<item><title>SEBI interim order in the matter of Synthetic Co 099 Limited</title>"
+            "<item><title>SEBI interim order against Synthetic Co 099 Limited</title>"
             "<description>SYNTHETIC test item</description>"
             "<link>https://www.sebi.gov.in/enforcement/orders/synthetic-co-099.html</link>"
             f"<pubDate>{rfc}</pubDate></item></channel></rss>")

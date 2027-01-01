@@ -12,7 +12,7 @@ NOW = dt.datetime(2026, 12, 21, 18, 0, tzinfo=rules.IST)
 
 
 def _resolve(**_):
-    return {"status": "resolved", "symbols": ["SYNTHEX"], "how": "test"}
+    return {"status": "resolved", "symbols": ["SYNTHEX"], "how": "test", "names": {"SYNTHEX": "Synthetic Example Limited"}}
 
 
 def _level(groups):
@@ -42,8 +42,11 @@ def test_an_order_about_trading_by_others_is_no_flag_on_the_company(title):
 
 
 def test_an_order_against_the_company_still_confirms():
-    assert _official("Final Order in the matter of Synthetic Example Limited") == rules.CONFIRMED
-    assert _official("Interim Order in the matter of diversion of funds by Synthetic Example Limited") == rules.CONFIRMED
+    assert _official("Final Order against Synthetic Example Limited") == rules.CONFIRMED
+    assert _official("Interim Order in respect of Synthetic Example Limited in the matter of diversion of funds") == rules.CONFIRMED
+    # last audit 1 (LA01-16): the name of the case does not say on whom the order is
+    assert _official("Final Order in the matter of Synthetic Example Limited") == rules.SUSPECTED
+    assert _official("Interim Order in the matter of diversion of funds by Synthetic Example Limited") == rules.SUSPECTED
 
 
 @pytest.mark.parametrize("title,typ", [

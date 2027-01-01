@@ -133,9 +133,9 @@ def test_a3_stays_the_company_and_its_unnamed_people(text, typ):
     assert (_off(text, typ), _fil(text, typ), _pap(text, typ)) == ("CONFIRMED",) * 3                    # AS-30, D211 (1)
 
 
-def test_a3_stays_an_order_that_names_no_target():
+def test_a3_an_order_that_names_no_target():
     for who in ("the noticees", "12 entities", "the promoters and directors"):
-        assert _off(f"{MATTER} restraining {who} {MARKET}") == "CONFIRMED", who
+        assert _off(f"{MATTER} restraining {who} {MARKET}") == "SUSPECTED", who           # last audit 1, LA01-16: CONFIRMED until then
 
 
 # ---------------------------------------------------------------- A4: a joint order that names the company is one on it

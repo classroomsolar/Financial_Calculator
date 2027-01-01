@@ -70,7 +70,7 @@ def test_a_f1_the_old_grade_proves_nothing(title, level):
 def test_a_f2_an_order_against_a_person_named_in_the_next_sentence():
     t = "Final Order in the matter of Synthex Limited"
     assert _official(t, "SEBI passes final order against Mr. John Doe for violating insider trading norms") == "SUSPECTED"
-    assert _official(t) == "CONFIRMED"                                                       # D20, unchanged
+    assert _official(t) == "SUSPECTED"                                                       # last audit 1, LA01-16
     assert _official(t, "SEBI passes final order against Synthex Limited and Mr. John Doe") == "CONFIRMED"
 
 

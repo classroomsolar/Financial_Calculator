@@ -309,7 +309,7 @@ def test_install_creates_its_triggers_and_never_touches_another_project():
                      "filingsLate"]
     assert "function filingsEvening" not in js and "function readerAlertFire" not in js      # Jay's 10b; D215
     assert "var OLD_HANDLERS = ['filingsEvening', 'readerAlertFire'];" in js      # but install() still removes their triggers
-    assert "HANDLERS.concat(OLD_HANDLERS).indexOf(t.getHandlerFunction()) >= 0" in inst and "ScriptApp.deleteTrigger(t)" in inst
+    assert "HANDLERS.concat(OLD_HANDLERS, [ONE_OFF_NIGHT]).indexOf(t.getHandlerFunction()) >= 0" in inst and "ScriptApp.deleteTrigger(t)" in inst
     m = re.search(r"^var HANDLERS = \[([^\]]*)\]\.concat\(Object\.keys\(MORNING\)\);", js, flags=re.M)
     assert m and re.findall(r"'(\w+)'", m.group(1)) == names
     assert inst.count(".inTimezone(TZ)") == len(names)
@@ -320,8 +320,8 @@ def test_install_creates_its_triggers_and_never_touches_another_project():
 
 
 def test_filings_dispatches_and_the_workflow_takes_the_trigger():
-    """D108 (3), audit findings 08-2 / 10-1, Jay's 10b: the outside timer dispatches filings_fetch.yml at about 21:30 and
-    23:15 IST (the last one on Saturday and Sunday too: NSE's feed keeps only the current day), whatever the price job
+    """D108 (3), audit findings 08-2 / 10-1, Jay's 10b, LA01-5: the outside timer dispatches filings_fetch.yml at about 21:30 and
+    at 23:45 IST (the last one on Saturday and Sunday too: NSE's feed keeps only the current day), whatever the price job
     does; every window ends before midnight; the workflow shows the trigger in its run title and a cron run skips when a
     timer run has just succeeded."""
     js = apps_script()
@@ -369,7 +369,7 @@ def filings_gate(tmp_path, monkeypatch, now, answer):
                                         (21, 0, "no"), (21, 53, "no"), (23, 59, "no")])
 def test_filings_cron_fetches_only_between_2100_and_midnight(tmp_path, monkeypatch, h, m, expect):
     """08-2: a cron that comes after midnight finds the evening's filings gone; one before 21:00 is too early
-    (Jay's 10b: 21:30, 23:15 and the morning, nothing earlier)."""
+    (Jay's 10b: 21:30, 23:45 and the morning, nothing earlier)."""
     for answer in ([], None):
         assert filings_gate(tmp_path, monkeypatch, T("2026-12-17", h, m), answer) == f"skip={expect}\n"
 

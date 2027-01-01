@@ -58,11 +58,16 @@ def test_a2_an_order_on_a_named_person_is_not_one_on_the_company(title, raw):
 
 
 @pytest.mark.parametrize("raw", [
-    "Synthex Limited is debarred from accessing the securities market for 2 years", "Debarred from the securities market for one year",
+    "Synthex Limited is debarred from accessing the securities market for 2 years",
     "Restraining Synthex Limited and Mr. John Doe from accessing the market", "Restraining Mr. John Doe and Synthex Limited from the market",
-    "The noticee is restrained from dealing in securities", "Directions issued against Synthex Limited and its directors"])
+    "Directions issued against Synthex Limited and its directors"])
 def test_a2_an_order_on_the_company_stays_confirmed(raw):
     assert t2._official(MATTER, raw) == "CONFIRMED"
+
+
+@pytest.mark.parametrize("raw", ["Debarred from the securities market for one year", "The noticee is restrained from dealing in securities"])
+def test_a2_an_order_that_does_not_say_on_whom(raw):
+    assert t2._official(MATTER, raw) == "SUSPECTED"                   # last audit 1, LA01-16: CONFIRMED until then
 
 
 def test_a2_a_paper_that_names_the_person():

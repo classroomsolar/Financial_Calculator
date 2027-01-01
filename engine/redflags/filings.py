@@ -28,8 +28,9 @@ ITEM (these fields, plus the two optional ones):
                  company + title identify the filing
   date_kind      optional, "published" | "fetched" (NF-1 G120): "fetched" = the feed gives no date, so
                  published_ist is the fetch time
-  text_status    optional, runner only (audit 21 Dec 2026, 06-3): "plain" | "clarification" | "denied", read from the
-                 FULL description (the title is cut to 200 characters); not "plain" = SUSPECTED at most
+  text_status    optional, runner only (audit 21 Dec 2026, 06-3): "plain" | "over" | "clarification" | "denied", read from the
+                 FULL description (the title is cut to 200 characters); not "plain" = SUSPECTED at most. "over" (last audit 1,
+                 LA01-6) = the filing ends or withdraws an earlier event of its type (rules.takes_back)
   confirms       optional, runner only: "full_text" = the full description matches rules.FILING_CONFIRMS
   A "feed" link or a "fetched" date can only give a SUSPECTED flag (rules.filing_evidence).
 Published file (filings-facts-1.0): {schema_version, kind "nse_filing_facts", date, generated_at_ist, mode
@@ -76,7 +77,7 @@ ALLOWED_HOSTS = {"nsearchives.nseindia.com", "www.nseindia.com", "nseindia.com",
 # NF-1 (G006, G121): quiet / undated / stale_source are not failures; "empty" stays valid for files before NF-1.
 FEED_STATES = {"ok", "failed", "empty", "quiet", "undated", "stale_source"}
 OPTIONAL_ITEM_FIELDS = {"link_kind": ("filing", "feed"), "date_kind": ("published", "fetched"),
-                        "text_status": ("plain", "clarification", "denied"), "confirms": ("full_text",)}
+                        "text_status": ("plain", "over", "clarification", "denied"), "confirms": ("full_text",)}
 # read by code from the filing's full description (06-3): believed only from the runner's own files
 RUNNER_ONLY_FIELDS = ("text_status", "confirms")
 # Hosts that serve the filing files themselves (a link_kind "filing" must point here, not to a listing page).
@@ -242,7 +243,7 @@ def check_input(doc, date: str, *, names: dict | None = None, resolve=None) -> t
     return problems, items
 
 
-_CARE = {"plain": 1, "clarification": 2, "denied": 3}
+_CARE = {"plain": 1, "over": 2, "clarification": 3, "denied": 4}
 
 
 def _dup_key(it: dict) -> tuple:
@@ -341,6 +342,13 @@ def check_doc(doc) -> list[str]:
     return probs
 
 
+def evening_until(doc: dict) -> str | None:
+    """last audit 1 (LA01-5): HH:MM IST of the last fetch of the evening before; None when there was none before midnight."""
+    cov = doc.get("coverage") if isinstance(doc.get("coverage"), dict) else {}
+    times = [str((cov.get(s) or {}).get("fetched_at_ist") or "")[11:16] for s in ("evening", "late")]
+    return max((t for t in times if t >= "15:30"), default=None)
+
+
 # ---------------------------------------------------------------- engine side
 def file_path(root, day: str) -> Path:
     return Path(root) / day / f"filings_{day}.json"
@@ -383,6 +391,9 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
             failed_days.append(d)      # the step ran but every NSE feed failed: not a quiet day
             continue
         docs.append(doc)
+    # the runner's own files from before it became the source (23 Dec 2026) stand under runner/ only (last audit 1, LA01-7)
+    early = _before_the_switch(Path(root), lo, today, {d["date"] for d in docs if d.get("mode") == RUNNER_MODE})
+    first = _first_seen(Path(root), lo, lookback_days)
     today_failed = today.isoformat() in failed_days
     if today_failed and (not docs or docs[-1]["date"] != today.isoformat()):
         return docs, {"state": "FAILED", "latest": docs[-1]["date"] if docs else None, "files": len(docs),
@@ -402,12 +413,64 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
     if failed:                         # AUD-A-01: today's file was read, but not every feed (read from `feeds`,
                                        # so a file published OK before the fix with a failed feed is PARTIAL too)
         state, error = "PARTIAL", f"NSE filings partly checked today: {', '.join(failed)} failed"
-    return docs, {"state": state, "latest": latest, "files": len(docs), "items": sum(len(d["items"]) for d in docs),
-                  "bad": bad, "failed_days": failed_days, "failed_feeds": failed, "error": error,
-                  "truncated_feeds": list(docs[-1].get("truncated_feeds") or []) if state in ("OK", "PARTIAL") else [],
+    last, files = docs[-1], len(docs)
+    docs = _keep_first_day(_merge_early(docs, early), first)
+    return docs, {"state": state, "latest": latest, "files": files, "items": sum(len(d["items"]) for d in docs),
+                  "bad": bad, "evening_until": evening_until(last) if state in ("OK", "PARTIAL") else None, "failed_days": failed_days, "failed_feeds": failed, "error": error,
+                  "truncated_feeds": list(last.get("truncated_feeds") or []) if state in ("OK", "PARTIAL") else [],
                   # G349: read until when, if a later try of the same morning failed (state OK stays OK)
-                  "read_until": read_until(docs[-1]) if state in ("OK", "PARTIAL") else (None, None),
-                  "mode": docs[-1].get("mode")}      # 06-7: who published the newest file
+                  "read_until": read_until(last) if state in ("OK", "PARTIAL") else (None, None),
+                  "mode": last.get("mode")}      # 06-7: who published the newest file
+
+
+def _read_valid(p: Path, day: str) -> dict | None:
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return doc if not check_doc(doc) and doc.get("date") == day and doc.get("status") != "FAILED" else None
+
+
+def _days(root: Path, lo: dt.date, hi: dt.date) -> list[str]:
+    """The day folders with lo < day <= hi, oldest first."""
+    return sorted(p.name for p in root.iterdir() if p.is_dir() and re.fullmatch(r"\d{4}-\d{2}-\d{2}", p.name)
+                  and lo.isoformat() < p.name <= hi.isoformat()) if root.is_dir() else []
+
+
+def _before_the_switch(root: Path, lo: dt.date, today: dt.date, have: set) -> list[dict]:
+    """LA01-7: the valid files under runner/ of the days whose top-level file is not the runner's own. redfeed.load_events reads
+    the board meetings of these days the same way (06-7)."""
+    out = [_read_valid(file_path(root / "runner", d), d) for d in _days(root / "runner", lo, today) if d not in have]
+    return [d for d in out if d and d.get("mode") == RUNNER_MODE]
+
+
+def _merge_early(docs: list[dict], early: list[dict]) -> list[dict]:
+    """The early runner files with the items that no other file holds, in the order of their days."""
+    seen = {_dup_key(i) for d in docs for i in d["items"]}
+    return sorted(docs + [{**d, "items": [i for i in d["items"] if _dup_key(i) not in seen]} for d in early], key=lambda d: d["date"])
+
+
+def _undated(it: dict) -> tuple | None:
+    return (it["symbol"], it["type"], it["title"]) if it.get("date_kind") == "fetched" else None
+
+
+def _first_seen(root: Path, lo: dt.date, lookback_days: float) -> dict:
+    """LA01-14: {undated item: the time it was first read} out of the files of the time before the window."""
+    out = {}
+    for d in _days(root, lo - dt.timedelta(days=lookback_days), lo):
+        for it in (_read_valid(file_path(root, d), d) or {"items": []})["items"]:
+            if _undated(it):
+                out.setdefault(_undated(it), it["published_ist"])
+    return out
+
+
+def _keep_first_day(docs: list[dict], first: dict) -> list[dict]:
+    """LA01-14: an item without a date of its own was given the day of each file that read it, and so never grew old."""
+    first, out = dict(first), []
+    for d in docs:
+        items = [it if _undated(it) is None else {**it, "published_ist": min(first.setdefault(_undated(it), it["published_ist"]), it["published_ist"])} for it in d["items"]]
+        out.append({**d, "items": items})
+    return out
 
 
 def items_from(docs: list[dict]) -> list[dict]:

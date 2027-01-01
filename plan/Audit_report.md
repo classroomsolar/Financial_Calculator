@@ -1658,3 +1658,40 @@ Step 12 of `plan/Plan.md` 4.2, item 44: eight findings, all real, all run first 
 | dividends, 232 stock-years of the model | not checked | 195 inside, 13 above, 24 below or none; no amount suspect |
 
 **Limits.** (1) The random-list percentile on the page (31.5) was made with the old rule; it comes new with Batch 8. (2) The random-list files made before 31 Dec 2026 name no report and are refused; Batch 8 makes new ones. (3) A share that is suspended and later opens far lower is closed too high; it is named (`traded_again_on`), not corrected.
+
+## 19. Last Audit 1 (1 Jan 2027), checked and fixed by Claude part by part (register D262, D265)
+
+Fourteen files of `main` `788cd7cf`, each read in six rounds in a Claude chat of its own that changed nothing. Reports and proofs: Project docs `claude/last_audit1_partNN_findings.md` and `_proof.py`. As in Audit 1 every example is run on the code before it is believed. This section grows with each part.
+
+### 19.1 Part 01: red flags and NSE filings (fixed 2 Jan 2027)
+
+16 findings (9 high, 6 medium, 1 low), all real. 15 were run on the code of 2 Jan 2027 and failed there; LA01-5 follows from the fetch times of 15 nights and from NSE's feed starting again at midnight. 15 are fixed on `main`; LA01-5 works when Jay has pasted the timer script. Design choices: D265. Tests: `engine/tests/test_last_audit_1_part_01.py` (92; 63 fail on the old code, the others guard the cases that must stay).
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| LA01-1 | high | A small RBI penalty under the rules on fraud **reporting** forced a sale (IDBI, Indian Bank, SBI) | fixed: SUSPECTED |
+| LA01-2 | high | "Removal of Supervisory Restrictions" counted as the restriction (Kotak, 12 Feb 2025) | fixed: no flag, also when the text tells the history ("RBI had imposed ...") |
+| LA01-3 | high | RBI stopping a business gave no flag (Kotak 24 Apr 2024, IIFL 4 Mar 2024) | fixed: CONFIRMED by the release or the filing, SUSPECTED by a headline; not when RBI speaks to all banks |
+| LA01-4 | high | An event of "L&T Halol ... Limited" or "SBI Capital Markets Limited" sold the parent | fixed: SUSPECTED; tried for all 500 with long and short name, and none of the 500 is taken for another firm under its own name |
+| LA01-5 | high | Filings between the last fetch (23:09 to 23:18) and midnight were read by nobody, and nothing said so | the last fetch at 23:45 (**timer script, Jay pastes it**); the page says until when the evening was read, from now on |
+| LA01-6 | high | An event that the company took back on a later day stayed CONFIRMED for 30 days | fixed: SUSPECTED, both filings shown; "suspended by NCLAT" and "was paid" in the same text too |
+| LA01-7 | high | The runner's filings of 17 to 23 Dec 2026 were never read | fixed: GABRIEL and BPCL are flagged from the next list on, IIFL has all its items |
+| LA01-8 | high | The bank that its staff robbed was sold | fixed: SUSPECTED |
+| LA01-9 | medium | "admitted the application for initiation of CIRP" was only SUSPECTED | fixed: CONFIRMED |
+| LA01-10 | medium | A default with an amount in a quarterly text was only SUSPECTED; "not able to pay the interest" gave nothing | fixed: CONFIRMED; "delay in payment of interest" SUSPECTED |
+| LA01-11 | medium | 11 usual headlines gave no flag | fixed, all 11 |
+| LA01-12 | medium | An order on Deepak Builders & Engineers India landed on Engineers India | fixed; 2,125 other names of the main market tried, none lands on one of the 500 |
+| LA01-13 | medium | An order on a listed and an unlisted firm gave nothing | fixed: SUSPECTED |
+| LA01-14 | low | An undated pledge began its 30 days again with each file; two items with the feed's link were taken for one | fixed: VEDL ends on 15 Jan, not on 22 Jan 2027 |
+| LA01-15 | medium | Lists of SEBI, RBI and IBBI that stand still counted as read | fixed: a note with the date after 7 days |
+| LA01-16 | high | "Order in the matter of X" forced a sale of X, whoever the order was on (ZEEL, Aug 2023) | fixed: SUSPECTED |
+
+**Where the report was not followed, or more was done.** (1) **LA01-5:** the time of the last fetch moves, no fourth fetch is added: Jay decided on three (D159). (2) **LA01-6:** an order is lowered only by a filing that speaks of the same authority; the first version of this fix let a fallen GST penalty weaken a ban by SEBI, found in Claude's own review. (3) **R1-16, "against X's promoters" CONFIRMED and "against the promoters of X" SUSPECTED:** left as it is. The first is decided (AS-30, D211 (1), D242 (4)) and held by tests of three audits; the report names it in its table of old fixes, not as a finding. (4) **LA01-8:** old cases ("the PNB fraud of Nirav Modi") are never CONFIRMED any more, but still block a Buy for their 30 days, as the report proposes. (5) The licence wording of R1-24 ("Banking licence of Yes Bank Limited revoked") gives a flag now.
+
+**Earlier tests changed with LA01-16 and LA01-13 (12 places):** they held "in the matter of X" alone for CONFIRMED, and an order on two firms for unresolved.
+
+**Old and new code on all stored real texts (9 Dec 2026 to 1 Jan 2027: SEBI, RBI, IBBI items, filings, paper flags, headlines; 16,015 different texts, 20,569 results with the company names tried on them):** four differ, and each is a wording of LA01-11 or an auditor who left: two headlines on the tax search at Anand Rathi, "Kalyaniwalla & Mistry resigned as SpiceJet auditor", and "CBI books suspended SEBI official" (no listed company in it, so no flag). No level of a stored official item, filing or paper flag changes.
+
+**The red flags of 1 Jan 2027, 08:39, built again from the stored data, without the headlines:** old 13, new 15: GABRIEL and BPCL come in, both SUSPECTED. Nothing is CONFIRMED, before or after.
+
+**Limits.** (1) After the paste about 15 minutes before midnight stay unread. (2) Whether NSE's feed drops the day at midnight is taken from the record of the fetches, not from a statement of NSE. (3) Suspicions of the report without a finding, not touched: a PAN written with spaces, six rare wordings of a moved board meeting, the cut at 500 meetings (to be looked at before all companies are live).
