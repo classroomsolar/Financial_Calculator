@@ -1,0 +1,80 @@
+# Trial run of the daily check over all companies while the switch companies.active is off (plan/Plan.md 3z; on main since 1 Jan 2027,
+# D262): the night of all companies as market_data.yml will run it once the switch is on (it writes branch market-data-all only), then
+# the evening and the morning run of the engine over all companies with the time of each. Nothing is published: the lists go to /tmp
+# and into the run's artifact; no ledger, no file on main.
+# Start: GitHub -> Actions -> all-companies-trial -> Run workflow, on main, in the evening after market-data is green. It goes when the
+# switch is turned (Last Batch 6).
+name: all-companies-trial
+run-name: "all-companies-trial, quality ${{ inputs.quality }}"
+on:
+  workflow_dispatch:
+    inputs:
+      quality:
+        description: "the quality half of the rank in this trial (nothing live changes)"
+        type: choice
+        options: [own_score, nse_quality_lists]
+        default: own_score
+permissions:
+  contents: write                # only for market-data-all (.github/scripts/all_companies_night.sh)
+concurrency:
+  group: all-companies-trial
+  cancel-in-progress: false
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    env:
+      TOKEN: ${{ github.token }}
+      QUALITY: ${{ inputs.quality }}
+    steps:
+      - name: Only from main
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::all-companies-trial runs only on main (got $GITHUB_REF)"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+      - name: Only while the switch is off
+        run: |
+          [ "$(python engine/universe/companies.py active)" = nifty500 ] || { echo "::error::all companies are live: market-data runs this night itself"; exit 1; }
+      - name: Read-only copies of the data branches
+        run: |
+          URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          for b in market-data news-facts filings-facts paper-ledger news-feeds redflag-archive; do
+            git clone -q --depth 1 --branch "$b" "$URL" ".data/$b" && git -C ".data/$b" remote set-url --push origin "PUSH-DISABLED-trial"
+          done
+      - name: The night (list, prices, checks)
+        env:
+          BUDGET_MINUTES: "240"
+        run: |
+          set -o pipefail
+          t=$(date +%s)
+          python engine/universe/constituents.py fetch --out /tmp/lists || echo "::warning::niftyindices lists not fetched"
+          STORE_DIR=.data/market-data-all bash .github/scripts/all_companies_night.sh .data/market-data /tmp/lists 2>&1 | tee night.txt
+          echo "night: $(( ($(date +%s) - t) / 60 )) minutes" | tee -a night.txt
+      - name: The list over all companies, evening and morning
+        if: ${{ !cancelled() }}
+        run: |
+          python engine/ops/store_verify.py decide --head .data/market-data --also .data/market-data-all --out .data/store_check.json
+          bad=0
+          for m in evening morning; do
+            t=$(date +%s); rc=0
+            /usr/bin/time -f "peak memory %M KB" python engine/run_daily.py --companies all --quality "$QUALITY" --mode $m --store-check .data/store_check.json \
+              --out /tmp/trial_$m.json > trial_$m.txt 2>&1 || rc=$?
+            echo "$m: exit $rc, $(( $(date +%s) - t )) seconds, $(stat -c %s /tmp/trial_$m.json 2>/dev/null || echo 0) bytes" | tee -a trial_$m.txt
+            tail -25 trial_$m.txt | cut -c1-900; [ "$rc" -eq 0 ] || bad=1
+          done
+          test -z "$(git status --porcelain -- website)" || { echo "::error::a file of the website was changed"; exit 1; }
+          exit $bad
+      - name: Summary
+        if: always()
+        run: |
+          for f in night.txt trial_evening.txt trial_morning.txt; do echo "### $f"; echo '```'; tail -25 $f 2>/dev/null | cut -c1-900; echo '```'; done >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: all-companies-trial
+          path: |
+            /tmp/trial_*.json
+            *.txt
+          retention-days: 14

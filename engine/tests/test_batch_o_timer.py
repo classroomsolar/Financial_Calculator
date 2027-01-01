@@ -60,10 +60,10 @@ def test_github_crons_are_odd_minutes_about_20_minutes_after_the_timer():
     assert g.CRON_MD_MAIN == "57 13 * * 1-5" and g.CRON_MD_BACKUP == "57 16 * * 1-5"     # 19:27 / 22:27 IST
     # D215: the timer's backup is a one-off at an exact minute, so GitHub's cron may follow 5 minutes later
     assert cron_ist(g.CRON_MORNING_BACKUP) - (TIMES["backup"].hour * 60 + TIMES["backup"].minute) == 5
-    assert g.CRON_MORNING_BACKUP == "21 3 * * 1-5" and g.CRON_WEEKLY == "57 3 * * 6"      # 08:51 / Sat 09:27 IST
+    assert g.CRON_MORNING_BACKUP == "25 3 * * 1-5" and g.CRON_WEEKLY == "57 3 * * 6"      # 08:55 / Sat 09:27 IST
     # the run-name still names the mode for the skip checks
     run_name = next(ln for ln in DAILY.splitlines() if ln.startswith("run-name:"))
-    assert "github.event.schedule == '21 3 * * 1-5' && 'morning'" in run_name
+    assert "github.event.schedule == '25 3 * * 1-5' && 'morning'" in run_name
     assert "github.event.schedule == '57 3 * * 6' && 'weekly'" in run_name
     assert "trigger ${{ github.event_name == 'workflow_dispatch' && inputs.trigger || github.event_name }}" in run_name
     assert g.run_mode({"display_title": "daily-run mode morning trigger timer attempt 1"}) == "morning"

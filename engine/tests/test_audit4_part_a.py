@@ -227,7 +227,7 @@ def test_a8_a_halted_stock_with_a_later_dividend():
 
     def errs(day, value, asof):
         doc = {"data_asof": d[-1], "watchlist": [{"symbol": "SUSP", "asof": asof, "components": {"price": {"close": 100.0}}}],
-               "peak_staircase": {"dates": [day], "symbols": {"SUSP": {"p": [[0, value]]}}}}
+               "peak_staircase": {"dates": [day], "symbols": {"SUSP": {"p": [0, round(value * 100)]}}}}
         return [e for e in v._check_display_facts(doc) if "peak_staircase" in e]
     assert errs(d[2], 95.0, d[2]) == []
     assert errs(d[-1], 95.0, d[-1]) and errs(d[2], 105.0, d[2])       # stays: a stock with a bar on the data date; a value above
@@ -344,7 +344,7 @@ def test_a16_no_fault_the_values_that_may_be_left_out_are_counts_and_page_number
             walk(x) if isinstance(x, (dict, list)) else None
     walk(json.loads(v.CONTRACT.read_text(encoding="utf-8")))
     assert got == {"printed_page", "pages_unreadable", "checked", "fixed", "deleted", "mentions", "red_flags_unresolved_total",
-                   "check", "asked", "calls", "not_checked_count"}
+                   "check", "asked", "calls", "not_checked_count", "years"}         # years: the full years behind a quality score (D260)
     assert run_daily.display_field_of("FAIL contract $.red_flags_unresolved_total: -1 is below the minimum 0") == "one_value"
 
 

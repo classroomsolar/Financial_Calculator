@@ -1974,7 +1974,7 @@ def test_sw3d_price_history_file_and_no_cache_fetches():
     """SW-3d (G082 part 2, G238, D129 (6)): the page fetches data/price_history.json and pairs it with latest.json
     (WealthCore.priceHistoryPair: same data_asof and generated_at_ist, else not available with the reason); every
     data fetch revalidates ('no-cache', the /data/ header is private, no-cache) instead of 'no-store'."""
-    assert "getText('data/price_history.json')" in APP and "W.priceHistoryPair(S.real, S.phDoc, S.phErr)" in APP
+    assert "hist: ['data/price_history.json', W.priceHistoryPair]" in APP and "getText(SIDE[k][0])" in APP
     assert "S.real.price_history" not in APP                       # the page never reads latest.json's old copy itself
     fetches = re.findall(r"fetch\(u, \{ cache: '([a-z-]+)'", APP)
     assert fetches == ["no-cache"], fetches                         # one fetch: getJson reads through getText (P11-6)
@@ -1982,7 +1982,7 @@ def test_sw3d_price_history_file_and_no_cache_fetches():
     core = (SITE / "assets" / "wealth_core.js").read_text(encoding="utf-8")
     assert "phDoc.data_asof !== latest.data_asof || phDoc.generated_at_ist !== latest.generated_at_ist" in core
     assert "price_history_file" in GLOSSARY
-    assert CONTRACT["x-size-budget"]["warn_bytes"] == 2_400_000      # G237
+    assert CONTRACT["x-size-budget"]["warn_bytes"] == 4_600_000      # G400
 
 
 # ---------------- SW-3 tail (17 Dec 2026): G030, G035, G072, G075 ----------------

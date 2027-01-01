@@ -896,8 +896,9 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                  f"passes; {sec} at {sectors.get(sec, 0) + 1} of {cap_n} positions after the buy.",
                  [_ev("RANK", f"Rank {r['rank']} (previous {r.get('prev_rank') or 'not recorded'}); quality "
                               + (f"score {(r.get('components') or {}).get('quality_score')} "
-                                 f"({len((r.get('components') or {}).get('quality_members') or [])} of "
-                                 f"{len((r.get('components') or {}).get('quality_applicable') or [])} NSE quality lists), "
+                                 + ("(own score from profit, equity and debt), " if (r.get('components') or {}).get('quality_parts') else
+                                    f"({len((r.get('components') or {}).get('quality_members') or [])} of "
+                                    f"{len((r.get('components') or {}).get('quality_applicable') or [])} NSE quality lists), ")
                                  if (r.get('components') or {}).get('quality_score') is not None else "")
                               + (f"quality percentile {(r.get('components') or {}).get('quality_pct')}, momentum "
                                  f"percentile {(r.get('components') or {}).get('momentum_pct')}."

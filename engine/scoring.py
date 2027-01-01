@@ -18,6 +18,9 @@ Standard library only. Design follows RESEARCH_UPGRADE_SPEC.md (Dec 2026):
   Promoter pledge is no longer a required input: a reported pledge creation/increase arrives as
   the red-flag type pledge_increase (news veto; D20 levels). A pledge NUMBER, if a caller ever
   supplies one, still gives AVOID above max_pledge_pct.
+* Own quality score (cfg quality_source="own_score"; D218, D237, Batch 7): the stock's quality_score from engine/company_figures.py, 0..1 from
+  profit, equity and debt. Everything else is the same as with the lists: percentile ranks, weights, gates. A company without a score
+  (NO_SCORE says why) -> INSUFFICIENT_DATA.
 * Legacy quality block (cfg quality_source="fundamentals" = the LIBRARY default, so callers that
   do not pass quality_source - none since OH-3 removed the legacy 2.0 builder (G098); the daily engine
   engine/decision/pipeline.py forwards model.json's value - keep their old behaviour; superseded 8 Dec 2026, kept for a future free source): z-scores of ROE, ROCE, OCF/PAT and Debt/Equity (lower is better), plus PE
@@ -80,6 +83,10 @@ DEFAULTS = {
 }
 
 # metric -> +1 if higher is better, -1 if lower is better
+SCORE_SOURCES = ("nse_quality_lists", "own_score")      # the quality half comes as one ready score 0..1 for each stock
+NO_SCORE = {"nse_quality_lists": ("QUALITY_LISTS_MISSING", "QUALITY_LISTS_STALE"),
+            "own_score": ("QUALITY_FIGURES_MISSING", "QUALITY_FIGURES_OLD", "QUALITY_TOO_FEW_YEARS", "QUALITY_LENDER_NOT_KNOWN")}
+WEAK_QUALITY_PCT = 0.5      # own score, D260 (4): below the middle of the ranked stocks = the place comes from the price rise alone
 QUALITY_METRICS = {"roe_pct": 1, "roce_pct": 1, "ocf_to_pat": 1, "debt_to_equity": -1,
                    "pe_to_5y_median": -1}
 # Banks / NBFCs (D16, proposed). Debt/Equity and ROCE are meaningless for a lender.
@@ -99,6 +106,16 @@ WEIGHT_VARIANTS = {
     "variant_50q_40m_10lowvol": {"quality": 0.5, "momentum": 0.4, "low_vol": 0.1, "news": 0.0},
     "variant_50q_40m_10news": {"quality": 0.5, "momentum": 0.4, "low_vol": 0.0, "news": 0.1},
 }
+
+
+def momentum_only(components: dict | None):
+    """The number behind case-against point MOMENTUM_ONLY (D196) or None when it does not apply. NSE lists: score 0 = in none of them.
+    Own score (it carries quality_parts): a quality percentile below the middle. One function for the engine and the validator."""
+    c = components or {}
+    if c.get("quality_parts"):
+        q = _num(c.get("quality_pct"))
+        return q if q is not None and q < WEAK_QUALITY_PCT else None
+    return 0 if _num(c.get("quality_score")) == 0 else None
 
 
 def _num(x):
@@ -283,7 +300,7 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
 
     stocks: [{"symbol": str, "quality": {...}, "fundamentals": {...}, "closes": [...], "news": {...},
               "is_financial": bool}, ...]
-      quality (default mode): quality_lists.score() entry {"score": 0..1 | None, "status", "members",
+      quality (default mode): company_figures.score_universe() entry (own_score) or quality_lists.score() entry {"score": 0..1 | None, "status", "members",
                          "applicable", "source", "asof"}; fundamentals then only matter for an
                          optional promoter_pledge_pct
       fundamentals keys: roe_pct, roce_pct, ocf_to_pat, debt_to_equity,
@@ -294,12 +311,12 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
     """
     cfg = {**DEFAULTS, **(cfg or {})}
     w = {**DEFAULTS["weights"], **(weights or cfg.get("weights") or {})}
-    if cfg["quality_source"] not in ("nse_quality_lists", "fundamentals"):
+    if cfg["quality_source"] not in (*SCORE_SOURCES, "fundamentals"):
         raise ValueError(f"unknown quality_source {cfg['quality_source']!r}")
     if cfg["rank_method"] not in ("zscore", "percentile"):
         raise ValueError(f"unknown rank_method {cfg['rank_method']!r}")
-    if cfg["rank_method"] == "percentile" and cfg["quality_source"] != "nse_quality_lists":
-        raise ValueError("rank_method 'percentile' is defined only for quality_source 'nse_quality_lists' "
+    if cfg["rank_method"] == "percentile" and cfg["quality_source"] not in SCORE_SOURCES:
+        raise ValueError("rank_method 'percentile' is defined only for quality_source 'nse_quality_lists' and 'own_score' "
                          "(the legacy fundamentals path stays z-score)")
     if abs(sum(w.values()) - 1.0) > 1e-9:
         raise ValueError("weights must sum to 1")
@@ -315,7 +332,7 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
                "reasons": [], "flags": [], "components": {}, "real_trading_authorized": False}
         rows[sym] = row
         pledge = _num(f.get("promoter_pledge_pct"))
-        if cfg["quality_source"] == "nse_quality_lists":
+        if cfg["quality_source"] in SCORE_SOURCES:
             q = s.get("quality") or {}
             qs = _num(q.get("score"))
             if qs is not None and not 0.0 <= qs <= 1.0:
@@ -325,8 +342,8 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
             feats, price_missing = price_features(s.get("closes"), cfg)
             row["missing"] += price_missing
             row["components"] = {"peer_group": "all", "quality_score": qs,
-                                 "quality_members": list(q.get("members") or []),
-                                 "quality_applicable": list(q.get("applicable") or []),
+                                 **({"quality_parts": q.get("parts")} if cfg["quality_source"] == "own_score" else
+                                    {"quality_members": list(q.get("members") or []), "quality_applicable": list(q.get("applicable") or [])}),
                                  "quality_source": q.get("source"), "quality_asof": q.get("asof"),
                                  "price": {k: (round(v, 4) if isinstance(v, float) else v)
                                            for k, v in feats.items()}}
@@ -335,8 +352,8 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
                 row["reasons"].append("COMPLETENESS_GATE")
                 if qs is None:
                     st = q.get("status")
-                    row["reasons"].append(st if st in ("QUALITY_LISTS_STALE", "QUALITY_LISTS_MISSING")
-                                          else "QUALITY_LISTS_MISSING")
+                    known = NO_SCORE[cfg["quality_source"]]
+                    row["reasons"].append(st if st in known else known[0])
                 continue
             metrics, group = {"quality_score": qs}, "all"
         else:
@@ -384,7 +401,7 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
     feats = {s: rows[s]["_f"] for s in eligible}
     adverse = {s for s in eligible if rows[s]["_adverse"]}
     pct = None
-    if cfg["quality_source"] == "nse_quality_lists":
+    if cfg["quality_source"] in SCORE_SOURCES:
         # G045 (MB-2): the one shared formula; quality = one z-score / percentile across the eligible universe
         ordered, comp = composite_order(feats, {s: rows[s]["_m"]["quality_score"] for s in eligible}, w,
                                         cfg["rank_method"], adverse=adverse, cap=cap)

@@ -15,8 +15,8 @@
 //   morningPlan     about 07:00 Mon-Fri, and morningPlanAgain about 07:30 (the same once more, should Google miss the first):
 //                   reads the clock times of website/data/day_times.json from the repo (D215) and sets four one-off triggers for
 //                   exactly these times of the active set (early / old):
-//     morningBackup   backup        08:46 / 10:45  daily_run.yml       mode=morning, trigger=timer
-//     readerAlert     reader_alert  08:50 / 10:31  health_check.yml    trigger=timer, slot=reader_1030 (G008, D64: red when
+//     morningBackup   backup        08:50 / 10:45  daily_run.yml       mode=morning, trigger=timer
+//     readerAlert     reader_alert  08:55 / 10:31  health_check.yml    trigger=timer, slot=reader_1030 (G008, D64: red when
 //                                                  no newspaper facts have come today; the slot keeps its old name)
 //     morningWatch    watch         09:06 / 11:21  reads GitHub's run list; e-mails Jay and starts daily_run.yml once more
 //                                                  only when no morning run made a list today (08-8; P8-4: a run that its
@@ -78,7 +78,7 @@ var TZ = 'Asia/Kolkata';
 var HOLIDAYS_URL = 'https://raw.githubusercontent.com/classroomsolar/financial_calculator/main/engine/config/nse_holidays.json';
 var TIMES_URL = 'https://raw.githubusercontent.com/classroomsolar/financial_calculator/main/website/data/day_times.json';
 // The early set of that file, used only when it has never been read (a test keeps both equal).
-var BUILT_IN = { morning_from: '08:00', cron_from: '08:45', backup: '08:46', reader_alert: '08:50', watch: '09:06', health_check: '09:45' };
+var BUILT_IN = { morning_from: '08:00', cron_from: '08:45', backup: '08:50', reader_alert: '08:55', watch: '09:06', health_check: '09:45' };
 // one-off handler -> its key in day_times.json
 var MORNING = { morningBackup: 'backup', readerAlert: 'reader_alert', morningWatch: 'watch', healthCheck: 'health_check' };
 // The handlers of THIS script; install() deletes only triggers that run one of them, or an old one of this script.

@@ -124,22 +124,15 @@ def test_block_round_trip_and_validator():
     assert V._check_sw2(doc) == []
     bad = copy.deepcopy(doc)
     pts = bad["peak_staircase"]["symbols"]["AAA"]["p"]
-    if len(pts) >= 2:
-        pts[0][1] = pts[1][1]                                          # not strictly falling
-        assert any("strictly falling" in e for e in V._check_sw2(bad))
+    assert len(pts) >= 4
+    pts[3] = 0                                                         # not strictly falling
+    assert any("strictly falling" in e for e in V._check_sw2(bad))
     bad = copy.deepcopy(doc)
     bad["peak_staircase"]["asof"] = d[-2]
     assert any("data_asof" in e for e in V._check_sw2(bad))
     bad = copy.deepcopy(doc)
-    bad["peak_staircase"]["symbols"]["BBB"]["p"].pop()                 # last close missing
+    del bad["peak_staircase"]["symbols"]["BBB"]["p"][-2:]              # last close missing
     assert any("last point" in e for e in V._check_sw2(bad))
-
-
-def test_size_cap_is_enforced():
-    big = {"asof": "2026-12-04", "basis": "x", "cash_factors_applied": True, "rule": "r", "dates": ["2026-12-04"],
-           "symbols": {f"S{i:05d}": {"from": "2026-12-04", "p": [[0, 1.0]]} for i in range(30000)}, "skipped": {}}
-    errs = V._check_sw2({"data_asof": "2026-12-04", "peak_staircase": big})
-    assert any("size cap" in e for e in errs)
 
 
 # ---------------------------------------------------------------- engine output
@@ -246,8 +239,8 @@ def test_engine_writes_switch_on_and_a_fault_does_not_stop_the_run(morning, tmp_
 # ---------------------------------------------------------------- G082 part (2): website/data/price_history.json
 def test_price_history_file_path():
     from pathlib import Path
-    assert run_daily.price_history_path(Path("website/data/latest.json")) == Path("website/data/price_history.json")
-    assert run_daily.price_history_path(Path("/tmp/x.json")) == Path("/tmp/x.price_history.json")
+    assert run_daily.side_path(Path("website/data/latest.json"), "price_history") == Path("website/data/price_history.json")
+    assert run_daily.side_path(Path("/tmp/x.json"), "price_history") == Path("/tmp/x.price_history.json")
 
 
 def test_dry_run_writes_a_valid_price_history_file_and_drops_the_copy(tmp_path, capsys):
@@ -311,7 +304,7 @@ def test_contract_names_the_new_blocks():
     assert "peak_staircase" in CONTRACT["x-website-reads"]["My Portfolio"]
     assert "live_prices" in CONTRACT["x-website-reads"]["My Portfolio"]
     assert "switch_on" in CONTRACT["x-website-reads"]["Planner"]
-    assert "x-price-history-file" in CONTRACT
+    assert "x-price-history-file" in CONTRACT and "x-part2-file" in CONTRACT
     assert jsonschema_lite.check({"schema": "nope"}, CONTRACT["x-price-history-file"])
 
 

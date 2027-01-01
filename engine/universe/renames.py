@@ -7,34 +7,60 @@ algo engine and the backtest treat the stock as newly listed.
 
 `engine/config/symbol_renames.json` lists reviewed rows. A row is ACCEPTED only when both checks hold:
   1. consecutive sessions: no NSE trading day lies between `last_old_session` and `first_new_session`
-     (weekends and the holidays of engine/config/nse_holidays.json skipped; a weekday in a year that file does
-     not cover cannot be proven a holiday, so such a gap REJECTS the row - fail closed);
+     (weekends and the holidays of engine/config/nse_holidays.json skipped; for the years before that file the NIFTY 50
+     trading days of NSE Indices say it, engine/config/benchmarks/nifty50_price.csv; a weekday in a year that neither
+     covers cannot be proven a holiday, so such a gap REJECTS the row - fail closed);
   2. price continuity: `new_first_prev_close` equals `old_last_close` within `tolerance_inr`.
 `stitch()` checks the same two facts again on the bars actually fetched, so a wrong or stale config row can
 never join two different stocks. The old bars are stored under the new symbol unchanged (raw prices); the
 manifest records `stitched_from`. Design choices: PROJECT_MASTER section 10.5 (batch 6).
+
+FINDING NEW ONES (audit 1, P6-4 and P7-2): candidates() pairs every symbol that ended with every symbol that began on the next
+session with a previous close equal to the old last close. It only names them; a person looks and writes the row.
+  python engine/universe/renames.py find --store DIR [--store DIR ...]     prints the pairs of the price stores without a row
 """
 from __future__ import annotations
 
+import argparse
+import csv
 import datetime as dt
 import json
+import sys
 from pathlib import Path
 
 ENGINE = Path(__file__).resolve().parents[1]
 RENAMES_FILE = ENGINE / "config" / "symbol_renames.json"
 HOLIDAYS_FILE = ENGINE / "config" / "nse_holidays.json"
+TRADING_DAYS = ENGINE / "config" / "benchmarks" / "nifty50_price.csv"          # NSE Indices, one row per session
 REQUIRED = ("new", "old", "last_old_session", "first_new_session", "old_last_close", "new_first_prev_close")
 
 
-def load_holidays(path: Path = HOLIDAYS_FILE) -> tuple[set[str], set[int]]:
-    """-> (holiday dates, years the file covers). Missing file -> (empty, empty): nothing can be proven."""
+def load_holidays(path: Path = HOLIDAYS_FILE, trading_days: Path = TRADING_DAYS) -> tuple[set[str], set[int]]:
+    """-> (holiday dates, years covered). Before the first year of the holiday list: every weekday without a row in the
+    trading-day file, for the years that file holds from January to December. Both files missing -> (empty, empty):
+    nothing can be proven."""
     try:
-        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+        years = json.loads(Path(path).read_text(encoding="utf-8")).get("years") or {}
     except (OSError, ValueError):
-        return set(), set()
-    years = doc.get("years") or {}
-    return ({h["date"] for y in years.values() for h in y if h.get("date")},
-            {int(y) for y in years if str(y).isdigit()})
+        years = {}
+    holidays = {h["date"] for y in years.values() for h in y if h.get("date")}
+    covered = {int(y) for y in years if str(y).isdigit()}
+    try:
+        with open(trading_days, encoding="utf-8", newline="") as fh:
+            days = {r["date"] for r in csv.DictReader(fh)}
+    except (OSError, KeyError, csv.Error):
+        days = set()
+    for y in sorted({int(d[:4]) for d in days} - covered):
+        inside = sorted(d for d in days if d.startswith(f"{y}-"))
+        if inside[0] > f"{y}-01-07" or inside[-1] < f"{y}-12-24":
+            continue                                                       # a part year proves nothing
+        d = dt.date(y, 1, 1)
+        while d.year == y:
+            if d.weekday() < 5 and d.isoformat() not in days:
+                holidays.add(d.isoformat())
+            d += dt.timedelta(days=1)
+        covered.add(y)
+    return holidays, covered
 
 
 def sessions_between(a: str, b: str, holidays: set[str], covered_years: set[int]) -> tuple[int, int]:
@@ -139,3 +165,67 @@ def stitch(old_bars: list[dict], new_bars: list[dict], row: dict, tol: float = 0
                           f"{row['new']} close {c_new} on {row['first_new_session']} (fail-closed, not stitched)")
     keep_new = [b for b in nb if b["date"] > row["last_old_session"]]
     return old + keep_new, None
+
+
+# ---------------------------------------------------------------- finding renames nobody has written down yet
+def candidates(ended: dict, began: dict, tol: float = 0.01, holidays=None, covered_years=None) -> list[dict]:
+    """ended {symbol: (last session, close)}, began {symbol: (first session, previous close)} -> rows in the form of
+    symbol_renames.json, to be looked at by a person: the two sessions follow each other and the prices are the same. Several
+    pairs with one symbol are all given (`more_than_one`): then the price alone does not decide."""
+    if holidays is None:
+        holidays, covered_years = load_holidays()
+    out = []
+    for new, (first, prev) in sorted(began.items()):
+        for old, (last, close) in sorted(ended.items()):
+            if old == new or not close or not prev or abs(float(close) - float(prev)) > tol or not last < first:
+                continue
+            if sessions_between(last, first, holidays, covered_years) == (0, 0):
+                out.append({"new": new, "old": old, "last_old_session": last, "first_new_session": first,
+                            "old_last_close": close, "new_first_prev_close": prev})
+    for r in out:
+        if sum(r["new"] == x["new"] or r["old"] == x["old"] for x in out) > 1:
+            r["more_than_one"] = True
+    return out
+
+
+def ended_and_began(roots) -> tuple[dict, dict]:
+    """The two sides for candidates() from price stores (folders with manifest.json and raw/): a symbol ended when its last bar
+    is older than the newest day of its store, it began when its first one is more than a week after the start of its store."""
+    from universe import store
+    ended, began = {}, {}
+    for root in roots:
+        seen = {s: (e["first_date"], e["last_date"]) for s, e in (store.load_json(Path(root) / "manifest.json", {}).get("symbols") or {}).items()
+                if e.get("first_date") and e.get("last_date")}
+        if not seen:
+            continue
+        start = (dt.date.fromisoformat(min(a for a, _ in seen.values())) + dt.timedelta(days=7)).isoformat()
+        end = max(z for _, z in seen.values())
+        for sym, (a, z) in seen.items():
+            if not (a > start or z < end):
+                continue
+            bars = store.read_bars(store.raw_path(root, sym))
+            if z < end:
+                ended[sym] = (bars[-1]["date"], bars[-1]["close"])
+            if a > start:
+                began[sym] = (bars[0]["date"], bars[0]["prev_close"])
+    return ended, began
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="NSE symbol renames")
+    f = ap.add_subparsers(dest="cmd", required=True).add_parser("find")
+    f.add_argument("--store", action="append", required=True)
+    a = ap.parse_args(argv)
+    doc = load()
+    ended, began = ended_and_began(a.store)
+    rows = [r for r in candidates(ended, began, doc["tolerance_inr"]) if doc["accepted"].get(r["new"], {}).get("old") != r["old"]]
+    for r in rows:
+        print("RENAME TO REVIEW " + json.dumps(r))
+    print(f"{len(ended)} symbols ended, {len(began)} began, {len(rows)} pair(s) without a reviewed row")
+    return 0
+
+
+if __name__ == "__main__":
+    if str(ENGINE) not in sys.path:
+        sys.path.insert(0, str(ENGINE))
+    sys.exit(main())

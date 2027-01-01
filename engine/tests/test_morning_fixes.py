@@ -64,8 +64,8 @@ const e = five(), real = e.globals.UrlFetchApp.fetch;
 e.globals.UrlFetchApp.fetch = (u, o) => { const m = u.match(/models\/([^:]+):generateContent/); if (!m) return real(u, o); e.generateCalls.push({model: m[1]}); throw new Error('Timeout: ' + u); };
 both(e); const s = await go(e, H.load(GS, e)); return {all: asked(e), status: st(s)};
 """)
-    assert r["all"][:6] == [M1, M2, "m3", "m4", "m5", M1] and len(r["all"]) == 18
-    assert 18 * 175 < int(re.search(r"DAILY_RUNTIME_CAP_S = (\d+)", GS).group(1))
+    assert r["all"][:6] == [M1, M2, "m3", "m4", "m5", M1] and len(r["all"]) == 19       # 07:30 to 09:00
+    assert 19 * 175 < int(re.search(r"DAILY_RUNTIME_CAP_S = (\d+)", GS).group(1))
 
 
 def test_a_model_the_key_may_not_use_costs_no_tick_and_no_try(tmp_path):

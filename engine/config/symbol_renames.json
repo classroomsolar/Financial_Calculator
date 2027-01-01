@@ -1,6 +1,6 @@
 {
   "_about": "Reviewed NSE symbol renames (batch 6, step 6.1, audit DATA-02; PROJECT_MASTER section 7.2). A row is ACCEPTED only when the old symbol's last session and the new symbol's first session are consecutive NSE sessions AND the new symbol's first-bar previous close equals the old symbol's last close (tolerance 0.01 rupee), both read from NSE bhavcopy data. engine/universe/renames.py checks every row again; a row that fails is never stitched. Never type a rename from memory: every row carries its numbers and source.",
-  "_source": "nse-bhavcopy MCP connector (official NSE bhavcopy files), tool get_stock_history, read by Claude in the build session of 10 Dec 2026",
+  "_source": "nse-bhavcopy MCP connector (official NSE bhavcopy files), tool get_stock_history, read by Claude in the build session of 10 Dec 2026; the rows of 31 Dec 2026 (audit 1, P6-4): old side get_bulk_quote, new side the stored first bar, the pair of names from NSE's public list of symbol changes, read once by Claude as a hint only",
   "tolerance_inr": 0.01,
   "renames": [
     {
@@ -302,6 +302,906 @@
       "new_first_prev_close": 405.85,
       "checked_on": "2026-12-13",
       "basis": "NSE official MCP get_stock_history(TATAMOTORS, end 2025-11-05), read by Claude (lead) 13 Dec 2026: last bar 2025-10-23 (close 405.85, prevClose 401.85; 2025-10-22 had no session); store origin/market-data raw/TMPV.csv.gz first bar 2025-10-24 (open 406.95, close 403.3, prev_close 405.85). The demerger itself was 2025-10-14 (TATAMOTORS kept trading until the rename); the stitched series carries its drop, cured by the TMPV DEMERGER_PRICE_FACTOR row in corporate_action_overrides.json (G044, B2-3)."
+    },
+    {
+      "new": "KRISHNAGVK",
+      "old": "TAJGVK",
+      "last_old_session": "2026-12-16",
+      "first_new_session": "2026-12-17",
+      "old_last_close": 297.55,
+      "new_first_prev_close": 297.55,
+      "checked_on": "2026-12-31",
+      "basis": "TAJGVK's last bhavcopy row is 2026-12-16 (close 297.55, get_bulk_quote); KRISHNAGVK's first row is 2026-12-17 with prevClose 297.55 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "BAJAJNIV",
+      "old": "MAHSCOOTER",
+      "last_old_session": "2026-12-07",
+      "first_new_session": "2026-12-08",
+      "old_last_close": 12632.0,
+      "new_first_prev_close": 12632.0,
+      "checked_on": "2026-12-31",
+      "basis": "MAHSCOOTER's last bhavcopy row is 2026-12-07 (close 12632, get_bulk_quote); BAJAJNIV's first row is 2026-12-08 with prevClose 12632 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "RAJCC",
+      "old": "ROML",
+      "last_old_session": "2026-12-04",
+      "first_new_session": "2026-12-07",
+      "old_last_close": 38.7,
+      "new_first_prev_close": 38.7,
+      "checked_on": "2026-12-31",
+      "basis": "ROML's last bhavcopy row is 2026-12-04 (close 38.7, get_bulk_quote); RAJCC's first row is 2026-12-07 with prevClose 38.7 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "MONTEIL",
+      "old": "LAL",
+      "last_old_session": "2026-11-26",
+      "first_new_session": "2026-11-27",
+      "old_last_close": 9.13,
+      "new_first_prev_close": 9.13,
+      "checked_on": "2026-12-31",
+      "basis": "LAL's last bhavcopy row is 2026-11-26 (close 9.13, get_bulk_quote); MONTEIL's first row is 2026-11-27 with prevClose 9.13 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "MROTEK",
+      "old": "UMIYA-MRO",
+      "last_old_session": "2026-11-25",
+      "first_new_session": "2026-11-26",
+      "old_last_close": 94.67,
+      "new_first_prev_close": 94.67,
+      "checked_on": "2026-12-31",
+      "basis": "UMIYA-MRO's last bhavcopy row is 2026-11-25 (close 94.67, get_bulk_quote); MROTEK's first row is 2026-11-26 with prevClose 94.67 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "SHUKRAMED",
+      "old": "SHUKRAPHAR",
+      "last_old_session": "2026-11-19",
+      "first_new_session": "2026-11-20",
+      "old_last_close": 82.22,
+      "new_first_prev_close": 82.22,
+      "checked_on": "2026-12-31",
+      "basis": "SHUKRAPHAR's last bhavcopy row is 2026-11-19 (close 82.22, get_bulk_quote); SHUKRAMED's first row is 2026-11-20 with prevClose 82.22 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "EVONILE",
+      "old": "NOVARTIND",
+      "last_old_session": "2026-11-03",
+      "first_new_session": "2026-11-04",
+      "old_last_close": 1722.4,
+      "new_first_prev_close": 1722.4,
+      "checked_on": "2026-12-31",
+      "basis": "NOVARTIND's last bhavcopy row is 2026-11-03 (close 1722.4, get_bulk_quote); EVONILE's first row is 2026-11-04 with prevClose 1722.4 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "ABCIND",
+      "old": "ABCOTS",
+      "last_old_session": "2026-10-30",
+      "first_new_session": "2026-11-02",
+      "old_last_close": 162.32,
+      "new_first_prev_close": 162.32,
+      "checked_on": "2026-12-31",
+      "basis": "ABCOTS's last bhavcopy row is 2026-10-30 (close 162.32, get_bulk_quote); ABCIND's first row is 2026-11-02 with prevClose 162.32 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "AGASTYAEN",
+      "old": "SANGINITA",
+      "last_old_session": "2026-09-24",
+      "first_new_session": "2026-09-25",
+      "old_last_close": 73.89,
+      "new_first_prev_close": 73.89,
+      "checked_on": "2026-12-31",
+      "basis": "SANGINITA's last bhavcopy row is 2026-09-24 (close 73.89, get_bulk_quote); AGASTYAEN's first row is 2026-09-25 with prevClose 73.89 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "KDGREEN",
+      "old": "MANBRO",
+      "last_old_session": "2026-09-02",
+      "first_new_session": "2026-09-03",
+      "old_last_close": 51.06,
+      "new_first_prev_close": 51.06,
+      "checked_on": "2026-12-31",
+      "basis": "MANBRO's last bhavcopy row is 2026-09-02 (close 51.06, get_bulk_quote); KDGREEN's first row is 2026-09-03 with prevClose 51.06 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "ASHIKAG",
+      "old": "ASHIKA",
+      "last_old_session": "2026-07-24",
+      "first_new_session": "2026-07-27",
+      "old_last_close": 399.25,
+      "new_first_prev_close": 399.25,
+      "checked_on": "2026-12-31",
+      "basis": "ASHIKA's last bhavcopy row is 2026-07-24 (close 399.25, get_bulk_quote); ASHIKAG's first row is 2026-07-27 with prevClose 399.25 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "AEROPLANE",
+      "old": "AMIRCHAND",
+      "last_old_session": "2026-07-17",
+      "first_new_session": "2026-07-20",
+      "old_last_close": 185.11,
+      "new_first_prev_close": 185.11,
+      "checked_on": "2026-12-31",
+      "basis": "AMIRCHAND's last bhavcopy row is 2026-07-17 (close 185.11, get_bulk_quote); AEROPLANE's first row is 2026-07-20 with prevClose 185.11 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "AURUS",
+      "old": "LYPSAGEMS",
+      "last_old_session": "2026-07-13",
+      "first_new_session": "2026-07-14",
+      "old_last_close": 4.63,
+      "new_first_prev_close": 4.63,
+      "checked_on": "2026-12-31",
+      "basis": "LYPSAGEMS's last bhavcopy row is 2026-07-13 (close 4.63, get_bulk_quote); AURUS's first row is 2026-07-14 with prevClose 4.63 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "GUJENERGY",
+      "old": "GUJGASLTD",
+      "last_old_session": "2026-06-30",
+      "first_new_session": "2026-07-01",
+      "old_last_close": 327.05,
+      "new_first_prev_close": 327.05,
+      "checked_on": "2026-12-31",
+      "basis": "GUJGASLTD's last bhavcopy row is 2026-06-30 (close 327.05, get_bulk_quote); GUJENERGY's first row is 2026-07-01 with prevClose 327.05 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "ONIDA",
+      "old": "MIRCELECTR",
+      "last_old_session": "2026-06-18",
+      "first_new_session": "2026-06-19",
+      "old_last_close": 38.22,
+      "new_first_prev_close": 38.22,
+      "checked_on": "2026-12-31",
+      "basis": "MIRCELECTR's last bhavcopy row is 2026-06-18 (close 38.22, get_bulk_quote); ONIDA's first row is 2026-06-19 with prevClose 38.22 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "VISACHROME",
+      "old": "VISASTEEL",
+      "last_old_session": "2026-05-19",
+      "first_new_session": "2026-05-20",
+      "old_last_close": 47.92,
+      "new_first_prev_close": 47.92,
+      "checked_on": "2026-12-31",
+      "basis": "VISASTEEL's last bhavcopy row is 2026-05-19 (close 47.92, get_bulk_quote); VISACHROME's first row is 2026-05-20 with prevClose 47.92 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "HEALTHX",
+      "old": "SASTASUNDR",
+      "last_old_session": "2026-04-29",
+      "first_new_session": "2026-04-30",
+      "old_last_close": 282.6,
+      "new_first_prev_close": 282.6,
+      "checked_on": "2026-12-31",
+      "basis": "SASTASUNDR's last bhavcopy row is 2026-04-29 (close 282.6, get_bulk_quote); HEALTHX's first row is 2026-04-30 with prevClose 282.6 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "JSWDULUX",
+      "old": "AKZOINDIA",
+      "last_old_session": "2026-04-13",
+      "first_new_session": "2026-04-15",
+      "old_last_close": 2986.8,
+      "new_first_prev_close": 2986.8,
+      "checked_on": "2026-12-31",
+      "basis": "AKZOINDIA's last bhavcopy row is 2026-04-13 (close 2986.8, get_bulk_quote); JSWDULUX's first row is 2026-04-15 with prevClose 2986.8 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "LANDSMILL",
+      "old": "EXCEL",
+      "last_old_session": "2026-04-01",
+      "first_new_session": "2026-04-02",
+      "old_last_close": 1.02,
+      "new_first_prev_close": 1.02,
+      "checked_on": "2026-12-31",
+      "basis": "EXCEL's last bhavcopy row is 2026-04-01 (close 1.02, get_bulk_quote); LANDSMILL's first row is 2026-04-02 with prevClose 1.02 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "AQYLON",
+      "old": "SABTNL",
+      "last_old_session": "2026-02-10",
+      "first_new_session": "2026-02-11",
+      "old_last_close": 1985.6,
+      "new_first_prev_close": 1985.6,
+      "checked_on": "2026-12-31",
+      "basis": "SABTNL's last bhavcopy row is 2026-02-10 (close 1985.6, get_bulk_quote); AQYLON's first row is 2026-02-11 with prevClose 1985.6 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "ARIS",
+      "old": "ARISINFRA",
+      "last_old_session": "2026-02-06",
+      "first_new_session": "2026-02-09",
+      "old_last_close": 84.18,
+      "new_first_prev_close": 84.18,
+      "checked_on": "2026-12-31",
+      "basis": "ARISINFRA's last bhavcopy row is 2026-02-06 (close 84.18, get_bulk_quote); ARIS's first row is 2026-02-09 with prevClose 84.18 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "SIGMAADV",
+      "old": "MEGASOFT",
+      "last_old_session": "2026-02-06",
+      "first_new_session": "2026-02-09",
+      "old_last_close": 188.95,
+      "new_first_prev_close": 188.95,
+      "checked_on": "2026-12-31",
+      "basis": "MEGASOFT's last bhavcopy row is 2026-02-06 (close 188.95, get_bulk_quote); SIGMAADV's first row is 2026-02-09 with prevClose 188.95 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "CCAVENUE",
+      "old": "INFIBEAM",
+      "last_old_session": "2026-02-02",
+      "first_new_session": "2026-02-03",
+      "old_last_close": 16.9,
+      "new_first_prev_close": 16.9,
+      "checked_on": "2026-12-31",
+      "basis": "INFIBEAM's last bhavcopy row is 2026-02-02 (close 16.9, get_bulk_quote); CCAVENUE's first row is 2026-02-03 with prevClose 16.9 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "VIYASH",
+      "old": "SEQUENT",
+      "last_old_session": "2026-01-22",
+      "first_new_session": "2026-01-23",
+      "old_last_close": 201.17,
+      "new_first_prev_close": 201.17,
+      "checked_on": "2026-12-31",
+      "basis": "SEQUENT's last bhavcopy row is 2026-01-22 (close 201.17, get_bulk_quote); VIYASH's first row is 2026-01-23 with prevClose 201.17 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "SUDARCOLOR",
+      "old": "HEUBACHIND",
+      "last_old_session": "2026-01-19",
+      "first_new_session": "2026-01-20",
+      "old_last_close": 412.5,
+      "new_first_prev_close": 412.5,
+      "checked_on": "2026-12-31",
+      "basis": "HEUBACHIND's last bhavcopy row is 2026-01-19 (close 412.5, get_bulk_quote); SUDARCOLOR's first row is 2026-01-20 with prevClose 412.5 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "SETL",
+      "old": "SGLTL",
+      "last_old_session": "2026-01-16",
+      "first_new_session": "2026-01-19",
+      "old_last_close": 137.32,
+      "new_first_prev_close": 137.32,
+      "checked_on": "2026-12-31",
+      "basis": "SGLTL's last bhavcopy row is 2026-01-16 (close 137.32, get_bulk_quote); SETL's first row is 2026-01-19 with prevClose 137.32 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "BOSCH-HCIL",
+      "old": "JCHAC",
+      "last_old_session": "2025-12-23",
+      "first_new_session": "2025-12-24",
+      "old_last_close": 1432.2,
+      "new_first_prev_close": 1432.2,
+      "checked_on": "2026-12-31",
+      "basis": "JCHAC's last bhavcopy row is 2025-12-23 (close 1432.2, get_bulk_quote); BOSCH-HCIL's first row is 2025-12-24 with prevClose 1432.2 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "CNL",
+      "old": "CREATIVE",
+      "last_old_session": "2025-12-09",
+      "first_new_session": "2025-12-10",
+      "old_last_close": 739.4,
+      "new_first_prev_close": 739.4,
+      "checked_on": "2026-12-31",
+      "basis": "CREATIVE's last bhavcopy row is 2025-12-09 (close 739.4, get_bulk_quote); CNL's first row is 2025-12-10 with prevClose 739.4 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "HALEOSLABS",
+      "old": "SMSLIFE",
+      "last_old_session": "2025-11-25",
+      "first_new_session": "2025-11-26",
+      "old_last_close": 1380.1,
+      "new_first_prev_close": 1380.1,
+      "checked_on": "2026-12-31",
+      "basis": "SMSLIFE's last bhavcopy row is 2025-11-25 (close 1380.1, get_bulk_quote); HALEOSLABS's first row is 2025-11-26 with prevClose 1380.1 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "SMLMAH",
+      "old": "SMLISUZU",
+      "last_old_session": "2025-11-07",
+      "first_new_session": "2025-11-10",
+      "old_last_close": 3142.2,
+      "new_first_prev_close": 3142.2,
+      "checked_on": "2026-12-31",
+      "basis": "SMLISUZU's last bhavcopy row is 2025-11-07 (close 3142.2, get_bulk_quote); SMLMAH's first row is 2025-11-10 with prevClose 3142.2 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "TSFINV",
+      "old": "SUNDARMHLD",
+      "last_old_session": "2025-10-15",
+      "first_new_session": "2025-10-16",
+      "old_last_close": 684.25,
+      "new_first_prev_close": 684.25,
+      "checked_on": "2026-12-31",
+      "basis": "SUNDARMHLD's last bhavcopy row is 2025-10-15 (close 684.25, get_bulk_quote); TSFINV's first row is 2025-10-16 with prevClose 684.25 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "UFBL",
+      "old": "BARBEQUE",
+      "last_old_session": "2025-10-10",
+      "first_new_session": "2025-10-13",
+      "old_last_close": 224.87,
+      "new_first_prev_close": 224.87,
+      "checked_on": "2026-12-31",
+      "basis": "BARBEQUE's last bhavcopy row is 2025-10-10 (close 224.87, get_bulk_quote); UFBL's first row is 2025-10-13 with prevClose 224.87 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "VGL",
+      "old": "AARVEEDEN",
+      "last_old_session": "2025-10-10",
+      "first_new_session": "2025-10-13",
+      "old_last_close": 151.42,
+      "new_first_prev_close": 151.42,
+      "checked_on": "2026-12-31",
+      "basis": "AARVEEDEN's last bhavcopy row is 2025-10-10 (close 151.42, get_bulk_quote); VGL's first row is 2025-10-13 with prevClose 151.42 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "ANTELOPUS",
+      "old": "SELAN",
+      "last_old_session": "2025-09-19",
+      "first_new_session": "2025-09-22",
+      "old_last_close": 567.9,
+      "new_first_prev_close": 567.9,
+      "checked_on": "2026-12-31",
+      "basis": "SELAN's last bhavcopy row is 2025-09-19 (close 567.9, get_bulk_quote); ANTELOPUS's first row is 2025-09-22 with prevClose 567.9 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "GANESHHOU",
+      "old": "GANESHHOUC",
+      "last_old_session": "2025-09-12",
+      "first_new_session": "2025-09-15",
+      "old_last_close": 873.5,
+      "new_first_prev_close": 873.5,
+      "checked_on": "2026-12-31",
+      "basis": "GANESHHOUC's last bhavcopy row is 2025-09-12 (close 873.5, get_bulk_quote); GANESHHOU's first row is 2025-09-15 with prevClose 873.5 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "HGM",
+      "old": "HOVS",
+      "last_old_session": "2025-09-02",
+      "first_new_session": "2025-09-03",
+      "old_last_close": 77.57,
+      "new_first_prev_close": 77.57,
+      "checked_on": "2026-12-31",
+      "basis": "HOVS's last bhavcopy row is 2025-09-02 (close 77.57, get_bulk_quote); HGM's first row is 2025-09-03 with prevClose 77.57 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "GVPIL",
+      "old": "GEPIL",
+      "last_old_session": "2025-08-26",
+      "first_new_session": "2025-08-28",
+      "old_last_close": 359.45,
+      "new_first_prev_close": 359.45,
+      "checked_on": "2026-12-31",
+      "basis": "GEPIL's last bhavcopy row is 2025-08-26 (close 359.45, get_bulk_quote); GVPIL's first row is 2025-08-28 with prevClose 359.45 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "AERONEU",
+      "old": "SAH",
+      "last_old_session": "2025-08-21",
+      "first_new_session": "2025-08-22",
+      "old_last_close": 104.75,
+      "new_first_prev_close": 104.75,
+      "checked_on": "2026-12-31",
+      "basis": "SAH's last bhavcopy row is 2025-08-21 (close 104.75, get_bulk_quote); AERONEU's first row is 2025-08-22 with prevClose 104.75 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "TEAMGTY",
+      "old": "TIMESGTY",
+      "last_old_session": "2025-08-12",
+      "first_new_session": "2025-08-13",
+      "old_last_close": 286.2,
+      "new_first_prev_close": 286.2,
+      "checked_on": "2026-12-31",
+      "basis": "TIMESGTY's last bhavcopy row is 2025-08-12 (close 286.2, get_bulk_quote); TEAMGTY's first row is 2025-08-13 with prevClose 286.2 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "BILVYAPAR",
+      "old": "BINANIIND",
+      "last_old_session": "2025-07-11",
+      "first_new_session": "2025-07-14",
+      "old_last_close": 12.02,
+      "new_first_prev_close": 12.02,
+      "checked_on": "2026-12-31",
+      "basis": "BINANIIND's last bhavcopy row is 2025-07-11 (close 12.02, get_bulk_quote); BILVYAPAR's first row is 2025-07-14 with prevClose 12.02 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "AEROENTER",
+      "old": "SATINDLTD",
+      "last_old_session": "2025-06-24",
+      "first_new_session": "2025-06-25",
+      "old_last_close": 94.9,
+      "new_first_prev_close": 94.9,
+      "checked_on": "2026-12-31",
+      "basis": "SATINDLTD's last bhavcopy row is 2025-06-24 (close 94.9, get_bulk_quote); AEROENTER's first row is 2025-06-25 with prevClose 94.9 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "KAVDEFENCE",
+      "old": "KAVVERITEL",
+      "last_old_session": "2025-06-20",
+      "first_new_session": "2025-06-23",
+      "old_last_close": 43.81,
+      "new_first_prev_close": 43.81,
+      "checked_on": "2026-12-31",
+      "basis": "KAVVERITEL's last bhavcopy row is 2025-06-20 (close 43.81, get_bulk_quote); KAVDEFENCE's first row is 2025-06-23 with prevClose 43.81 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "ADOR",
+      "old": "ADORWELD",
+      "last_old_session": "2025-04-09",
+      "first_new_session": "2025-04-11",
+      "old_last_close": 852.45,
+      "new_first_prev_close": 852.45,
+      "checked_on": "2026-12-31",
+      "basis": "ADORWELD's last bhavcopy row is 2025-04-09 (close 852.45, get_bulk_quote); ADOR's first row is 2025-04-11 with prevClose 852.45 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "BIRLANU",
+      "old": "HIL",
+      "last_old_session": "2025-04-08",
+      "first_new_session": "2025-04-09",
+      "old_last_close": 1845.05,
+      "new_first_prev_close": 1845.05,
+      "checked_on": "2026-12-31",
+      "basis": "HIL's last bhavcopy row is 2025-04-08 (close 1845.05, get_bulk_quote); BIRLANU's first row is 2025-04-09 with prevClose 1845.05 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "SUNDROP",
+      "old": "ATFL",
+      "last_old_session": "2025-03-27",
+      "first_new_session": "2025-03-28",
+      "old_last_close": 785.6,
+      "new_first_prev_close": 785.6,
+      "checked_on": "2026-12-31",
+      "basis": "ATFL's last bhavcopy row is 2025-03-27 (close 785.6, get_bulk_quote); SUNDROP's first row is 2025-03-28 with prevClose 785.6 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "CPCAP",
+      "old": "CAREERP",
+      "last_old_session": "2025-03-19",
+      "first_new_session": "2025-03-20",
+      "old_last_close": 377.75,
+      "new_first_prev_close": 377.75,
+      "checked_on": "2026-12-31",
+      "basis": "CAREERP's last bhavcopy row is 2025-03-19 (close 377.75, get_bulk_quote); CPCAP's first row is 2025-03-20 with prevClose 377.75 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "TICL",
+      "old": "TCLCONS",
+      "last_old_session": "2025-02-06",
+      "first_new_session": "2025-02-07",
+      "old_last_close": 53.85,
+      "new_first_prev_close": 53.85,
+      "checked_on": "2026-12-31",
+      "basis": "TCLCONS's last bhavcopy row is 2025-02-06 (close 53.85, get_bulk_quote); TICL's first row is 2025-02-07 with prevClose 53.85 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "ALIVUS",
+      "old": "GLS",
+      "last_old_session": "2025-01-17",
+      "first_new_session": "2025-01-20",
+      "old_last_close": 1084.35,
+      "new_first_prev_close": 1084.35,
+      "checked_on": "2026-12-31",
+      "basis": "GLS's last bhavcopy row is 2025-01-17 (close 1084.35, get_bulk_quote); ALIVUS's first row is 2025-01-20 with prevClose 1084.35 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "URAVIDEF",
+      "old": "URAVI",
+      "last_old_session": "2025-01-15",
+      "first_new_session": "2025-01-16",
+      "old_last_close": 410.25,
+      "new_first_prev_close": 410.25,
+      "checked_on": "2026-12-31",
+      "basis": "URAVI's last bhavcopy row is 2025-01-15 (close 410.25, get_bulk_quote); URAVIDEF's first row is 2025-01-16 with prevClose 410.25 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "IIFLCAPS",
+      "old": "IIFLSEC",
+      "last_old_session": "2024-12-02",
+      "first_new_session": "2024-12-03",
+      "old_last_close": 331.75,
+      "new_first_prev_close": 331.75,
+      "checked_on": "2026-12-31",
+      "basis": "IIFLSEC's last bhavcopy row is 2024-12-02 (close 331.75, get_bulk_quote); IIFLCAPS's first row is 2024-12-03 with prevClose 331.75 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "RVTH",
+      "old": "REVATHIEQU",
+      "last_old_session": "2024-11-25",
+      "first_new_session": "2024-11-26",
+      "old_last_close": 1900.5,
+      "new_first_prev_close": 1900.5,
+      "checked_on": "2026-12-31",
+      "basis": "REVATHIEQU's last bhavcopy row is 2024-11-25 (close 1900.5, get_bulk_quote); RVTH's first row is 2024-11-26 with prevClose 1900.5 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "TRANSWORLD",
+      "old": "SHREYAS",
+      "last_old_session": "2024-10-22",
+      "first_new_session": "2024-10-23",
+      "old_last_close": 355.85,
+      "new_first_prev_close": 355.85,
+      "checked_on": "2026-12-31",
+      "basis": "SHREYAS's last bhavcopy row is 2024-10-22 (close 355.85, get_bulk_quote); TRANSWORLD's first row is 2024-10-23 with prevClose 355.85 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "LMW",
+      "old": "LAXMIMACH",
+      "last_old_session": "2024-10-09",
+      "first_new_session": "2024-10-10",
+      "old_last_close": 17324.6,
+      "new_first_prev_close": 17324.6,
+      "checked_on": "2026-12-31",
+      "basis": "LAXMIMACH's last bhavcopy row is 2024-10-09 (close 17324.6, get_bulk_quote); LMW's first row is 2024-10-10 with prevClose 17324.6 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "VEEDOL",
+      "old": "TIDEWATER",
+      "last_old_session": "2024-10-08",
+      "first_new_session": "2024-10-09",
+      "old_last_close": 2129.5,
+      "new_first_prev_close": 2129.5,
+      "checked_on": "2026-12-31",
+      "basis": "TIDEWATER's last bhavcopy row is 2024-10-08 (close 2129.5, get_bulk_quote); VEEDOL's first row is 2024-10-09 with prevClose 2129.5 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "TIPSMUSIC",
+      "old": "TIPSINDLTD",
+      "last_old_session": "2024-09-27",
+      "first_new_session": "2024-09-30",
+      "old_last_close": 684.2,
+      "new_first_prev_close": 684.2,
+      "checked_on": "2026-12-31",
+      "basis": "TIPSINDLTD's last bhavcopy row is 2024-09-27 (close 684.2, get_bulk_quote); TIPSMUSIC's first row is 2024-09-30 with prevClose 684.2 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "ALLDIGI",
+      "old": "ALLSEC",
+      "last_old_session": "2024-09-26",
+      "first_new_session": "2024-09-27",
+      "old_last_close": 1084.2,
+      "new_first_prev_close": 1084.2,
+      "checked_on": "2026-12-31",
+      "basis": "ALLSEC's last bhavcopy row is 2024-09-26 (close 1084.2, get_bulk_quote); ALLDIGI's first row is 2024-09-27 with prevClose 1084.2 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "ORTINGLOBE",
+      "old": "ORTINLAB",
+      "last_old_session": "2024-09-02",
+      "first_new_session": "2024-09-03",
+      "old_last_close": 20.37,
+      "new_first_prev_close": 20.37,
+      "checked_on": "2026-12-31",
+      "basis": "ORTINLAB's last bhavcopy row is 2024-09-02 (close 20.37, get_bulk_quote); ORTINGLOBE's first row is 2024-09-03 with prevClose 20.37 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "SHEKHAWATI",
+      "old": "SPYL",
+      "last_old_session": "2024-08-08",
+      "first_new_session": "2024-08-09",
+      "old_last_close": 7.34,
+      "new_first_prev_close": 7.34,
+      "checked_on": "2026-12-31",
+      "basis": "SPYL's last bhavcopy row is 2024-08-08 (close 7.34, get_bulk_quote); SHEKHAWATI's first row is 2024-08-09 with prevClose 7.34 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "EMBDL",
+      "old": "IBREALEST",
+      "last_old_session": "2024-07-05",
+      "first_new_session": "2024-07-08",
+      "old_last_close": 150.35,
+      "new_first_prev_close": 150.35,
+      "checked_on": "2026-12-31",
+      "basis": "IBREALEST's last bhavcopy row is 2024-07-05 (close 150.35, get_bulk_quote); EMBDL's first row is 2024-07-08 with prevClose 150.35 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "ATLANTAA",
+      "old": "ATLANTA",
+      "last_old_session": "2023-12-14",
+      "first_new_session": "2023-12-15",
+      "old_last_close": 24.5,
+      "new_first_prev_close": 24.5,
+      "checked_on": "2026-12-31",
+      "basis": "ATLANTA's last bhavcopy row is 2023-12-14 (close 24.5, get_bulk_quote); ATLANTAA's first row is 2023-12-15 with prevClose 24.5 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "SONAMLTD",
+      "old": "SONAMCLOCK",
+      "last_old_session": "2023-11-13",
+      "first_new_session": "2023-11-15",
+      "old_last_close": 84.2,
+      "new_first_prev_close": 84.2,
+      "checked_on": "2026-12-31",
+      "basis": "SONAMCLOCK's last bhavcopy row is 2023-11-13 (close 84.2, get_bulk_quote); SONAMLTD's first row is 2023-11-15 with prevClose 84.2 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "TPHQ",
+      "old": "GISOLUTION",
+      "last_old_session": "2023-10-19",
+      "first_new_session": "2023-10-20",
+      "old_last_close": 11.85,
+      "new_first_prev_close": 11.85,
+      "checked_on": "2026-12-31",
+      "basis": "GISOLUTION's last bhavcopy row is 2023-10-19 (close 11.85, get_bulk_quote); TPHQ's first row is 2023-10-20 with prevClose 11.85 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "LLOYDSENGG",
+      "old": "LSIL",
+      "last_old_session": "2023-10-13",
+      "first_new_session": "2023-10-16",
+      "old_last_close": 48.25,
+      "new_first_prev_close": 48.25,
+      "checked_on": "2026-12-31",
+      "basis": "LSIL's last bhavcopy row is 2023-10-13 (close 48.25, get_bulk_quote); LLOYDSENGG's first row is 2023-10-16 with prevClose 48.25 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "SEMAC",
+      "old": "REVATHI",
+      "last_old_session": "2023-09-20",
+      "first_new_session": "2023-09-21",
+      "old_last_close": 1950.45,
+      "new_first_prev_close": 1950.45,
+      "checked_on": "2026-12-31",
+      "basis": "REVATHI's last bhavcopy row is 2023-09-20 (close 1950.45, get_bulk_quote); SEMAC's first row is 2023-09-21 with prevClose 1950.45 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "GTECJAINX",
+      "old": "KEERTI",
+      "last_old_session": "2023-09-11",
+      "first_new_session": "2023-09-12",
+      "old_last_close": 71.95,
+      "new_first_prev_close": 71.95,
+      "checked_on": "2026-12-31",
+      "basis": "KEERTI's last bhavcopy row is 2023-09-11 (close 71.95, get_bulk_quote); GTECJAINX's first row is 2023-09-12 with prevClose 71.95 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "EPIGRAL",
+      "old": "MFL",
+      "last_old_session": "2023-09-08",
+      "first_new_session": "2023-09-11",
+      "old_last_close": 1063.85,
+      "new_first_prev_close": 1063.85,
+      "checked_on": "2026-12-31",
+      "basis": "MFL's last bhavcopy row is 2023-09-08 (close 1063.85, get_bulk_quote); EPIGRAL's first row is 2023-09-11 with prevClose 1063.85 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "SAMPANN",
+      "old": "SEPOWER",
+      "last_old_session": "2023-08-22",
+      "first_new_session": "2023-08-23",
+      "old_last_close": 17.25,
+      "new_first_prev_close": 17.25,
+      "checked_on": "2026-12-31",
+      "basis": "SEPOWER's last bhavcopy row is 2023-08-22 (close 17.25, get_bulk_quote); SAMPANN's first row is 2023-08-23 with prevClose 17.25 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "PROZONER",
+      "old": "PROZONINTU",
+      "last_old_session": "2023-08-03",
+      "first_new_session": "2023-08-04",
+      "old_last_close": 25.9,
+      "new_first_prev_close": 25.9,
+      "checked_on": "2026-12-31",
+      "basis": "PROZONINTU's last bhavcopy row is 2023-08-03 (close 25.9, get_bulk_quote); PROZONER's first row is 2023-08-04 with prevClose 25.9 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "GVPTECH",
+      "old": "4THDIM",
+      "last_old_session": "2023-07-28",
+      "first_new_session": "2023-07-31",
+      "old_last_close": 13.45,
+      "new_first_prev_close": 13.45,
+      "checked_on": "2026-12-31",
+      "basis": "4THDIM's last bhavcopy row is 2023-07-28 (close 13.45, get_bulk_quote); GVPTECH's first row is 2023-07-31 with prevClose 13.45 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "ORIENTCER",
+      "old": "ORIENTABRA",
+      "last_old_session": "2023-07-28",
+      "first_new_session": "2023-07-31",
+      "old_last_close": 34.25,
+      "new_first_prev_close": 34.25,
+      "checked_on": "2026-12-31",
+      "basis": "ORIENTABRA's last bhavcopy row is 2023-07-28 (close 34.25, get_bulk_quote); ORIENTCER's first row is 2023-07-31 with prevClose 34.25 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "UCAL",
+      "old": "UCALFUEL",
+      "last_old_session": "2023-07-25",
+      "first_new_session": "2023-07-26",
+      "old_last_close": 157.65,
+      "new_first_prev_close": 157.65,
+      "checked_on": "2026-12-31",
+      "basis": "UCALFUEL's last bhavcopy row is 2023-07-25 (close 157.65, get_bulk_quote); UCAL's first row is 2023-07-26 with prevClose 157.65 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "SHAH",
+      "old": "GAL",
+      "last_old_session": "2023-06-30",
+      "first_new_session": "2023-07-03",
+      "old_last_close": 2.95,
+      "new_first_prev_close": 2.95,
+      "checked_on": "2026-12-31",
+      "basis": "GAL's last bhavcopy row is 2023-06-30 (close 2.95, get_bulk_quote); SHAH's first row is 2023-07-03 with prevClose 2.95 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "OSWALGREEN",
+      "old": "BINDALAGRO",
+      "last_old_session": "2023-05-18",
+      "first_new_session": "2023-05-19",
+      "old_last_close": 22.65,
+      "new_first_prev_close": 22.65,
+      "checked_on": "2026-12-31",
+      "basis": "BINDALAGRO's last bhavcopy row is 2023-05-18 (close 22.65, get_bulk_quote); OSWALGREEN's first row is 2023-05-19 with prevClose 22.65 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "NDLVENTURE",
+      "old": "NXTDIGITAL",
+      "last_old_session": "2023-05-08",
+      "first_new_session": "2023-05-09",
+      "old_last_close": 117.0,
+      "new_first_prev_close": 117.0,
+      "checked_on": "2026-12-31",
+      "basis": "NXTDIGITAL's last bhavcopy row is 2023-05-08 (close 117, get_bulk_quote); NDLVENTURE's first row is 2023-05-09 with prevClose 117 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "STYRENIX",
+      "old": "INEOSSTYRO",
+      "last_old_session": "2023-01-19",
+      "first_new_session": "2023-01-20",
+      "old_last_close": 807.8,
+      "new_first_prev_close": 807.8,
+      "checked_on": "2026-12-31",
+      "basis": "INEOSSTYRO's last bhavcopy row is 2023-01-19 (close 807.8, get_bulk_quote); STYRENIX's first row is 2023-01-20 with prevClose 807.8 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "WEL",
+      "old": "WFL",
+      "last_old_session": "2023-01-03",
+      "first_new_session": "2023-01-04",
+      "old_last_close": 269.5,
+      "new_first_prev_close": 269.5,
+      "checked_on": "2026-12-31",
+      "basis": "WFL's last bhavcopy row is 2023-01-03 (close 269.5, get_bulk_quote); WEL's first row is 2023-01-04 with prevClose 269.5 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "JTLIND",
+      "old": "JTLINFRA",
+      "last_old_session": "2022-11-18",
+      "first_new_session": "2022-11-21",
+      "old_last_close": 295.8,
+      "new_first_prev_close": 295.8,
+      "checked_on": "2026-12-31",
+      "basis": "JTLINFRA's last bhavcopy row is 2022-11-18 (close 295.8, get_bulk_quote); JTLIND's first row is 2022-11-21 with prevClose 295.8 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "CARYSIL",
+      "old": "ACRYSIL",
+      "last_old_session": "2022-11-17",
+      "first_new_session": "2022-11-18",
+      "old_last_close": 494.3,
+      "new_first_prev_close": 494.3,
+      "checked_on": "2026-12-31",
+      "basis": "ACRYSIL's last bhavcopy row is 2022-11-17 (close 494.3, get_bulk_quote); CARYSIL's first row is 2022-11-18 with prevClose 494.3 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "DMCC",
+      "old": "DHARAMSI",
+      "last_old_session": "2022-11-01",
+      "first_new_session": "2022-11-02",
+      "old_last_close": 363.55,
+      "new_first_prev_close": 363.55,
+      "checked_on": "2026-12-31",
+      "basis": "DHARAMSI's last bhavcopy row is 2022-11-01 (close 363.55, get_bulk_quote); DMCC's first row is 2022-11-02 with prevClose 363.55 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "TRU",
+      "old": "DHANVARSHA",
+      "last_old_session": "2022-08-30",
+      "first_new_session": "2022-09-01",
+      "old_last_close": 95.95,
+      "new_first_prev_close": 95.95,
+      "checked_on": "2026-12-31",
+      "basis": "DHANVARSHA's last bhavcopy row is 2022-08-30 (close 95.95, get_bulk_quote); TRU's first row is 2022-09-01 with prevClose 95.95 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "MODISONLTD",
+      "old": "MODISNME",
+      "last_old_session": "2022-08-12",
+      "first_new_session": "2022-08-16",
+      "old_last_close": 67.1,
+      "new_first_prev_close": 67.1,
+      "checked_on": "2026-12-31",
+      "basis": "MODISNME's last bhavcopy row is 2022-08-12 (close 67.1, get_bulk_quote); MODISONLTD's first row is 2022-08-16 with prevClose 67.1 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "COSMOFIRST",
+      "old": "COSMOFILMS",
+      "last_old_session": "2022-07-22",
+      "first_new_session": "2022-07-25",
+      "old_last_close": 976.0,
+      "new_first_prev_close": 976.0,
+      "checked_on": "2026-12-31",
+      "basis": "COSMOFILMS's last bhavcopy row is 2022-07-22 (close 976, get_bulk_quote); COSMOFIRST's first row is 2022-07-25 with prevClose 976 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "HEADSUP",
+      "old": "TMRVL",
+      "last_old_session": "2022-07-15",
+      "first_new_session": "2022-07-18",
+      "old_last_close": 14.15,
+      "new_first_prev_close": 14.15,
+      "checked_on": "2026-12-31",
+      "basis": "TMRVL's last bhavcopy row is 2022-07-15 (close 14.15, get_bulk_quote); HEADSUP's first row is 2022-07-18 with prevClose 14.15 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "ZUARIIND",
+      "old": "ZUARIGLOB",
+      "last_old_session": "2022-07-01",
+      "first_new_session": "2022-07-04",
+      "old_last_close": 145.2,
+      "new_first_prev_close": 145.2,
+      "checked_on": "2026-12-31",
+      "basis": "ZUARIGLOB's last bhavcopy row is 2022-07-01 (close 145.2, get_bulk_quote); ZUARIIND's first row is 2022-07-04 with prevClose 145.2 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "AGI",
+      "old": "HSIL",
+      "last_old_session": "2022-05-10",
+      "first_new_session": "2022-05-11",
+      "old_last_close": 299.2,
+      "new_first_prev_close": 299.2,
+      "checked_on": "2026-12-31",
+      "basis": "HSIL's last bhavcopy row is 2022-05-10 (close 299.2, get_bulk_quote); AGI's first row is 2022-05-11 with prevClose 299.2 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "KPIGREEN",
+      "old": "KPIGLOBAL",
+      "last_old_session": "2022-04-26",
+      "first_new_session": "2022-04-27",
+      "old_last_close": 544.65,
+      "new_first_prev_close": 544.65,
+      "checked_on": "2026-12-31",
+      "basis": "KPIGLOBAL's last bhavcopy row is 2022-04-26 (close 544.65, get_bulk_quote); KPIGREEN's first row is 2022-04-27 with prevClose 544.65 (branch market-data-all); NSE's own list of symbol changes names the pair. Audit 1, P6-4"
+    },
+    {
+      "new": "SEPC",
+      "old": "SHRIRAMEPC",
+      "last_old_session": "2022-03-08",
+      "first_new_session": "2022-03-09",
+      "old_last_close": 7.95,
+      "new_first_prev_close": 7.95,
+      "checked_on": "2026-12-31",
+      "basis": "SHRIRAMEPC's last bhavcopy row is 2022-03-08 (close 7.95, get_bulk_quote); SEPC's first row is 2022-03-09 with prevClose 7.95 (branch market-data-all); the company changed its name (Shriram EPC -> SEPC). Audit 1, P6-4"
+    },
+    {
+      "new": "RBA",
+      "old": "BURGERKING",
+      "last_old_session": "2022-02-16",
+      "first_new_session": "2022-02-17",
+      "old_last_close": 139.9,
+      "new_first_prev_close": 139.9,
+      "checked_on": "2026-12-31",
+      "basis": "BURGERKING's last bhavcopy row is 2022-02-16 (close 139.9, get_bulk_quote); RBA's first row is 2022-02-17 with prevClose 139.9 (branch market-data-all); the company changed its name (Burger King India -> Restaurant Brands Asia). Audit 1, P6-4"
+    },
+    {
+      "new": "PDSL",
+      "old": "PDSMFL",
+      "last_old_session": "2022-02-16",
+      "first_new_session": "2022-02-17",
+      "old_last_close": 1727.35,
+      "new_first_prev_close": 1727.35,
+      "checked_on": "2026-12-31",
+      "basis": "PDSMFL's last bhavcopy row is 2022-02-16 (close 1727.35, get_bulk_quote); PDSL's first row is 2022-02-17 with prevClose 1727.35 (branch market-data-all); the company changed its symbol (PDS Multinational Fashions -> PDS). Audit 1, P6-4"
+    },
+    {
+      "new": "TCIEXG",
+      "old": "TCIEXP",
+      "last_old_session": "2026-12-29",
+      "first_new_session": "2026-12-30",
+      "old_last_close": 336.6,
+      "new_first_prev_close": 336.6,
+      "checked_on": "2026-12-31",
+      "basis": "NSE circular NSE/CML/78160 of 23 Dec 2026: TCI Express, symbol TCIEXP becomes TCIEXG from 30 Dec 2026 (same company, same ISIN); TCIEXP's last row is 2026-12-29 (close 336.6, branch market-data-all), TCIEXG's first row is 2026-12-30 with prevClose 336.6 (get_stock_history). Named by the first-quote check of Batch 5"
     }
   ],
   "not_joined": [
@@ -314,6 +1214,36 @@
       "new": "PIRAMALFIN",
       "old": "PEL",
       "reason": "merger with a trading gap, not a plain rename: PEL's last NSE bar is 2025-09-22 (close 1124.2), PIRAMALFIN's first is 2025-11-07 (prevClose 1124.2); the trading days between fail the consecutive-session check (fail-closed). Found by the market-data run of 10 Dec 2026 (STITCH_FAILED); checked with nse-bhavcopy get_stock_history on 2026-12-11. Batch 6C (11 Dec 2026): not joined by an override either - PIRAMALFIN's first close 1323.0 (2025-11-07, series BE, read with nse-bhavcopy get_stock_history on 2026-12-11) is 17.7% above PEL's 1124.2, above the 10% boundary-jump rule (plan v2 C2), so a merger-join row type would have to relax a decided rule; skipped (PROJECT_MASTER 10.13, 6C-S9)."
+    },
+    {
+      "new": "IBULLSLTD",
+      "old": "YAARI",
+      "reason": "YAARI's last row is 2025-11-03 (close 21.04), IBULLSLTD's first is 2025-11-10 (prevClose 21.04): the same company (NSE's list of symbol changes), but three sessions without a row lie between, so the consecutive-session check fails (fail closed); checked 2026-12-31, audit 1, P6-4"
+    },
+    {
+      "new": "GATECH",
+      "old": "STAMPEDE",
+      "reason": "the same company (NSE's list of symbol changes, prices 1.20 and 1.20), but four sessions without a row lie between 2023-07-10 and 2023-07-17 (fail closed); checked 2026-12-31, audit 1, P6-4"
+    },
+    {
+      "new": "UNIVAFOODS",
+      "old": "HOTELRUGBY",
+      "reason": "the same company (NSE's list of symbol changes, prices 5.60 and 5.60), but three sessions without a row lie between 2022-11-22 and 2022-11-28 (fail closed); checked 2026-12-31, audit 1, P6-4"
+    },
+    {
+      "new": "ESSENTIA",
+      "old": "INTEGRA",
+      "reason": "prices 1.70 and 1.70, but three sessions without a row lie between 2022-02-28 and 2022-03-07 (fail closed); checked 2026-12-31, audit 1, P6-4"
+    },
+    {
+      "new": "SPLPETRO",
+      "old": "SUPPETRO",
+      "reason": "prices 921.30 and 921.30, but trading stood still for 30 sessions between 2022-04-06 and 2022-05-24 (fail closed); checked 2026-12-31, audit 1, P6-4"
+    },
+    {
+      "new": "TVSHLTD",
+      "old": "SUNCLAYLTD",
+      "reason": "the same company (NSE's list of symbol changes, 10 Aug 2023), but NSE's service holds only its preference shares until 13 Mar 2024 (last SUNCLAYLTD row 10.30): no price to join (fail closed); checked 2026-12-31, audit 1, P6-4"
     }
   ]
 }

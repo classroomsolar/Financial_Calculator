@@ -57,7 +57,9 @@ jobs:
         continue-on-error: true
         env:
           TOKEN: ${{ github.token }}
-        run: git clone -q --depth 1 --branch market-data "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .data/market-data
+        run: |
+          MORE=""; [ "$(python engine/universe/companies.py active)" != all ] || MORE=market-data-all
+          for b in market-data $MORE; do git clone -q --depth 1 --branch "$b" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ".data/$b"; done
       - name: Take the prices and publish
         if: steps.wait.outputs.todo == 'true'
         run: |

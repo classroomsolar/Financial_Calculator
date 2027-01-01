@@ -68,6 +68,7 @@ from pathlib import Path
 
 from decision import calendar as cal  # noqa: E402  (10-6: the week's last session)
 from decision import case_against  # noqa: E402  (DH-1, G145)
+from scoring import NO_SCORE  # noqa: E402  (Batch 7)
 from decision import sector_trend  # noqa: E402  (DH-3, G166)
 from decision import newsfeed  # noqa: E402  (P9-12: the word behind a futures idea)
 from decision import setup_grade  # noqa: E402  (DH-4, G167)
@@ -89,9 +90,9 @@ def is_sell_call(c: dict) -> bool:
     return c.get("call") in SELL_CALLS or c.get("action") == "AVOID"
 
 
-LIQUIDITY_GATES = ("LIQUIDITY_BOTTOM_10PCT", "LIQUIDITY_DATA_MISSING")
+LIQUIDITY_GATES = ("LIQUIDITY_BOTTOM_10PCT", "BELOW_TRADING_LIMIT", "LIQUIDITY_DATA_MISSING")
 DATA_GATES = ("PRICE_GAPS_IN_LOOKBACK", "STALE_PRICES", "PRICE_SOURCE_FAILED", "CORPORATE_ACTIONS_UNVERIFIED",
-              "LENDER_TYPE_UNRESOLVED", "QUALITY_LISTS_STALE", "QUALITY_LISTS_MISSING", "UNIVERSE_TOO_SMALL",
+              "LENDER_TYPE_UNRESOLVED", "QUALITY_LISTS_STALE", "QUALITY_LISTS_MISSING", *NO_SCORE["own_score"], "UNIVERSE_TOO_SMALL",
               "COMPLETENESS_GATE", "PLEDGE_GATE", "SECTOR_MODEL_MISSING", "PEER_GROUP_TOO_SMALL", "CA_RESIDUAL_REVIEW")
 # Data gates that mean the stock's own price data is stale or incomplete (the DATA pill). CA_RESIDUAL_REVIEW
 # (G034, B2-3): a corporate-action residual above 12% inside the lookback - the series is not trusted (DATA = FAIL).
@@ -133,14 +134,14 @@ WEEKLY_CHECK_RULE = (
 NOT_GOOD_ENOUGH_RULE = (
     "Buy means no 'but' (D196): a stock that passes every hard rule but has one of six points against it - results or a "
     "board meeting within 5 sessions, price stretched, high volatility, negative news, falling sector, in no NSE quality "
-    "list - is not a BUY. It is under WATCH as not good enough, with every reason (not_good_enough). A check that could "
+    "list (with our own quality score: weaker company figures than half of the stocks) - is not a BUY. It is under WATCH as not good enough, with every reason (not_good_enough). A check that could "
     "not be made does not block; it is named. The paper portfolio does not follow this stricter rule.")
 ORDER_RULE = "BUY rows by quant rank (1 = best), then symbol A-Z. WATCH rows by rank, unranked last, then symbol."
 HARD_RULES = [
     "REGIME: the NIFTY 50 regime must be RISK_ON (AD11); UNKNOWN or RISK_OFF = no new buys.",
     "PAUSED: kill switch off (D26, S6).",
     "NO_NEW_BUYS: no freshness.no_new_buys reason - stale data, STORE_INCOMPLETE (price store under coverage), "
-    "red-flag check incomplete, ledger invalid, quality lists stale or missing (D26, S3, S7, audit CODE-01).",
+    "red-flag check incomplete, ledger invalid, quality lists or company figures stale or missing (D26, S3, S7, audit CODE-01).",
     "LIQUIDITY: the stock passed the liquidity screen (D12).",
     "SERIES: the latest bar is not in a surveillance series BE (trade-to-trade) or BZ (SURVEILLANCE_SERIES, batch 6A.7).",
     "RED_FLAG: no SUSPECTED or CONFIRMED red flag on the stock (D20).",
@@ -161,6 +162,7 @@ BLOCK_TEXT = {
     "LEDGER_INVALID": "the paper ledger failed its check",
     "QUALITY_LISTS_STALE": "the NSE quality lists are stale",
     "QUALITY_LISTS_MISSING": "the NSE quality lists are missing",
+    "QUALITY_FIGURES_MISSING": "the yearly company figures behind the quality score are missing",
     "REGIME_RISK_OFF": "the NIFTY 50 is below its 200-day EMA (RISK_OFF)",
     "REGIME_UNKNOWN": "the NIFTY 50 regime is UNKNOWN",
     "UNIVERSE_TOO_SMALL": "too few stocks could be ranked",
@@ -534,7 +536,7 @@ def checks_passed(inp: dict) -> dict:
     """The "Checks passed" pills (CHECKS_RULE) from flat inputs - the same function as wealth_core.checksPassed:
 
     rank / top_n / hold_rank (int or None); regime RISK_ON | RISK_OFF | UNKNOWN | None; red_flag None | SUSPECTED |
-    CONFIRMED; red_flag_check_complete bool; official_failed (only when some: the official feeds not read, 02-5); data FRESH | STALE | MISSING (not in the watchlist); liquidity OK | BOTTOM_10PCT | MISSING | None;
+    CONFIRMED; red_flag_check_complete bool; official_failed (only when some: the official feeds not read, 02-5); data FRESH | STALE | MISSING (not in the watchlist); liquidity OK | BOTTOM_10PCT | BELOW_LIMIT | MISSING | None;
     series None | BE | BZ (a surveillance series of the latest bar); live_price PASS | FAIL | NOT_CHECKED with
     live_why (the guard's own words, or None = no live quote was asked for: the old default text); newspapers READ |
     PARTIAL | MISSING; news POSITIVE | NEGATIVE | NEUTRAL | MISSING; filings OK | PARTIAL | STALE | FAILED | MISSING
@@ -580,6 +582,8 @@ def checks_passed(inp: dict) -> dict:
         out.append(_pill("LIQUIDITY_SERIES", "FAIL", f"Liquidity & series: series {ser} (surveillance)"))
     elif liq == "BOTTOM_10PCT":
         out.append(_pill("LIQUIDITY_SERIES", "FAIL", "Liquidity & series: bottom 10% by traded value"))
+    elif liq == "BELOW_LIMIT":
+        out.append(_pill("LIQUIDITY_SERIES", "FAIL", "Liquidity & series: below the daily trading limit"))
     elif liq == "OK":
         out.append(_pill("LIQUIDITY_SERIES", "PASS", "Liquidity & series: OK"))
     else:
@@ -652,7 +656,7 @@ def check_inputs(doc: dict, sym: str, news: dict | None) -> dict:
     stale = fr.get("is_stale") is True or bool(store_block(doc)) or "STORE_INCOMPLETE" in (fr.get("no_new_buys_reasons") or []) \
         or any(r in STALE_DATA_GATES for r in reasons)
     liq = None if w is None else "BOTTOM_10PCT" if "LIQUIDITY_BOTTOM_10PCT" in reasons else \
-        "MISSING" if "LIQUIDITY_DATA_MISSING" in reasons else "OK"
+        "BELOW_LIMIT" if "BELOW_TRADING_LIMIT" in reasons else "MISSING" if "LIQUIDITY_DATA_MISSING" in reasons else "OK"
     n = news or {}
     papers = news_effective(n) if n else "MISSING"
     sn = ((doc.get("stock_news") or {}).get("symbols") or {}).get(sym)
@@ -1255,7 +1259,7 @@ def _reasons(row: dict, w: dict | None, doc: dict, edition: str | None) -> list[
     if w is not None and row.get("rank") is not None:
         comp = (w.get("components") or {})
         txt = (f"Quant rank {row['rank']} of {model.get('ranked_count', 'n/a')} (buy band = top "
-               f"{model.get('top_n', 'n/a')}): quality-list score {_fmt(comp.get('quality_score'))} (percentile "
+               f"{model.get('top_n', 'n/a')}): {'quality score' if comp.get('quality_parts') else 'quality-list score'} {_fmt(comp.get('quality_score'))} (percentile "
                f"{_fmt(comp.get('quality_pct'))}), momentum percentile {_fmt(comp.get('momentum_pct'))}; quant label "
                f"{w.get('decision')}" + ("; every rank gate passed." if "QUANT" in row["sources"] else "."))
         out.append({"layer": "QUANT", "rule": "AD11, D21", "text": txt, "source": w.get("source"),

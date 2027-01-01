@@ -107,7 +107,7 @@ jobs:
                 --filings-runs /tmp/h/filings_runs.log \
                 --md-manifest /tmp/h/md_manifest.json --md-subject /tmp/h/md_subject.txt \
                 --md-index-dates /tmp/h/md_index_dates.txt --actions-minutes-root /tmp/dl \
-                --latest website/data/latest.json --run-status website/data/run_status.json --tags /tmp/h/tags.txt \
+                --latest website/data/latest.json --part2 website/data/latest_part2.json --run-status website/data/run_status.json --tags /tmp/h/tags.txt \
                 --own-closes website/data/nse_closes.json --own-navs website/data/fund_navs.json \
                 --trigger "$TRIGGER" --slot "$SLOT" --timer-slots --run-id "$GITHUB_RUN_ID" \
                 --append-to /tmp/dl > /tmp/h/report.txt 2>&1 || rc=$?

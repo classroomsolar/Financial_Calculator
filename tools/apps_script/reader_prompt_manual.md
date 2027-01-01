@@ -13,7 +13,7 @@ file holds the question to ask. The question below is word for word the first qu
 
 **Steps**
 
-1. First, before 09:00 IST, run `restartToday` in the Apps Script project "MarketMind Gemini reader" (Code.gs). Go on only when it did not help:
+1. First, before 09:05 IST, run `restartToday` in the Apps Script project "MarketMind Gemini reader" (Code.gs). Go on only when it did not help:
    the paper is still not read and the log says that all its models are busy or failed.
 2. Open https://aistudio.google.com -> **Playground** -> a new chat. In **Run settings** choose the reader's model:
    `gemini-helium`; when that one is busy, `gemini-4-hydrogen`, then `gemini-3.8-flash` or `gemini-3.6-flash`.

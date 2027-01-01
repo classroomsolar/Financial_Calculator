@@ -239,6 +239,23 @@ def _prob(cls: str, check: str, text: str) -> dict:
     return {"class": cls, "check": check, "text": text}
 
 
+def part2_check(latest: dict, part2) -> dict:
+    """G400: does the second part of the list hold the highest closes of the same run? part2 = the file, or {} when it is not there."""
+    src = ((latest.get("pipeline_status") or {}).get("sources") or {}).get("peak_staircase") or {}
+    p2 = part2 if isinstance(part2, dict) else {}
+    if isinstance(latest.get("peak_staircase"), dict):
+        why = None                                      # a list from before Batch 6 carries the block itself
+    elif src.get("status") != "ok":
+        why = f"has no highest closes ({str(src.get('error') or 'not built')[:160]})"
+    elif not p2:
+        why = "is missing or cannot be read"
+    elif any(p2.get(k) != latest.get(k) for k in ("generated_at_ist", "data_asof")):
+        why = f"is of another run ({p2.get('generated_at_ist')}, the list {latest.get('generated_at_ist')})"
+    else:
+        why = None if isinstance(p2.get("peak_staircase"), dict) else "has no highest closes"
+    return {"state": "PROBLEM" if why else "OK", "reason": why}
+
+
 def unread_note(what: str) -> str:
     return f"{what} could not be read from GitHub in 3 tries: not checked this time; the next health run checks it (08-13)"
 
@@ -274,7 +291,7 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
           list_years: set | None = None, session_note: str | None = None, index_dates=None,
           actions_minutes: dict | None = None, timer_runs: list[dict] | None = None,
           timer_reason: str | None = None, constants: list[dict] | None = None, unread=(),
-          own_prices: dict | None = None) -> dict:
+          own_prices: dict | None = None, part2: dict | None = None) -> dict:
     """The health record for `now`. expected = the session whose close should be in the store at now (the engine's
     own definition, schedule_guard.expected_session). filings = filings_runs(filings-facts runs.log) or None (not
     readable): the NSE filings check reads TODAY's line there (AUD-A-07), not whatever list latest.json holds.
@@ -291,7 +308,7 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     timer_reason = asked for but not read (a note); both None = not asked for (no timer_slots check). constants = the rows
     of engine/ops/expiry.py report(today) (08-12: a warning before a constant ends); None = not asked for. unread = the copies GitHub did not give after 3 tries
     ("market-data", "tags", "news-facts", "filings-facts"; 08-13): what hangs on one is NOT_CHECKED, a note. own_prices = the
-    `asof` of the two price files of My money (audit #4 C5, own_prices_check); None = not asked for."""
+    `asof` of the two price files of My money (audit #4 C5, own_prices_check); part2 = the second part of the list (part2_check); None = not asked for."""
     from ops.schedule_guard import market_data_published
     now = now.astimezone(IST)
     today = now.date()
@@ -509,6 +526,12 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
                         "red_flags": len((latest or {}).get("red_flags") or []) if isinstance(latest, dict) else None}
     if not isinstance(latest, dict):
         problems.append(_prob("OPERATIONAL", "latest", "website/data/latest.json not readable on main"))
+    # 6b. G400 (P3-3): the second part of the list; without it the site checks the stop from the highest close only in part
+    elif part2 is not None:
+        checks["part2"] = part2_check(latest, part2)
+        if checks["part2"]["state"] != "OK":
+            problems.append(_prob("OPERATIONAL", "latest", f"latest_part2.json {checks['part2']['reason']}: a Sell from the stop 20% "
+                                                          "below the highest close can be missing on the website"))
 
     # 7. the run_status banner (O-5)
     rs = run_status if isinstance(run_status, dict) else {}
@@ -1492,6 +1515,7 @@ def main(argv=None) -> int:
     ap.add_argument("--md-manifest")
     ap.add_argument("--md-subject")
     ap.add_argument("--latest")
+    ap.add_argument("--part2", help="latest_part2.json beside it (G400)")
     ap.add_argument("--run-status")
     ap.add_argument("--tags")
     ap.add_argument("--now")
@@ -1555,7 +1579,7 @@ def main(argv=None) -> int:
                 filings_route=load_filings_route(a.filings_config),
                 list_years=years, session_note=note, index_dates=index_dates, actions_minutes=minutes,
                 timer_runs=timer_runs, timer_reason=timer_reason, constants=expiry.report(now.date()),
-                unread=unread, own_prices=own)
+                unread=unread, own_prices=own, part2=(read_json(a.part2) or {}) if a.part2 else None)
     return _finish(a, now, rec)
 
 

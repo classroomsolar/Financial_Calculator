@@ -830,7 +830,7 @@
    "title": "Completeness gate",
    "category": "rankings",
    "plain": "A stock is ranked only when every input it needs is there.",
-   "definition": "Quality-lists mode: a current quality score and a full year of prices (fewer than 253 sessions -> INSUFFICIENT_DATA, reason COMPLETENESS_GATE). The older fundamentals path also needed 80% of its quality inputs.",
+   "definition": "Quality-lists mode: a current quality score and a full year of prices (fewer than 253 sessions -> INSUFFICIENT_DATA, reason COMPLETENESS_GATE). After more than 20 sessions running without a trade the count begins again. The older fundamentals path also needed 80% of its quality inputs.",
    "formula": "No formula - rule: a current quality score and at least 253 price sessions, else INSUFFICIENT_DATA (COMPLETENESS_GATE)",
    "example": "Illustration: a stock listed 8 months ago has too little price history -> not ranked.",
    "why": "No rank from half a picture.",
@@ -2531,6 +2531,50 @@
    "india": null,
    "learn": "learn-ranks"
   },
+  "code_quality_figures_missing": {
+   "title": "QUALITY_FIGURES_MISSING",
+   "category": "rankings",
+   "plain": "The yearly figures of this company are missing, so it has no quality score.",
+   "definition": "Our own quality score (D237) needs profit, equity and debt of at least 3 full years. The source has none for this company, or holds them back because they look like another company's. As a reason against every Buy: the whole file is unreadable, or fewer than half of the companies have a score.",
+   "formula": "No formula - rule: no usable yearly figures -> INSUFFICIENT_DATA; nothing guessed",
+   "example": "Illustration: a company whose balance sheet the source does not show -> no score, no rank, no Buy.",
+   "why": "A missing figure is shown as missing, never guessed.",
+   "india": null,
+   "learn": "learn-ranks"
+  },
+  "code_quality_figures_old": {
+   "title": "QUALITY_FIGURES_OLD",
+   "category": "rankings",
+   "plain": "The last full year of this company ended more than 24 months ago, so its quality score no longer counts.",
+   "definition": "D237 (7): a year counts until it is 24 months old. New figures come with the file of June or December.",
+   "formula": "No formula - rule: last full year end + 24 months < today -> INSUFFICIENT_DATA",
+   "example": "Illustration: last full year to 31 Dec 2024, today 1 Jan 2027 -> no score until a newer year is in.",
+   "why": "A company can change a lot in two years.",
+   "india": null,
+   "learn": "learn-ranks"
+  },
+  "code_quality_too_few_years": {
+   "title": "QUALITY_TOO_FEW_YEARS",
+   "category": "rankings",
+   "plain": "This company has fewer than 3 full years of figures, so it has no quality score.",
+   "definition": "D237 (7): one good year proves little. A year of 9 or 15 months does not count as a full year.",
+   "formula": "No formula - rule: fewer than 3 full years of 12 months -> INSUFFICIENT_DATA",
+   "example": "Illustration: a company split off in 2025 with figures for one year -> no score, no rank, no Buy.",
+   "why": "The score asks for a middle value and a weak year; both need several years.",
+   "india": null,
+   "learn": "learn-ranks"
+  },
+  "code_quality_lender_not_known": {
+   "title": "QUALITY_LENDER_NOT_KNOWN",
+   "category": "rankings",
+   "plain": "No source says yet whether this company is a bank, a lender or an insurer, so it has no quality score.",
+   "definition": "Banks, lenders and insurers are not asked about debt (D237 (4)). Without that answer the third question could be the wrong one. It is the case for companies listed a few weeks ago.",
+   "formula": "No formula - rule: bank, lender or insurer not known -> INSUFFICIENT_DATA; never guessed",
+   "example": "Illustration: a company listed last month whose industry nobody names -> no score until it is known.",
+   "why": "Asking a bank about its debt would put every bank at the bottom.",
+   "india": null,
+   "learn": "learn-ranks"
+  },
   "code_sector_model_missing": {
    "title": "SECTOR_MODEL_MISSING",
    "category": "rankings",
@@ -2729,6 +2773,17 @@
    "india": null,
    "learn": "learn-ranks"
   },
+  "code_below_trading_limit": {
+   "title": "BELOW_TRADING_LIMIT",
+   "category": "rankings",
+   "plain": "Fewer shares of it are traded each day than the limit asks, so the model does not rank or buy it.",
+   "definition": "D240: with the list of all companies the screen is a limit in rupees (6-month average of the traded value a day), not the bottom 10%. The row stays in the list with no rank and AVOID, so a holder still sees it and gets the rank-exit alert.",
+   "formula": "6-month average traded value a day (rupees) < the trading limit in engine/config/model.json",
+   "example": "Illustration: the limit is Rs 5 crore a day and the stock trades Rs 2 crore a day -> not ranked, shown as AVOID.",
+   "why": "Thinly traded stocks cost more to buy and sell, and cannot always be sold at the stop-loss.",
+   "india": null,
+   "learn": "learn-ranks"
+  },
   "code_liquidity_data_missing": {
    "title": "LIQUIDITY_DATA_MISSING",
    "category": "rankings",
@@ -2902,6 +2957,17 @@
    "formula": "quality score = membership of NSE Indices' quality indices; quality_pct = percentile rank of that score",
    "example": "Illustration: Nifty 500 Quality 50 and Nifty Midcap150 Quality 50 are two such lists.",
    "why": "An official, free quality signal that treats every sector the same way.",
+   "india": null,
+   "learn": "learn-ranks"
+  },
+  "quality_own": {
+   "title": "Our own quality score",
+   "category": "rankings",
+   "plain": "A score from 0 to 100 for how well a company earns money for its owners and how little debt it has. One rule for every company.",
+   "definition": "D237. Three questions with the same weight: (1) net profit for each Rs 100 of equity, the middle value of the last 3 full years; (2) the lowest of these values in the last 5 full years; (3) borrowings divided by equity at the last full year. Each answer becomes a mark from 0 to 100, its place among all companies of the list; the score is the plain average. Banks, lenders and insurers get (1) and (2) only. Only the owners' part of the profit counts where the earnings per share show another part. Figures: mcapital.in (Minerva Capital Research Solutions), renewed every June and December; one reading is shown with its date.",
+   "formula": "score = average of the marks of (1), (2) and (3)",
+   "example": "Illustration: Rs 30 profit for each Rs 100 (mark 88), Rs 26 in the weakest year (mark 94), debt of Rs 7 (mark 71) -> score 85.",
+   "why": "It can judge every company of NSE's main market; NSE's own quality lists choose only from the Nifty 500. It cannot see bad loans of a lender.",
    "india": null,
    "learn": "learn-ranks"
   },
@@ -4195,9 +4261,9 @@
   "code_momentum_only": {
    "title": "MOMENTUM_ONLY",
    "category": "today",
-   "plain": "The stock is in none of NSE's quality lists; only its price rise put it on the list.",
-   "definition": "Case-against check 9: the quality half of the rank is 0 of 1, so the place in the ranking comes from momentum alone.",
-   "formula": "quality-list score = 0",
+   "plain": "Nothing but its price rise put the stock on the list: it is in none of NSE's quality lists, or its company figures are weaker than those of half the stocks.",
+   "definition": "Case-against check 9: the quality half of the rank is 0 of 1 (NSE's lists), or the percentile of our own quality score is below 0.50, so the place in the ranking comes from momentum alone.",
+   "formula": "quality-list score = 0, or quality percentile < 0.50 with our own score",
    "example": "Illustration: rank 12 with quality 0 and a price rise stronger than 97% of the stocks -> not a Buy.",
    "why": "A price rise without quality behind it can turn fast.",
    "india": null,
@@ -5120,7 +5186,7 @@
    "title": "Highest close since your buy (staircase)",
    "category": "portfolio",
    "plain": "A compact record of each stock's highest closes over the whole price store, used for the 20%-from-the-high stop.",
-   "definition": "latest.json peak_staircase (SW-2, G073; D22b, D115 (1)-(4)). For every stock the engine keeps the closes that were higher than every later close (the 'steps' of a staircase), with dividend and rights factors applied. The highest close since your buy date is then read from the first step on or after that date, even when the peak is older than the published year of daily closes. A series with a flagged corporate action starts at that event; before it the site says 'check cost basis' instead of guessing.",
+   "definition": "peak_staircase in data/latest_part2.json, the second part of the list (SW-2, G073, G400; D22b, D115 (1)-(4)); the site reads it when your stocks are loaded. For every stock the engine keeps the closes that were higher than every later close (the 'steps' of a staircase), with dividend and rights factors applied. The highest close since your buy date is then read from the first step on or after that date, even when the peak is older than the published year of daily closes. A series with a flagged corporate action starts at that event; before it the site says 'check cost basis' instead of guessing.",
    "formula": "highest close since buy = the first staircase step dated on or after the buy date",
    "example": "Illustration: bought 3 years ago; the peak 2 years ago is older than the published year -> the staircase still finds it, so the 20%-from-high stop is measured from it.",
    "why": "A trailing stop measured from a too-short history misses older peaks and fires too late.",
@@ -5131,7 +5197,7 @@
    "title": "Price history file (price_history.json)",
    "category": "portfolio",
    "plain": "The year of daily closes the site uses for charts and the 20%-from-the-high stop; it comes in its own file next to today's list.",
-   "definition": "data/price_history.json (SW-3d, G082 part 2; D129 (6)). The daily run writes it in the same run as latest.json, which no longer carries a copy (about 1 MB smaller). The site uses it only when both files have the same data date AND the same written time; a missing file, a file of another run or a broken one means 'price history not available' with the reason - never an older history beside a newer list. The 20%-from-high stop can still use the peak staircase in latest.json.",
+   "definition": "data/price_history.json (SW-3d, G082 part 2; D129 (6)). The daily run writes it in the same run as latest.json, which no longer carries a copy (about 1 MB smaller). The site uses it only when both files have the same data date AND the same written time; a missing file, a file of another run or a broken one means 'price history not available' with the reason - never an older history beside a newer list. It is read only for a chart, your decision journal, or a stock whose highest close the second part of the list cannot give (G400). The 20%-from-high stop uses that second part, data/latest_part2.json, which goes with its list in the same way.",
    "formula": "No formula - rule: used only when its data_asof, generated_at_ist and synthetic mark equal latest.json's; else 'not available' with the reason",
    "example": "Illustration: the page loaded while the new list was being deployed -> 'price history is from another run'; reload a minute later and it pairs again.",
    "why": "An old year of closes beside a new list would put the trailing stop in the wrong place.",

@@ -12,6 +12,8 @@ red flags and the paper ledger; validate it; then write it.
 
 Data-branch checkouts (made by .github/workflows/daily_run.yml; git-ignored):
   .data/market-data   price store (engine/universe/store.py)      --store
+  .data/market-data-all  prices and list of the companies outside the 500, read only when model.json companies.active is "all"
+                      (engine/universe/companies.py)              --store-all
   .data/news-facts    newspaper facts (engine/news)               --news-facts
   .data/paper-ledger  model-portfolio ledger (engine/decision/ledger.py)   --ledger
   .data/news-feeds    daily headline feeds (engine/news/feeds.py)  --news-feeds  (missing -> news_feeds MISSING)
@@ -50,6 +52,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -65,6 +68,7 @@ from decision import latest21, pipeline, prices, redfeed  # noqa: E402
 from loaders import load_model  # noqa: E402
 from news import feeds as news_feeds  # noqa: E402
 from sources import mf_nav  # noqa: E402
+from universe import companies  # noqa: E402
 from sources.nse_mcp import IST, NseMcpClient  # noqa: E402,F401  (NseMcpClient kept for callers/tests)
 
 REPO = ENGINE.parent
@@ -142,67 +146,70 @@ def previous_doc(out: Path, *, dry_run: bool) -> dict | None:
         return None
 
 
-def price_history_path(out: Path) -> Path:
-    """SW-2 (G082 part 2): where price_history.json goes - next to latest.json (website/data/price_history.json for
-    the public file), else <out stem>.price_history.json next to the other output file."""
-    out = Path(out)
-    return out.with_name("price_history.json") if out.name == "latest.json" else \
-        out.with_name(out.stem + ".price_history.json")
+# The files that go with latest.json: kind -> (file name, the section that moves there, builder in latest21, check). price_history: SW-3d
+# (G082 part 2, D129 (6)). part2: the second part of the list file (G400, P3-3), what the page does not need to open.
+SIDE_FILES = {"price_history": ("price_history.json", "price_history", "price_history_doc", "validate_price_history"),
+              "part2": ("latest_part2.json", "peak_staircase", "part2_doc", "validate_part2")}
 
 
-def _remove_price_history(out: Path) -> None:
-    """AR-W18 (Check 2): take away the price_history.json of this output (missing = nothing to do)."""
-    path = price_history_path(out)
+def side_path(out: Path, kind: str) -> Path:
+    """Where such a file goes: next to latest.json (website/data/ for the public one), else <out stem>.<file name>."""
+    out, name = Path(out), SIDE_FILES[kind][0]
+    return out.with_name(name) if out.name == "latest.json" else out.with_name(f"{out.stem}.{name}")
+
+
+def _remove_side(out: Path, kind: str) -> None:
+    """AR-W18 (Check 2): take away the file of this kind (missing = nothing to do)."""
+    path = side_path(out, kind)
     path.unlink(missing_ok=True)
     path.with_suffix(path.suffix + ".tmp").unlink(missing_ok=True)
 
 
-def write_price_history(out: Path, doc: dict, ph: dict | Exception | None = None) -> str:
-    """Write the separate price_history.json for this latest.json (validated first). Never stops the run: any fault
-    is a WARNING line and the file is not written. Since SW-3d (G082 part 2, D129 (6)) latest.json carries NO copy of
-    its own: the site then says 'price history not available' with the reason (fail safe, never an older file).
-    ph = the price_history document taken from doc BEFORE latest.json dropped its copy (split_price_history).
-    AR-W18 (Check 2, D115 (9), G082): the old file is deleted BEFORE the write, so on any fault (validation or write)
-    no file of an earlier data date is left beside the new latest.json."""
-    path = price_history_path(out)
+def split_side(doc: dict, kind: str) -> dict | Exception:
+    """Build the file from doc, then take its section out of doc, so latest.json does not carry it too. The site pairs the files
+    by data_asof AND generated_at_ist (one run writes them); any mismatch -> not available, with the reason. Returns the document
+    (its section is None when the run built none), or the exception when it could not be built (write_side then says so)."""
+    _, section, build, _ = SIDE_FILES[kind]
     try:
-        _remove_price_history(out)
-        if isinstance(ph, Exception):
-            raise ph
-        ph = ph if ph is not None else latest21.price_history_doc(doc)
-        errs = validate_latest_json.validate_price_history(ph, latest=doc)
-        if errs:
-            return f"WARNING price_history.json not written ({len(errs)} problem(s): {errs[0][:160]}); old file removed"
-        _write_json(path, ph, compact=True)
-        h = ph.get("price_history") or {}
-        return (f"price_history.json written: {path} ({len(h.get('closes') or {})} symbols x "
-                f"{len(h.get('dates') or [])} sessions)")
-    except Exception as e:                           # noqa: BLE001 - a side file never stops the run
-        try:
-            _remove_price_history(out)
-        except OSError:
-            pass                                     # check_price_history_asof tries again at publish
-        return f"WARNING price_history.json not written ({type(e).__name__}: {str(e)[:160]}); the run continues"
-
-
-def split_price_history(doc: dict) -> dict | Exception:
-    """SW-3d (G082 part 2, G237, D129 (6)): build the price_history.json document from doc, then take price_history out
-    of doc so latest.json does not carry the same ~1 MB twice. The site reads data/price_history.json and pairs it with
-    latest.json by data_asof AND generated_at_ist (one run writes both); any mismatch -> not available, with the
-    reason. Returns the side-file document (its price_history is None when the run built none), or the exception
-    when it could not be built (write_price_history then prints the WARNING; latest.json is still written)."""
-    try:
-        return latest21.price_history_doc(doc)
+        return getattr(latest21, build)(doc)
     except Exception as e:                           # noqa: BLE001 - a side file never stops the run
         return e
     finally:
-        doc.pop("price_history", None)
+        doc.pop(section, None)
 
 
-def check_price_history_asof(out: Path, doc: dict) -> str | None:
-    """AR-W18 (Check 2): the publish check - a price_history.json beside latest.json must carry latest.json's
+def write_side(out: Path, doc: dict, kind: str, side: dict | Exception | None = None) -> str:
+    """Write one of SIDE_FILES for this latest.json (validated first). Never stops the run: any fault is a WARNING line and the file
+    is not written; the site then says what is not available, with the reason (fail safe, never an older file).
+    side = the document of split_side; None = built from doc here.
+    AR-W18 (Check 2, D115 (9), G082): the old file is deleted BEFORE the write, so on any fault (validation or write)
+    no file of an earlier data date is left beside the new latest.json."""
+    name, section, build, check = SIDE_FILES[kind]
+    path = side_path(out, kind)
+    try:
+        _remove_side(out, kind)
+        if isinstance(side, Exception):
+            raise side
+        side = side if side is not None else getattr(latest21, build)(doc)
+        errs = getattr(validate_latest_json, check)(side, latest=doc)
+        if errs:
+            return f"WARNING {name} not written ({len(errs)} problem(s): {errs[0][:160]}); old file removed"
+        _write_json(path, side, compact=True)
+        rows = side.get(section) or {}
+        return (f"{name} written: {path} ({len(rows.get('closes') or rows.get('symbols') or {})} symbols x "
+                f"{len(rows.get('dates') or [])} sessions)")
+    except Exception as e:                           # noqa: BLE001 - a side file never stops the run
+        try:
+            _remove_side(out, kind)
+        except OSError:
+            pass                                     # check_side_asof tries again at publish
+        return f"WARNING {name} not written ({type(e).__name__}: {str(e)[:160]}); the run continues"
+
+
+def check_side_asof(out: Path, doc: dict, kind: str) -> str | None:
+    """AR-W18 (Check 2): the publish check - a side file beside latest.json must carry latest.json's
     data_asof; another date (or an unreadable file) is removed with a WARNING line. None = nothing to say."""
-    path = price_history_path(out)
+    name, path = SIDE_FILES[kind][0], side_path(out, kind)
     if not path.exists():
         return None
     try:
@@ -213,10 +220,25 @@ def check_price_history_asof(out: Path, doc: dict) -> str | None:
     if why is None:
         return None
     try:
-        _remove_price_history(out)
+        _remove_side(out, kind)
     except OSError as e:
-        return f"WARNING price_history.json {why} and NOT removed ({type(e).__name__}: {e})"
-    return f"WARNING price_history.json removed: {why} (AR-W18: never a stale file beside latest.json)"
+        return f"WARNING {name} {why} and NOT removed ({type(e).__name__}: {e})"
+    return f"WARNING {name} removed: {why} (AR-W18: never a stale file beside latest.json)"
+
+
+def write_list_files(out: Path, doc: dict) -> list[str]:
+    """The list and the files that go with it. Those come first: when the second part cannot be written, the list itself says so
+    (sources.peak_staircase failed), because then the stop from the highest close is checked only in part (P3-3)."""
+    lines = []
+    for kind, (_, section, _, _) in SIDE_FILES.items():
+        built = isinstance(doc.get(section), dict)
+        line = write_side(out, doc, kind, split_side(doc, kind))
+        lines.append(line)
+        if kind == "part2" and built and line.startswith("WARNING"):
+            src = doc["pipeline_status"]["sources"]
+            src["peak_staircase"] = {**(src.get("peak_staircase") or {"asof": None}), "status": "failed", "error": line[8:208]}
+    _write_json(out, doc, compact=True)
+    return lines + [x for x in (check_side_asof(out, doc, k) for k in SIDE_FILES) if x]
 
 
 def write_own_money(out: Path, today: dt.date) -> str | None:
@@ -314,9 +336,29 @@ def _rehash_todays_list(doc: dict) -> None:
         st_tl["list_hash"] = t["list_hash"]
 
 
-def _drop_display_field(doc: dict, field: str, why: str) -> None:
+def _skip_peaks(doc: dict, errors: list[str]) -> bool:
+    """P3-3: a fault in the highest closes of some stocks takes only those out (they go to `skipped` with the reason, and the site
+    then says for them that this stop is checked in part); every other stock keeps its Sell from the 20% stop. False = a fault of
+    the block itself."""
+    b = doc.get("peak_staircase") if isinstance(doc.get("peak_staircase"), dict) else {}
+    syms = b.get("symbols") if isinstance(b.get("symbols"), dict) else {}
+    named = [re.search(r"peak_staircase(?: |\.symbols\.)([^\s.:\[]+)", e) for e in errors]
+    if not named or not isinstance(b.get("skipped"), dict) or any(m is None or m.group(1) not in syms for m in named):
+        return False
+    for sym, e in {m.group(1): e for m, e in zip(named, errors)}.items():
+        syms.pop(sym)
+        b["skipped"][sym] = f"NOT_PLAUSIBLE: {e}"[:200]
+    src = ((doc.get("pipeline_status") or {}).get("sources") or {}).get("peak_staircase")
+    if isinstance(src, dict):
+        src.update(symbols=len(syms), skipped=len(b["skipped"]))
+    return True
+
+
+def _drop_display_field(doc: dict, field: str, why: str, errors: list[str] = ()) -> None:
     """Take one optional display field out of the whole doc - the same shape the engine publishes when that step
-    fails (no field, no rule line, its source 'failed')."""
+    fails (no field, no rule line, its source 'failed'). errors = all of this round about the field."""
+    if field == "peak_staircase" and _skip_peaks(doc, list(errors)):
+        return
     t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else None
     keys = list(OPTIONAL_DISPLAY_FIELDS[field])
     if field in ("live_prices", "month_end_closes", "mf_review", "market_context", "peak_staircase", "weekly_ranks"):
@@ -430,7 +472,7 @@ def publish_gate(doc: dict) -> tuple[list[str], list[str]]:
             mine = [e for e, g in zip(errors, fields) if g == f]
             lines.append(f"WARNING optional display field {f} dropped (AR-E19): {len(mine)} validator error(s), "
                          f"first: {mine[0][:300]}")
-            _drop_display_field(doc, f, mine[0])
+            _drop_display_field(doc, f, mine[0], mine)
             dropped.add(f)
     return validate_latest_json.validate(doc, require_version="2.1"), lines
 
@@ -525,7 +567,10 @@ def main(argv=None) -> int:
     ap.add_argument("--filings-facts", help="filings-facts checkout (default .data/filings-facts when it exists): "
                                             "NSE filing facts of the reader task; read only. Missing -> the run "
                                             "says NSE filings MISSING and carries on (W9)")
-    ap.add_argument("--universe", help="universe CSV (default engine/config/universe/nifty500.csv)")
+    ap.add_argument("--universe", help="universe CSV (default: the list of --companies)")
+    ap.add_argument("--companies", choices=companies.NAMES, help="which companies to follow (default: model.json companies.active)")
+    ap.add_argument("--quality", choices=("nse_quality_lists", "own_score"), help="the quality half for this run (default: model.json quality_source)")
+    ap.add_argument("--store-all", help="market-data-all checkout, read only with the list of all companies (default .data/market-data-all)")
     ap.add_argument("--persist", action="store_true", help="append to the paper ledger (evening: fills + buy/sell/trim "
                                                            "orders; morning: fills + red-flag exits) and save "
                                                            "rank / weekly files (morning, weekly)")
@@ -540,6 +585,8 @@ def main(argv=None) -> int:
     now = dt.datetime.fromisoformat(a.now).astimezone(IST) if a.now else dt.datetime.now(IST)
     mode = a.mode or pipeline.default_mode(now)
     model = load_model(ENGINE / "config" / "model.json")
+    if a.quality:
+        model = {**model, "quality_source": a.quality}
     holidays = load_holidays(ENGINE / "config" / "nse_holidays.json")
     costs = costs_tax.load_constants()
     rf_cfg = redfeed.load_cfg(ENGINE / "config" / "redflag_sources.json")
@@ -566,8 +613,8 @@ def main(argv=None) -> int:
                   news_dir=a.news_facts or syn["news"], ledger_dir=a.ledger or syn["ledger"],
                   fundamentals_files=syn["fundamentals"], mf_codes=["100001"], nav_get=synthetic_nav_get(asof),
                   redflag_http=synthetic.official_http(now), synthetic=True, persist=True,
-                  quality_scores=synthetic.quality_scores([r["symbol"] for r in synthetic.universe_rows()],
-                                                          now.date()),
+                  quality_scores=(synthetic.own_scores if model["quality_source"] == "own_score" else synthetic.quality_scores)(
+                      [r["symbol"] for r in synthetic.universe_rows()], now.date()),
                   news_feeds_dir=a.news_feeds or news_feeds.write(
                       news_feeds.synthetic_doc(nf_cfg, date=now.date(), now=now, holidays=holidays),
                       base / "news-feeds").parent)
@@ -580,7 +627,8 @@ def main(argv=None) -> int:
         out = Path(a.out or REPO / "website" / "data" / "latest.json")
         news = Path(a.news_facts) if a.news_facts else DATA / "news-facts"
         nfd = Path(a.news_feeds) if a.news_feeds else DATA / "news-feeds"
-        kw = dict(universe_csv=a.universe or ENGINE / "config" / "universe" / "nifty500.csv",
+        who = companies.choice(model, a.companies, Path(a.store_all) if a.store_all else DATA / companies.SECOND, now.date())
+        kw = dict(universe_csv=a.universe or who["universe_csv"], companies=who,
                   store_dir=a.store or DATA / "market-data", news_dir=news if news.exists() else None,
                   ledger_dir=Path(a.ledger) if a.ledger else DATA / "paper-ledger",
                   fundamentals_files=[ENGINE / "inputs" / "fundamentals.csv",
@@ -668,13 +716,7 @@ def main(argv=None) -> int:
     if st_led.get("status") == "ok":
         print(f"paper ledger: {st_led.get('events')} event(s), head {st_led.get('head_sha') or 'none'}, "
               f"anchor {st_led.get('anchor')}")
-    _remove_price_history(out)                     # AR-W18: never an older price_history.json beside the new file
-    ph_doc = split_price_history(doc)              # SW-3d (G082 part 2): latest.json drops its copy
-    _write_json(out, doc, compact=True)
-    print(write_price_history(out, doc, ph_doc))
-    ph_check = check_price_history_asof(out, doc)  # AR-W18: data_asof equality at publish
-    if ph_check:
-        print(ph_check)
+    print("\n".join(write_list_files(out, doc)))
     om = write_own_money(out, now.date())          # G268 / G269
     if om:
         print(om)

@@ -310,7 +310,7 @@ def test_dry_run_refuses_a_real_archive_folder(tmp_path, monkeypatch, capsys):
 
 
 def test_workflow_checks_out_reads_and_pushes_the_archive():
-    assert "for b in market-data news-facts filings-facts paper-ledger news-feeds redflag-archive; do" in DAILY
+    assert "for b in market-data news-facts filings-facts paper-ledger news-feeds redflag-archive $MORE; do" in DAILY
     assert '[ "$b" = paper-ledger ] || [ "$b" = news-feeds ] || [ "$b" = redflag-archive ]' in DAILY     # first run
     assert "--redflag-archive .data/redflag-archive" in DAILY.split("- name: Build latest.json")[1].split("- name:")[0]
     blk = DAILY.split("- name: Push official red-flag archive to redflag-archive branch (never deploys)")[1].split(
