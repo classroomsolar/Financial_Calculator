@@ -2,12 +2,12 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-31",
- "updated_at_ist": "2026-12-31T19:17:59+05:30",
+ "updated_at_ist": "2027-01-01T08:39:57+05:30",
  "counts": {
-  "items": 38,
+  "items": 39,
   "by_source": {
    "rbi_press_releases": 17,
-   "sebi_rss": 21
+   "sebi_rss": 22
   }
  },
  "items": [
@@ -179,6 +179,19 @@
    "category": "enforcement/orders",
    "subject": null,
    "first_seen_ist": "2026-12-31T19:17:59+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Final order in the matter of inspection of Mr. Sumit Kumar Waghmare",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/final-order-in-the-matter-of-inspection-of-mr-sumit-kumar-waghmare_106596.html",
+   "published_ist": "2026-12-31T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Final order in the matter of inspection of Mr. Sumit Kumar Waghmare",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2027-01-01T08:39:57+05:30"
   },
   {
    "source": "sebi_rss",
