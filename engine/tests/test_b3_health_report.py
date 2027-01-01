@@ -519,17 +519,22 @@ def test_a_morning_list_published_late_is_named_late():
 
 def test_a_list_without_its_prices_after_the_open_is_named():
     """audit 1 (P2-6): the list from before the open gets its live prices at 09:20; when that did not happen the health check says so."""
-    def rec(at_, **t):
+    def rec(at_, prices="NOT_APPLICABLE", **t):
         doc = latest(published="2026-12-11T08:52:00+05:30")
         doc["todays_list"].update({"built_by_mode": "morning", "valid_from": "2026-12-11", "valid_reason": "PRE_OPEN",
                                     "live_guard": {"status": "NOT_APPLICABLE"}, **t})
+        doc["live_prices"] = {"status": prices, "prices": {}}
         r = build(at_, latest=doc)
         said = any("open-check" in n for n in r["notes"])
         assert r["checks"]["morning_run"]["prices_after_open_missing"] is said and r["ok"]
         return said
     assert rec(at(11, 10, 10)) is True and rec(at(11, 9, 45)) is rec(at(11, 9, 30)) is False           # until 10:00 they are asked for again (D261)
-    assert rec(at(11, 10, 10), live_guard={"status": "CHECKED"}) is False
-    assert rec(at(11, 10, 10), valid_reason="MARKET_HOURS", published_ist="2026-12-11T09:18:00+05:30") is False
+    buy = [{"symbol": "AAA"}, {"symbol": "BBB"}]
+    got = lambda *states: {"status": "PARTIAL", "quotes": {s: {"state": x} for s, x in zip(("AAA", "BBB"), states)}}
+    assert rec(at(11, 10, 10), "PARTIAL", buy=buy, live_guard=got("PASS", "PASS")) is False
+    # last audit 1 (LA02-1, LA02-2): one price of 500 is not enough, and a list made after the open needs them too
+    assert rec(at(11, 10, 10), "PARTIAL", buy=buy, live_guard=got("PASS", "NOT_CHECKED")) is True
+    assert rec(at(11, 10, 10), "NOT_CHECKED", valid_reason="MARKET_HOURS", published_ist="2026-12-11T09:18:00+05:30") is True
     assert rec(at(11, 10, 10), valid_reason="AFTER_CLOSE") is True        # P12-5: a list of 08:52 on an older close
 
 

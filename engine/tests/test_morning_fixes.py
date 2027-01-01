@@ -163,8 +163,8 @@ def test_at_ten_the_list_says_why_there_is_no_price(listed, monkeypatch, capsys)
 
 def test_the_job_starts_the_check_again_on_the_newest_list():
     step = WF.split("- name: Take the prices and publish")[1]
-    assert step.index("git fetch -q origin main") < step.index("open_check.py run") < step.index("grep -qx 'again=true'") < step.index("grep -qx 'changed=true'")
-    assert re.search(r"again=true' /tmp/open_check\.txt; then i=0; sleep ", step)
+    assert step.index("git fetch -q origin main") < step.index("open_check.py run") < step.index("grep -qx 'changed=true'") < step.index("git push -q origin HEAD:main") < step.index("grep -qx 'again=true'")
+    assert re.search(r"again=true' /tmp/open_check\.txt \|\| exit 0\n\s+i=0; sleep ", step)        # what came is published first (last audit 1, LA02-1)
     for name in ("early", "old"):
         t = day_times.load(name=name)
         assert t["open_check"] < t["open_check_until"] == dt.time(10, 0)

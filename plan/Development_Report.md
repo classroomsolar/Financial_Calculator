@@ -2345,6 +2345,12 @@ does not).
 * **Seen on the site from the next list on:** GABRIEL and BPCL carry a flag (check before deciding), VEDL's ends on 15 Jan.
 * **Open:** Jay's paste of the timer script (`plan/Plan.md` section 4).
 
+### 3A.77 Last Audit 1, Part 02: price check, sell rules, case against a Buy, 2 Jan 2027 (D266)
+
+* **What:** the 9 findings of Part 02 fixed, with them LA12-2, LA12-3, LA12-9, LA11-1 (the same faults seen from other parts) and LA10-8 (the browser check of CI); table, limits and the comparison on the real data: `plan/Audit_report.md` 19.2. Files: `engine/ops/open_check.py`, `health_report.py`, `engine/decision/` (`todays_list.py`, `case_against.py`, `live_quotes.py`, `rules.py`, `pipeline.py`, `setup_grade.py`), `engine/algo/live.py`, `engine/run_daily.py`, `engine/validate_latest_json.py`, `.github/workflows/open_check.yml`, `website/` (`wealth_core.js`, `app.js`, `index.html`, the two generators and `playwright_check.py`).
+* **New in `latest.json`, all optional:** `checked_ist` on a single price (kept from an earlier check of the same morning), `partly_checked` on a skipped check, the number 0 of RESULTS_SOON (the day of the close).
+* **Seen on the site from the next list on:** the price range of a Buy no longer moves with the price of 09:20; a Buy names the main papers that were not read in full.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

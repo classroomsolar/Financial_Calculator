@@ -684,8 +684,11 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                 band = sr["ltcg_delay_rank_band"]
                 if rank is not None and band[0] <= rank <= band[1] and term["short_term"] and \
                         not term["out_of_date"] and 0 < term["days_to_long_term"] <= sr["ltcg_delay_days"]:
+                    gap = "; ".join(([f"demerger {dem[-1]}"] if dem else []) + ([ev_txt] if ev_txt else []))
                     emit(sym, "WATCH", "D22f", f"Rank {rank} (worse than {hold_rank}) but the holding turns long-term "
-                         f"on {term['long_term_from']} ({term['days_to_long_term']} days): the rank exit waits for LTCG.",
+                         f"on {term['long_term_from']} ({term['days_to_long_term']} days): the rank exit waits for LTCG."
+                         # last audit 1 (LA02-8): this row ends the work on the stock, so it says what was not looked at
+                         + (f" Stop-loss and trim not checked across {gap}"[:110] + "." if gap else ""),
                          [_ev("RANK", f"Rank {rank} at the weekly check.", src, asof),
                           _ev("RULE", "Tax-aware delay only for rank exits ranked 41-50 within 30 days of 12 months; "
                                       "never for stop-loss or red flags.", src, asof)]

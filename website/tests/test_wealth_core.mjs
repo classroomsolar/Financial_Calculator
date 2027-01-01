@@ -2449,8 +2449,15 @@ test('Batch 7: the own quality score in plain words', () => {
 test('D261: the two prices between which a Buy may be placed', () => {
   const g = W.gttNumbers(1034, null, null, 18, null, null);
   assert.deepEqual(W.buyRange(g, 1034), { low: 982.3, high: 1059.85, down_pct: 5 });
-  assert.equal(W.buyRange(W.gttNumbers(1034, 1000, null, 18, null, null), 1034).high, 1005);          // a live price keeps its own, lower limit
-  for (const [a, b] of [[null, 1034], [{ ok: false }, 1034], [g, null], [g, 0], [{ ok: true, buy_limit: 900 }, 1034]]) assert.equal(W.buyRange(a, b), null);
+  // last audit 1 (LA02-7, LA11-1): the live price of 09:20 lowers the limit of the order, never the range that stands all day
+  const live = W.gttNumbers(1034, 1000, null, 18, null, null);
+  assert.equal(live.buy_limit, 1005);
+  assert.deepEqual(W.buyRange(live, 1034), { low: 982.3, high: 1059.85, down_pct: 5 });
+  const band = { source: 'x', asof: '2026-12-31', for_month: '2027-01', bands: [{ up_to: null, tick: 0.5 }] };
+  for (const [prev, now] of [[11193, 11061], [1980.2, 1963.4], [1034, 1060], [250.1, 240]])
+    for (const g of [W.gttNumbers(prev, now, null, 18, null, null), W.gttNumbers(prev, now, null, 18, band, null)])
+      assert.ok(W.buyRange(g, prev).high >= prev, 'the highest price of the range never lies below the last close');
+  for (const [a, b] of [[null, 1034], [{ ok: false }, 1034], [g, null], [g, 0], [{ ok: true, buy_limit: 900, day_limit: 900 }, 1034], [{ ok: true, buy_limit: 1050 }, 1034]]) assert.equal(W.buyRange(a, b), null);
   const guard = JSON.parse(readFileSync(join(here, '..', '..', 'engine', 'config', 'live_guard.json'), 'utf8'));
   assert.equal(W.LIMIT_CFG.down_move_pct, guard.down_move_pct);
 });
@@ -2467,6 +2474,10 @@ test('BL-2: a check that could not be made is named in plain words', () => {
   assert.equal(W.notCheckedText([{ code: 'ALGO_EXIT' }]), 'Not checked today: if a trading rule says sell.');
   assert.equal(W.notCheckedText([{ code: 'NEW_ONE' }]), 'Not checked today: one more check.');
   for (const x of [null, undefined, [], 'x']) assert.equal(W.notCheckedText(x), '');
+  // last audit 1 (LA02-5): a check made without every paper names the papers, apart from a check that was not made
+  const part = { partly_checked: true, reason: 'checked only in part: Financial Express not read, Mint read only in part (3 of 20 pages); negative news in them cannot be ruled out' };
+  assert.equal(W.notCheckedText([{ code: 'EXPERT_SELL', ...part }, { code: 'RESULTS_SOON', reason: 'x' }, { code: 'NEGATIVE_NEWS', ...part }]),
+    'Not checked today: if results or a board meeting come soon. Checked only in part today (Financial Express not read, Mint read only in part (3 of 20 pages)): if an expert says sell, and if the papers have bad news on it.');
 });
 test('BL-2: the New marks and their note', () => {
   const t = (state, buy) => ({ buy: buy || [], previous_list: { state, note: 'No New marks: the list of the trading day before is missing (the last one is of 2026-12-02, needed is 2026-12-04).' } });

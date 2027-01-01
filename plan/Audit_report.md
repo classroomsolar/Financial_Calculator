@@ -1695,3 +1695,28 @@ Fourteen files of `main` `788cd7cf`, each read in six rounds in a Claude chat of
 **The red flags of 1 Jan 2027, 08:39, built again from the stored data, without the headlines:** old 13, new 15: GABRIEL and BPCL come in, both SUSPECTED. Nothing is CONFIRMED, before or after.
 
 **Limits.** (1) After the paste about 15 minutes before midnight stay unread. (2) Whether NSE's feed drops the day at midnight is taken from the record of the fetches, not from a statement of NSE. (3) Suspicions of the report without a finding, not touched: a PAN written with spaces, six rare wordings of a moved board meeting, the cut at 500 meetings (to be looked at before all companies are live).
+
+### 19.2 Part 02: ranking, sell rules, the case against a Buy, Today's list (fixed 2 Jan 2027)
+
+9 findings (4 high, 3 medium, 2 low), all real: the report's proof gives nine faults on the code of 2 Jan 2027 and none after the fixes. The same faults seen from other parts are closed with them: **LA12-2** (= LA02-1), **LA12-3** (= LA02-2), **LA12-9** (= LA02-3), **LA11-1** (= LA02-7); and **LA10-8**, because without it no change of the website gets a green check. Design choices: D266. Nothing to paste. Tests: `engine/tests/test_open_check.py`, `test_last_audit_1_part_02.py`, `website/tests/test_wealth_core.mjs`, `playwright_check.py`.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| LA02-1, LA12-2 | high | The price check of 09:20 was "done" when one of 500 prices came, also when no Buy had one | fixed: done when every Buy, SELL and TRIM of the list has a price; asked every 5 minutes until 10:00, what came is published at once |
+| LA02-2, LA12-3 | high | A list finished after 09:15 without prices was never asked again, and a Buy taken away at 09:20 came back with it | fixed: the newest list counts, whenever it was made; a price of an earlier check of the same morning on the same close stands until a newer one comes |
+| LA02-3, LA12-9 | high | On the price store of the day before no list came out | fixed: a shortened signal never stands among the full ones and keeps its SELL; a fault in the algo part now costs the algo part, not the list |
+| LA02-4 | high | Results on the day of the close were not counted | fixed: they take the Buy away, number 0; the validator and the help texts follow |
+| LA02-5 | medium | With a main paper not read a Buy did not say that bad news was checked only in part | fixed: the paper is named in the row's own sentence |
+| LA02-6 | medium | "4 of today's BUY rows" still counted the Buy taken away at 09:20 | fixed: counted again after every check; below 3 the sentence goes |
+| LA02-7, LA11-1 | medium, high | The highest price to buy froze at 09:20 and lay below the last close for 6 of 14 Buys of 1 Jan | fixed: last close less 5% to plus 2.5%, the whole day; the order's own limit keeps the live price |
+| LA02-8 | low | The tax delay hid that stop-loss and trim were not checked (paper portfolio) | fixed: the row says so |
+| LA02-9 | low | With all companies the sentences spoke of "the universe" and the Nifty 500 | fixed |
+| LA10-8 | medium | The browser check held the end date of the PPF rate as plain text and was red since 1 Jan | fixed: rate and date come from the file |
+
+**Where the report was not followed, or more was done.** (1) **LA02-5:** Economic Times, Mint and a magazine are named only when they were uploaded and not read in full. Jay uploads Business Standard and Financial Express (D213); else the sentence would stand on every Buy of every day and say nothing. An edition missing earlier in the 5-day window is still not named on the row. (2) **LA11-1** asked for a Buy above its own range to go under Watch. Jay's line for that is +3.5% (D244), so it stays a Buy, and the row says: wait until the price is back in the range. (3) The sentence on the stop-loss now says that what counts later is 18% below the price he pays (LA11-1). (4) **LA02-4** counts a board meeting too, as the point always did.
+
+**Old and new code on the same stored data** (official sources "nothing new", no live prices): the list for Mon 4 Jan 2027 with the 500 (close of 1 Jan: 441 ranked, 15 Buys, 5 Watch) and the list of all companies with the own score (close of 31 Dec: 2,623 companies, 1,179 ranked, 8 Buys, 12 Watch): no rank, no decision, no Buy, no action and no algo row differs, only the texts of LA02-9. The old code could not make the second list at all with the newer books (LA02-3); for the comparison it got that one line.
+
+**What LA02-4 changes, from the real notices stored so far:** from 4 Jan to 26 Feb 2027 45 ranked stocks are stopped one list longer; of the first 20 of today ANANDRATHI (results 7 Jan), LTTS (19 Jan), NAVINFLUOR (28 Jan) and LALPATHLAB (2 Feb).
+
+**Limits.** (1) NSE's price service cannot be reached from the build chat: the check was run with the real prices of 1 Jan 2027 and made-up gaps, and the workflow by its tests; the first morning is Mon 4 Jan. (2) The other prices of the 500 are not waited for: a share of his own that is not on the list may have no live price at 10:00; its ticket says so. (3) When the morning run starts before the check of 09:20 is on `main`, finishes after it and NSE is silent, a Buy taken away at 09:20 is back until the next price. (4) Found on the way, not touched: the last step of the browser scenario "prices after the open in an open tab" never gets its newest file, so it proves nothing (the same on the old code); for the fixes of Part 11. (5) The five suspicions of the report's section 7 are not worked on here.

@@ -5173,7 +5173,7 @@
          },
          "checks": {
           "type": "object",
-          "description": "The five fixed checks in this order: (1) trend clean (G147 monthly state not LONG_DOWNTREND and close above the 200-day average; trend_state / close / sma200 published), (2) sector aligned (the row's sector_trend: UP / FLAT PASS, FALLING WEAK, SHORT_HISTORY / NO_DATA MISSING), (3) not stretched (case-against check 3; pct / p95), (4) no results or board meeting within 5 sessions (check 2), (5) volatility not in the top fifth (check 4; pct / cut). Each read from the check's own result, never the two-line display list.",
+          "description": "The five fixed checks in this order: (1) trend clean (G147 monthly state not LONG_DOWNTREND and close above the 200-day average; trend_state / close / sma200 published), (2) sector aligned (the row's sector_trend: UP / FLAT PASS, FALLING WEAK, SHORT_HISTORY / NO_DATA MISSING), (3) not stretched (case-against check 3; pct / p95), (4) no results or board meeting on the day of the close or within 5 sessions after it (check 2), (5) volatility not in the top fifth (check 4; pct / cut). Each read from the check's own result, never the two-line display list.",
           "properties": {
            "trend": {
             "type": "object",
@@ -5603,6 +5603,10 @@
           },
           "reason": {
            "type": "string"
+          },
+          "partly_checked": {
+           "const": true,
+           "description": "Optional (last audit 1, 2 Jan 2027): the check was made, but not with every paper; reason names the papers that were not read, or only in part."
           }
          },
          "required": [
@@ -6356,7 +6360,7 @@
          },
          "checks": {
           "type": "object",
-          "description": "The five fixed checks in this order: (1) trend clean (G147 monthly state not LONG_DOWNTREND and close above the 200-day average; trend_state / close / sma200 published), (2) sector aligned (the row's sector_trend: UP / FLAT PASS, FALLING WEAK, SHORT_HISTORY / NO_DATA MISSING), (3) not stretched (case-against check 3; pct / p95), (4) no results or board meeting within 5 sessions (check 2), (5) volatility not in the top fifth (check 4; pct / cut). Each read from the check's own result, never the two-line display list.",
+          "description": "The five fixed checks in this order: (1) trend clean (G147 monthly state not LONG_DOWNTREND and close above the 200-day average; trend_state / close / sma200 published), (2) sector aligned (the row's sector_trend: UP / FLAT PASS, FALLING WEAK, SHORT_HISTORY / NO_DATA MISSING), (3) not stretched (case-against check 3; pct / p95), (4) no results or board meeting on the day of the close or within 5 sessions after it (check 2), (5) volatility not in the top fifth (check 4; pct / cut). Each read from the check's own result, never the two-line display list.",
           "properties": {
            "trend": {
             "type": "object",
@@ -6786,6 +6790,10 @@
           },
           "reason": {
            "type": "string"
+          },
+          "partly_checked": {
+           "const": true,
+           "description": "Optional (last audit 1, 2 Jan 2027): the check was made, but not with every paper; reason names the papers that were not read, or only in part."
           }
          },
          "required": [
@@ -7254,6 +7262,10 @@
            "cm_get_stock_quote"
           ],
           "description": "G176 (SW-2, D115 (6)): the NSE cm-market MCP tool that gave this quote - cm_get_equity_stocks (the market-hours universe snapshot, live_prices) or cm_get_stock_quote (the per-symbol fallback). Any other value fails the validator."
+         },
+         "checked_ist": {
+          "type": "string",
+          "description": "Additive (last audit 1, 2 Jan 2027): only on a price kept from an earlier price check of the same morning, because no newer one came: the time of that check. The price is judged by it."
          }
         },
         "required": [
@@ -9168,6 +9180,10 @@
          "for_month",
          "source"
         ]
+       },
+       "checked_ist": {
+        "type": "string",
+        "description": "Additive (last audit 1, 2 Jan 2027): only on a price kept from an earlier price check of the same morning, because no newer one came: the time of that check. The price is judged by it."
        }
       },
       "required": [

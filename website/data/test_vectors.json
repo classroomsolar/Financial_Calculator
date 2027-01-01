@@ -10731,6 +10731,7 @@
     "gtt": {
      "ok": true,
      "buy_limit": 101.5,
+     "day_limit": 102.5,
      "stop_trigger": 83.23,
      "uses_live": true,
      "basis": "judgement",
@@ -10831,6 +10832,7 @@
     "gtt": {
      "ok": true,
      "buy_limit": 256.25,
+     "day_limit": 256.25,
      "stop_trigger": 210.13,
      "uses_live": false,
      "basis": "judgement",
@@ -11028,6 +11030,7 @@
     "gtt": {
      "ok": true,
      "buy_limit": 922.5,
+     "day_limit": 922.5,
      "stop_trigger": 756.45,
      "uses_live": false,
      "basis": "judgement",

@@ -6,7 +6,7 @@ Five fixed checks, each PASS / WEAK / MISSING, registered here before any use (D
   (2) sector      sector aligned - todays_list.buy[].sector_trend.state: UP / FLAT = PASS, FALLING = WEAK,
                   SHORT_HISTORY / NO_DATA (or no tag) = MISSING (DH-3, G166)
   (3) stretch     not stretched - case-against check 3 STRETCHED did not apply
-  (4) results     no results / board meeting within 5 sessions - case-against check 2 RESULTS_SOON did not apply
+  (4) results     no results / board meeting on the day of the close or within 5 sessions after it - case-against check 2 RESULTS_SOON did not apply
   (5) volatility  volatility not in the universe's top fifth - case-against check 4 HIGH_VOLATILITY did not apply
 The grade reads each check's OWN result (case_against_detail()['applied'] and ['skipped'] - applied / clear /
 skipped with its reason), never the two-line display list. A skipped check is MISSING; MISSING is never a PASS.
@@ -48,7 +48,7 @@ MODEL_FILE = Path(__file__).resolve().parents[1] / "config" / "model.json"
 RULE = ("Setup grade (G167, Jay's addition S17, D85): five fixed checks per BUY, each PASS / WEAK / MISSING - (1) trend "
         "clean: the monthly trend is not a long downtrend and the close is above its 200-day average; (2) sector "
         "aligned: the sector trend is UP or FLAT (FALLING = weak; short history or no data = missing); (3) not "
-        "stretched (case-against check 3); (4) no results or board meeting within 5 sessions (check 2); (5) volatility "
+        "stretched (case-against check 3); (4) no results or board meeting on the day of the close or within 5 sessions after it (check 2); (5) volatility "
         "not in the universe's top fifth (check 4). A+ = all pass; B = exactly one weak or missing; two or more = "
         "WATCH. A check missing because its source is down for the whole list gives INCOMPLETE on every pick, never "
         "WATCH. Information only: the grade never removes, reorders or resizes a BUY and never changes the paper "
