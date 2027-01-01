@@ -35,3 +35,4 @@
 2027-01-01 PARTIAL runner_rss items=0 2026-12-31T21:27:09+05:30 slot=evening run=52994918993 failed=late fetch|morning fetch
 2027-01-01 PARTIAL runner_rss items=0 2026-12-31T23:12:53+05:30 slot=late run=53010527450 failed=morning fetch
 2027-01-01 OK runner_rss items=0 2027-01-01T08:38:51+05:30 slot=morning run=53080095395
+2027-01-04 PARTIAL runner_rss items=2 2027-01-01T21:27:06+05:30 slot=evening run=53162183297 failed=late fetch|fetch of 2027-01-02|fetch of 2027-01-03|morning fetch

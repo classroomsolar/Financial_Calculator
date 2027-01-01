@@ -1,7 +1,7 @@
 {
  "schema_version": "filings-runner-state-1.0",
- "last_fetch_ist": "2027-01-01T08:38:51+05:30",
- "last_slot": "morning",
+ "last_fetch_ist": "2027-01-01T21:27:06+05:30",
+ "last_slot": "evening",
  "seen": {
   "Reason For Encumbrance": [
    "c5845452c181b239",

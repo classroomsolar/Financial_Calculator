@@ -1,0 +1,212 @@
+{
+ "schema_version": "filings-facts-1.0",
+ "kind": "nse_filing_facts",
+ "date": "2027-01-04",
+ "generated_at_ist": "2027-01-01T21:27:06+05:30",
+ "mode": "runner_rss",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "feeds": {
+  "Announcements": "ok",
+  "Board Meetings": "ok",
+  "Corporate Actions": "quiet",
+  "Financial Results": "stale_source",
+  "Insider Trading": "ok",
+  "Reason For Encumbrance": "undated"
+ },
+ "coverage": {
+  "evening": {
+   "fetched_at_ist": "2027-01-01T21:27:06+05:30",
+   "feeds": {
+    "Announcements": "ok",
+    "Financial Results": "stale_source",
+    "Corporate Actions": "quiet",
+    "Board Meetings": "ok",
+    "Reason For Encumbrance": "undated",
+    "Insider Trading": "ok"
+   }
+  }
+ },
+ "coverage_gaps": [
+  "late fetch",
+  "fetch of 2027-01-02",
+  "fetch of 2027-01-03",
+  "morning fetch"
+ ],
+ "feed_notes": {
+  "Announcements": "duplicates dropped: 29",
+  "Corporate Actions": "newest item 2027-01-01T06:01+05:30 is before the window",
+  "Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed); results flags come from the Announcements feed",
+  "Insider Trading": "duplicates dropped: 40",
+  "Reason For Encumbrance": "duplicates dropped: 14; 6 item(s) without pubDate: 0 new by the seen-set, dated by the fetch time"
+ },
+ "items": [
+  {
+   "symbol": "LICHSGFIN",
+   "company": "LIC Housing Finance Limited",
+   "type": "sebi_or_regulator_order",
+   "title": "LIC Housing Finance Limited - ...he Listing Regulations, it is to inform that the LIC Housing Finance Limited ( the Company ) has received communication / demand for Goods & Service Tax and Penalty...",
+   "link": "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml",
+   "published_ist": "2027-01-01T16:57:45+05:30",
+   "summary": "Built by code from NSE's Announcements feed: the filing text shows a regulator order or action (keyword \"Penalty\"). The engine's rules set the level; verify on the NSE link.",
+   "source": "NSE-RSS Announcements",
+   "link_kind": "feed",
+   "date_kind": "published",
+   "text_status": "plain"
+  },
+  {
+   "symbol": "IXIGO",
+   "company": "Le Travenues Technology Limited",
+   "type": "sebi_or_regulator_order",
+   "title": "Le Travenues Technology Limited - Le Travenues Technology Limited has informed the Exchange about Adjudication Order under Section 73(9) of the CGST/KGST Act, 2017 read with Section 20 of the IGST ...",
+   "link": "https://nsearchives.nseindia.in/corporate/IXIGO_01012027192854_Disclosure_Reg30_GST_Order_01012027.pdf",
+   "published_ist": "2027-01-01T19:29:22+05:30",
+   "summary": "Built by code from NSE's Announcements feed: the filing text shows a regulator order or action (keyword \"Adjudication Order\"). The engine's rules set the level; verify on the NSE link.",
+   "source": "NSE-RSS Announcements",
+   "link_kind": "filing",
+   "date_kind": "published",
+   "text_status": "plain"
+  }
+ ],
+ "events": [
+  {
+   "symbol": "DMART",
+   "company": "Avenue Supermarts Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-09",
+   "date_text": "09-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_14711_WebXMLFile_20270101_183845894.xml",
+   "feed_date": "2027-01-01T18:38:48+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-09. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "DMART",
+   "company": "Avenue Supermarts Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-09",
+   "date_text": "09-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/DMART_01012027184134_NoticeofBoardMeetingDec2026.pdf",
+   "feed_date": "2027-01-01T18:43:39+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-09. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "AETHER",
+   "company": "Aether Industries Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-18",
+   "date_text": "18-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_20333_WebXMLFile_20270101_154928701.xml",
+   "feed_date": "2027-01-01T15:49:30+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-18. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "AETHER",
+   "company": "Aether Industries Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-18",
+   "date_text": "18-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/AETHER_01012027153915_56.pdf",
+   "feed_date": "2027-01-01T15:40:35+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-18. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "JPPOWER",
+   "company": "Jaiprakash Power Ventures Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-18",
+   "date_text": "18-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_2272_WebXMLFile_20270101_101912838.xml",
+   "feed_date": "2027-01-01T10:19:15+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-18. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "JPPOWER",
+   "company": "Jaiprakash Power Ventures Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-18",
+   "date_text": "18-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/JPPOWER_01012027101147_Intimation.pdf",
+   "feed_date": "2027-01-01T10:12:25+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-18. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  }
+ ],
+ "events_skipped": [
+  {
+   "symbol": null,
+   "company": "Swaraj Engines Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_1301_WebXMLFile_20270101_154802359.xml",
+   "feed_date": "2027-01-01T15:48:04+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Swaraj Engines Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/SWARAJENG_01012027155518_SELBoardMeetingIntimation12012027.pdf",
+   "feed_date": "2027-01-01T15:55:48+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Supreme Infrastructure India Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_2664_WebXMLFile_20270101_164242855.xml",
+   "feed_date": "2027-01-01T16:42:45+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Digjam Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_20105_WebXMLFile_20270101_171756895.xml",
+   "feed_date": "2027-01-01T17:17:59+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Digjam Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/DIGJAMLMTD_01012027172047_DL_Prior_Intimation.pdf",
+   "feed_date": "2027-01-01T17:24:27+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Muthoot Capital Services Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/MUTHOOTCAPS_01012027184037_Prior_Intimation_BM_MCSL.pdf",
+   "feed_date": "2027-01-01T18:41:38+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Muthoot Capital Services Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_13008_WebXMLFile_20270101_185449561.xml",
+   "feed_date": "2027-01-01T18:54:51+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Suryoday Small Finance Bank Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/SURYODAY_01012027185255_SSFB_Prior_Intimation_Board_Meeting_Dec_31_2026_sd.pdf",
+   "feed_date": "2027-01-01T18:55:29+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Suryoday Small Finance Bank Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_18777_WebXMLFile_20270101_185801593.xml",
+   "feed_date": "2027-01-01T18:58:04+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Suryoday Small Finance Bank Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_18777_WebXMLFile_20270101_190251089.xml",
+   "feed_date": "2027-01-01T19:02:53+05:30",
+   "reason": "UNRESOLVED"
+  }
+ ],
+ "note": "NSE exchange-filing red flags as facts, fetched from NSE's six filings RSS feeds by the GitHub runner and built by code (plan item RU-2, engine/news/filings_build.py; type by the red-flag keyword table, level by the engine's rules). Own-words summaries; verify every item on its NSE link. Research only; no orders."
+}
