@@ -1,0 +1,1 @@
+ci skipped | commit cad48b1a9703986dbe5fdd14d2c8333f8dc0a3fa | run 53123690655 | 2027-01-01T10:10:08Z | no log text from job test
