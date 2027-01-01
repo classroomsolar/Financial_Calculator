@@ -936,6 +936,7 @@ def _check_decision_gaps(doc) -> list[str]:
 
 # audit 02-1: the pipeline_status entries whose failure blocks every new buy, with the code the engine then writes
 # (decision/pipeline.py step 6). A list with BUY rows needs every one of them (a missing entry is unknown, not fine).
+# quality_lists or company_figures: the one that model.quality_source names
 _BLOCKING_SOURCES = ("market_data_store", "red_flags_official", "quality_lists", "paper_ledger", "session_check")
 
 
@@ -956,6 +957,8 @@ def required_block_reasons(doc) -> dict:
     ql = entry("quality_lists").get("status")
     if ql is not None and ql != "ok" and (doc.get("model") or {}).get("quality_source") == "nse_quality_lists":
         out["QUALITY_LISTS_STALE" if ql == "stale" else "QUALITY_LISTS_MISSING"] = f"quality_lists is {ql}"
+    if (doc.get("model") or {}).get("quality_source") == "own_score" and entry("company_figures").get("status") != "ok":
+        out["QUALITY_FIGURES_MISSING"] = f"company_figures is {entry('company_figures').get('status')}"
     if entry("paper_ledger").get("status") == "failed":
         out["LEDGER_INVALID"] = "paper_ledger failed"
     if entry("market_data_verify").get("status") == "failed":
@@ -1015,7 +1018,8 @@ def _check_hard_rules(doc) -> list[str]:
     t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else {}
     if t.get("buy") and not sample:
         src = (doc.get("pipeline_status") or {}).get("sources") or {}
-        gone = [k for k in _BLOCKING_SOURCES if not isinstance(src.get(k), dict)]
+        own = (doc.get("model") or {}).get("quality_source") == "own_score"
+        gone = [k for k in (("company_figures" if own and x == "quality_lists" else x) for x in _BLOCKING_SOURCES) if not isinstance(src.get(k), dict)]
         if gone:
             errors.append(f"FAIL todays_list has BUY rows but pipeline_status has no {', '.join(gone)} (unknown = no "
                           "new buys)")
@@ -1480,7 +1484,8 @@ def _check_algo_rn3(a, strat) -> list[str]:
 
 TL_HARD_REASONS = ("LIQUIDITY_BOTTOM_10PCT", "BELOW_TRADING_LIMIT", "LIQUIDITY_DATA_MISSING", "PRICE_GAPS_IN_LOOKBACK", "STALE_PRICES",
                    "PRICE_SOURCE_FAILED", "CORPORATE_ACTIONS_UNVERIFIED", "LENDER_TYPE_UNRESOLVED",
-                   "QUALITY_LISTS_STALE", "QUALITY_LISTS_MISSING", "UNIVERSE_TOO_SMALL", "COMPLETENESS_GATE",
+                   "QUALITY_LISTS_STALE", "QUALITY_LISTS_MISSING", "QUALITY_FIGURES_MISSING", "QUALITY_FIGURES_OLD",
+                   "QUALITY_TOO_FEW_YEARS", "QUALITY_LENDER_NOT_KNOWN", "UNIVERSE_TOO_SMALL", "COMPLETENESS_GATE",
                    "PLEDGE_GATE", "SECTOR_MODEL_MISSING", "PEER_GROUP_TOO_SMALL", "DEMERGER_UNADJUSTED_REVIEW",
                    "NEWS_VETO_REVIEW_REQUIRED", "SURVEILLANCE_SERIES")
 # G113 (MG-1): same pattern as engine/decision/newsfeed.PAGE_LABEL_PATTERN (test_g113_page_labels checks they match)
@@ -2242,8 +2247,10 @@ def _points_against(r, w, sn) -> dict:
     c, a, pa = (_num(tr.get(k)) for k in ("close", "average", "average_prev"))
     if tr.get("tag") == st_.TAG or tr.get("state") == "FALLING" or (None not in (c, a, pa) and st_.state_of(c, a, pa) == "FALLING"):
         out["SECTOR_AGAINST"] = st_.gap_pct(c, a)
-    if _num(((w or {}).get("components") or {}).get("quality_score")) == 0:
-        out["MOMENTUM_ONLY"] = 0
+    from scoring import momentum_only
+    weak = momentum_only((w or {}).get("components"))
+    if weak is not None:
+        out["MOMENTUM_ONLY"] = weak
     return out
 
 
@@ -2306,8 +2313,8 @@ def _check_points_against(doc, t, buy, watch, rows) -> list[str]:
             code, num = x["code"], _num(x.get("number"))
             if code == "RESULTS_SOON" and not (isinstance(num, int) and 1 <= num <= ca.SETTINGS["results_sessions"]):
                 errors.append(f"FAIL {p}: RESULTS_SOON {num} is not a session count 1-{ca.SETTINGS['results_sessions']}")
-            elif code == "MOMENTUM_ONLY" and (code not in want or num != 0):
-                errors.append(f"FAIL {p}: MOMENTUM_ONLY {num} on a stock whose quality score is not 0")
+            elif code == "MOMENTUM_ONLY" and (code not in want or num != want[code]):
+                errors.append(f"FAIL {p}: MOMENTUM_ONLY {num} on a stock whose quality score does not say so")
             elif code == "NEGATIVE_NEWS" and (sn is not None or (t.get("news_status") or {}).get("layer") != "FAILED") \
                     and num != want.get(code):
                 errors.append(f"FAIL {p}: NEGATIVE_NEWS {num} but stock_news has {want.get(code) or 0} cited negative item(s)")
@@ -2322,7 +2329,7 @@ def _check_case_against(doc, t, buy, watch, rows) -> list[str]:
     3 STRETCHED, 4 HIGH_VOLATILITY, 5 REGIME_NEAR, 6 NEGATIVE_NEWS, 7 SECTOR_AGAINST, 8 SECTOR_CROWDED, 9 MOMENTUM_ONLY;
     every line's check number must be its code's number), text / number / source / date on each; MARKET_FALL only alone, its number = the row's
     stop_reference (null only when that is null); the numbers that can be re-derived from the raw sections must
-    match (REGIME_NEAR = NIFTY 50's % distance to its 200-day EMA within 2%, MOMENTUM_ONLY = quality score 0,
+    match (REGIME_NEAR = NIFTY 50's % distance to its 200-day EMA within 2%, MOMENTUM_ONLY = scoring.momentum_only,
     SECTOR_CROWDED = BUY candidates in the sector); a skipped check is never also a line. Only BUY candidates carry
     it (a WATCH row moved by the live-price guard keeps its lines). rules.case_against present -> every BUY row has
     it. What takes a Buy away is checked apart, as a core rule (_check_points_against, D196)."""
@@ -2380,9 +2387,10 @@ def _check_case_against(doc, t, buy, watch, rows) -> list[str]:
                     errors.append(f"FAIL {p} RESULTS_SOON {num} is not a session count 1-"
                                   f"{ca.SETTINGS['results_sessions']} (G173)")
             elif code == "MOMENTUM_ONLY":
-                q = _num(((rows.get(sym) or {}).get("components") or {}).get("quality_score"))
-                if q != 0 or num != 0:
-                    errors.append(f"FAIL {p} MOMENTUM_ONLY on a stock with quality score {q}")
+                from scoring import momentum_only
+                comp = (rows.get(sym) or {}).get("components") or {}
+                if num is None or num != momentum_only(comp):
+                    errors.append(f"FAIL {p} MOMENTUM_ONLY on a stock with quality score {_num(comp.get('quality_score'))}")
             elif code == "SECTOR_CROWDED":
                 n = sectors.get(r.get("sector"), 0)
                 if num != n or n < ca.SETTINGS["sector_min_picks"]:

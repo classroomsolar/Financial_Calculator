@@ -9,7 +9,7 @@
   },
   {
    "what": "lender of a company the connector does not name any more: their accounts have the line \"Borrowing\", which mcapital.in uses for lenders only",
-   "how": "file of 28 Dec 2026, downloaded by hand (branch data/mcapital-statements-7rj2mp)",
+   "how": "file of 28 Dec 2026, downloaded by hand",
    "sha256": "cf1f1185b2b8c059c0e02f0f0b746c52837fa8c3639be3bf9584bac1a145e175"
   },
   {

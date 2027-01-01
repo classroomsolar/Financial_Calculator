@@ -213,9 +213,9 @@ def test_a_group_that_lends_is_marked_apart_from_the_type_of_its_parent():
 
 def test_the_committed_marks(tmp_path):
     by = {r["symbol"]: r for r in ac.read_rows()}
-    eight = {"BAJAJFINSV", "TVSHLTD", "EDELWEISS", "CENTRUM", "PNBGILTS", "KISSHT", "FIBE", "MONEYVIEW"}
-    assert ac.read_lending_groups() == eight and all(by[s]["lender_or_insurer"] == "yes" for s in eight | {"CHOLAHLDNG"})
-    assert {by[s]["lender_or_insurer"] for s in ("JMFINANCIL", "MOTILALOFS", "NUVAMA", "360ONE")} == {"no"}       # open until Batch 7
+    groups = {"BAJAJFINSV", "TVSHLTD", "EDELWEISS", "CENTRUM", "PNBGILTS", "KISSHT", "FIBE", "MONEYVIEW", "SVATANTRA", "INCRDFIN"}      # the last two: Batch 7
+    assert ac.read_lending_groups() == groups and all(by[s]["lender_or_insurer"] == "yes" for s in groups | {"CHOLAHLDNG"})
+    assert {by[s]["lender_or_insurer"] for s in ("JMFINANCIL", "MOTILALOFS", "NUVAMA", "360ONE")} == {"no"}       # loans under half of the assets (D260 (5))
     p = tmp_path / "l.csv"
     with open(p, "w", newline="") as fh:
         csv.writer(fh).writerows([["symbol", "why", "source", "reviewed_by", "reviewed_on"], ["AAA", "lends", "", "x", "2026-12-31"]])

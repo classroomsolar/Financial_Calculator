@@ -344,7 +344,7 @@ def test_a16_no_fault_the_values_that_may_be_left_out_are_counts_and_page_number
             walk(x) if isinstance(x, (dict, list)) else None
     walk(json.loads(v.CONTRACT.read_text(encoding="utf-8")))
     assert got == {"printed_page", "pages_unreadable", "checked", "fixed", "deleted", "mentions", "red_flags_unresolved_total",
-                   "check", "asked", "calls", "not_checked_count"}
+                   "check", "asked", "calls", "not_checked_count", "years"}         # years: the full years behind a quality score (D260)
     assert run_daily.display_field_of("FAIL contract $.red_flags_unresolved_total: -1 is below the minimum 0") == "one_value"
 
 

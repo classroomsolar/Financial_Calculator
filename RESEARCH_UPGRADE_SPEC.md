@@ -645,7 +645,7 @@ Read on 28 Dec 2026 (IST). Nothing here is a decision; the decisions are in the 
 * NSE's four quality lists in use (from the Nifty 500, 200, Midcap 150 and Smallcap 250) choose only from inside the 500. They cannot score any other company.
 * NSE, page "Integrated Filing" (nseindia.in, quarter to 30 Sep 2026): 4,674 filings of 2,409 companies. The table has no figures, only a file per filing; quarters go back to
   31 Dec 2022. NSE's terms forbid automated collection, so no program downloads these files. The debt/equity ratio inside one checked file was wrong (0.0006 against 0.055 worked out from its own balance sheet).
-* mcapital.in, one file "one row per company" (branch `data/mcapital-statements-7rj2mp`): 4,715 rows, 21 of them doubles, 1,938 without an NSE symbol. All 500 of our list and
+* mcapital.in, one file "one row per company" of 28 Dec 2026 (sha256 cf1f1185..., in `engine/config/company_figures/manifest.json`): 4,715 rows, 21 of them doubles, 1,938 without an NSE symbol. All 500 of our list and
   2,356 of the 2,409 NSE symbols are in it.
 
 | What the file holds | Companies |

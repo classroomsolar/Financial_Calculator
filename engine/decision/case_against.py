@@ -25,7 +25,8 @@ a FIXED order and the first `max_lines` that apply are shown:
                              two-line cap leaves the line out
   8 SECTOR_CROWDED           3 or more of the day's BUY rows in one sector (the "driver" half of the check needs
                              G152's driver map, plan item DH-5)
-  9 MOMENTUM_ONLY            in none of the NSE quality lists that apply (quality score 0): the rank is momentum
+  9 MOMENTUM_ONLY            in none of the NSE quality lists that apply (quality score 0): the rank is momentum; with the own
+                             quality score (D237): its quality percentile is below the middle (scoring.momentum_only, D260 (4))
 Order of 6-9 (DH-3b, Jay's delegated choice of 16 Dec 2026, register D120 (7) revised): only two lines show per BUY
 row, so the stock-specific and sector facts (negative news, sector against) come before the weaker concentration /
 model-structure notes (crowded sector, momentum-only). The order of the lines, nothing else; checks 1-5 keep their
@@ -46,6 +47,7 @@ from pathlib import Path
 _ENGINE = Path(__file__).resolve().parents[1]
 if str(_ENGINE) not in sys.path:
     sys.path.insert(0, str(_ENGINE))
+from scoring import momentum_only  # noqa: E402
 from decision import newsfeed  # noqa: E402  (P9-12: the word behind a futures idea)
 
 
@@ -273,14 +275,18 @@ def _check_momentum_only(sym, c, out, skipped):
     comp = (w or {}).get("components") or {}
     q = _num(comp.get("quality_score"))
     if q is None:
-        skipped.append(_skip("MOMENTUM_ONLY", "the stock's quality-list score is missing"))
+        skipped.append(_skip("MOMENTUM_ONLY", "the stock's quality score is missing"))
         return
-    if q == 0:
+    number = momentum_only(comp)
+    if number is not None:
         m = _num(comp.get("momentum_pct"))
-        out.append(_line("MOMENTUM_ONLY", "Momentum-only pick: in none of the NSE quality lists that apply (quality "
-                                          "score 0 of 1); the rank comes from momentum"
+        out.append(_line("MOMENTUM_ONLY", "Momentum-only pick: " + (
+                                              f"weaker company figures than half of the ranked stocks (quality percentile {number:.2f})"
+                                              if comp.get("quality_parts") else
+                                              "in none of the NSE quality lists that apply (quality score 0 of 1)")
+                                          + "; the rank comes from momentum"
                                           + (f" (percentile {m:.2f})" if m is not None else "")
-                                          + ", which can turn fast.", q,
+                                          + ", which can turn fast.", number,
                          str(comp.get("quality_source") or "NSE Indices quality lists"),
                          comp.get("quality_asof") or c.get("asof")))
 

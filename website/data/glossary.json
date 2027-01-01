@@ -2531,6 +2531,50 @@
    "india": null,
    "learn": "learn-ranks"
   },
+  "code_quality_figures_missing": {
+   "title": "QUALITY_FIGURES_MISSING",
+   "category": "rankings",
+   "plain": "The yearly figures of this company are missing, so it has no quality score.",
+   "definition": "Our own quality score (D237) needs profit, equity and debt of at least 3 full years. The source has none for this company, or holds them back because they look like another company's. As a reason against every Buy: the whole file is unreadable, or fewer than half of the companies have a score.",
+   "formula": "No formula - rule: no usable yearly figures -> INSUFFICIENT_DATA; nothing guessed",
+   "example": "Illustration: a company whose balance sheet the source does not show -> no score, no rank, no Buy.",
+   "why": "A missing figure is shown as missing, never guessed.",
+   "india": null,
+   "learn": "learn-ranks"
+  },
+  "code_quality_figures_old": {
+   "title": "QUALITY_FIGURES_OLD",
+   "category": "rankings",
+   "plain": "The last full year of this company ended more than 24 months ago, so its quality score no longer counts.",
+   "definition": "D237 (7): a year counts until it is 24 months old. New figures come with the file of June or December.",
+   "formula": "No formula - rule: last full year end + 24 months < today -> INSUFFICIENT_DATA",
+   "example": "Illustration: last full year to 31 Dec 2024, today 1 Jan 2027 -> no score until a newer year is in.",
+   "why": "A company can change a lot in two years.",
+   "india": null,
+   "learn": "learn-ranks"
+  },
+  "code_quality_too_few_years": {
+   "title": "QUALITY_TOO_FEW_YEARS",
+   "category": "rankings",
+   "plain": "This company has fewer than 3 full years of figures, so it has no quality score.",
+   "definition": "D237 (7): one good year proves little. A year of 9 or 15 months does not count as a full year.",
+   "formula": "No formula - rule: fewer than 3 full years of 12 months -> INSUFFICIENT_DATA",
+   "example": "Illustration: a company split off in 2025 with figures for one year -> no score, no rank, no Buy.",
+   "why": "The score asks for a middle value and a weak year; both need several years.",
+   "india": null,
+   "learn": "learn-ranks"
+  },
+  "code_quality_lender_not_known": {
+   "title": "QUALITY_LENDER_NOT_KNOWN",
+   "category": "rankings",
+   "plain": "No source says yet whether this company is a bank, a lender or an insurer, so it has no quality score.",
+   "definition": "Banks, lenders and insurers are not asked about debt (D237 (4)). Without that answer the third question could be the wrong one. It is the case for companies listed a few weeks ago.",
+   "formula": "No formula - rule: bank, lender or insurer not known -> INSUFFICIENT_DATA; never guessed",
+   "example": "Illustration: a company listed last month whose industry nobody names -> no score until it is known.",
+   "why": "Asking a bank about its debt would put every bank at the bottom.",
+   "india": null,
+   "learn": "learn-ranks"
+  },
   "code_sector_model_missing": {
    "title": "SECTOR_MODEL_MISSING",
    "category": "rankings",
@@ -2913,6 +2957,17 @@
    "formula": "quality score = membership of NSE Indices' quality indices; quality_pct = percentile rank of that score",
    "example": "Illustration: Nifty 500 Quality 50 and Nifty Midcap150 Quality 50 are two such lists.",
    "why": "An official, free quality signal that treats every sector the same way.",
+   "india": null,
+   "learn": "learn-ranks"
+  },
+  "quality_own": {
+   "title": "Our own quality score",
+   "category": "rankings",
+   "plain": "A score from 0 to 100 for how well a company earns money for its owners and how little debt it has. One rule for every company.",
+   "definition": "D237. Three questions with the same weight: (1) net profit for each Rs 100 of equity, the middle value of the last 3 full years; (2) the lowest of these values in the last 5 full years; (3) borrowings divided by equity at the last full year. Each answer becomes a mark from 0 to 100, its place among all companies of the list; the score is the plain average. Banks, lenders and insurers get (1) and (2) only. Only the owners' part of the profit counts where the earnings per share show another part. Figures: mcapital.in (Minerva Capital Research Solutions), renewed every June and December; one reading is shown with its date.",
+   "formula": "score = average of the marks of (1), (2) and (3)",
+   "example": "Illustration: Rs 30 profit for each Rs 100 (mark 88), Rs 26 in the weakest year (mark 94), debt of Rs 7 (mark 71) -> score 85.",
+   "why": "It can judge every company of NSE's main market; NSE's own quality lists choose only from the Nifty 500. It cannot see bad loans of a lender.",
    "india": null,
    "learn": "learn-ranks"
   },
@@ -4206,9 +4261,9 @@
   "code_momentum_only": {
    "title": "MOMENTUM_ONLY",
    "category": "today",
-   "plain": "The stock is in none of NSE's quality lists; only its price rise put it on the list.",
-   "definition": "Case-against check 9: the quality half of the rank is 0 of 1, so the place in the ranking comes from momentum alone.",
-   "formula": "quality-list score = 0",
+   "plain": "Nothing but its price rise put the stock on the list: it is in none of NSE's quality lists, or its company figures are weaker than those of half the stocks.",
+   "definition": "Case-against check 9: the quality half of the rank is 0 of 1 (NSE's lists), or the percentile of our own quality score is below 0.50, so the place in the ranking comes from momentum alone.",
+   "formula": "quality-list score = 0, or quality percentile < 0.50 with our own score",
    "example": "Illustration: rank 12 with quality 0 and a price rise stronger than 97% of the stocks -> not a Buy.",
    "why": "A price rise without quality behind it can turn fast.",
    "india": null,

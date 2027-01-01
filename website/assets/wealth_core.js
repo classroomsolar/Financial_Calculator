@@ -3752,14 +3752,14 @@
         case 'HIGH_VOLATILITY': return 'Its price swings more than most' + (p === null ? '.' : ': about ' + p + ' a day.');
         case 'NEGATIVE_NEWS': return /not trusted/.test(String(x.source || '')) ? 'Bad news in the papers, but today\'s papers could not be trusted.' : 'Bad news in the papers.';
         case 'SECTOR_AGAINST': return 'Its sector is falling.';
-        case 'MOMENTUM_ONLY': return 'It is in none of NSE\'s quality lists: only its price rise put it here.';
+        case 'MOMENTUM_ONLY': return /mcapital|company figures/.test(String(x.source)) ? 'Its company figures are weaker than those of half the stocks: only its price rise put it here.' : 'It is in none of NSE\'s quality lists: only its price rise put it here.';
         default: return 'One of the checks speaks against it.';
       }
     });
   }
   // D198 (3): a check that could not be made does not take a Buy away; it is named when the stock is opened. '' = every check was made.
   var CHECK_WORDS = { EXPERT_SELL: 'if an expert says sell', RESULTS_SOON: 'if results or a board meeting come soon', STRETCHED: 'if its price has run far ahead', HIGH_VOLATILITY: 'if its price swings more than most',
-    REGIME_NEAR: 'if the market is near its line', NEGATIVE_NEWS: 'if the papers have bad news on it', SECTOR_AGAINST: 'if its sector is falling', SECTOR_CROWDED: 'if many Buy names are in its sector', MOMENTUM_ONLY: 'if it is in NSE\'s quality lists',
+    REGIME_NEAR: 'if the market is near its line', NEGATIVE_NEWS: 'if the papers have bad news on it', SECTOR_AGAINST: 'if its sector is falling', SECTOR_CROWDED: 'if many Buy names are in its sector', MOMENTUM_ONLY: 'if its quality is good enough',
     ALGO_EXIT: 'if a trading rule says sell' };
   function notCheckedText(skipped) {
     var w = (Array.isArray(skipped) ? skipped : []).filter(function (k) { return k && k.code; }).map(function (k) { return CHECK_WORDS[k.code] || 'one more check'; });
@@ -3794,6 +3794,19 @@
   function strengthText(q, m) {
     var a = betterThan(q), b = betterThan(m);
     return [a ? 'Quality: better than ' + a + '.' : 'Quality: not in the data.', b ? 'Price rise: stronger than ' + b + '.' : 'Price rise: not in the data.'];
+  }
+  // Batch 7 (D237): the own quality score in plain words, [name, value, its place among all companies]. [] = the file has no such score.
+  function qualityFacts(c) {
+    var p = c && c.quality_parts;
+    if (!p || num(c.quality_score) === null) return [];
+    function place(a) { return Array.isArray(a) && num(a[1]) !== null ? 'mark ' + num(a[1]) + ' of 100' : ''; }
+    function rupees(a) { var v = num(a && a[0]); return v === null ? 'no equity left' : v < 0 ? 'a loss of Rs ' + (-v).toFixed(1) : 'Rs ' + v.toFixed(1); }
+    var out = [['Quality score', Math.round(num(c.quality_score) * 100) + ' of 100', isDate(c.quality_asof) ? 'last full year to ' + plainDate(c.quality_asof) : ''],
+      ['Profit for each Rs 100 of the owners\' money', rupees(p.profit), place(p.profit)],
+      ['In its weakest year', rupees(p.weak), place(p.weak)]];
+    if (p.debt) out.push(['Debt for each Rs 100 of the owners\' money', num(p.debt[0]) === null ? 'no equity left' : 'Rs ' + Math.round(num(p.debt[0]) * 100), place(p.debt)]);
+    else out.push(['Debt', 'not asked', 'a bank, lender or insurer lives on other people\'s money']);
+    return out;
   }
   function papersPlain(papers) {
     var p = papersSummary(papers);
@@ -4059,7 +4072,7 @@
     journalKey: journalKey, journalReason: journalReason, journalCsv: journalCsv, parseJournalCsv: parseJournalCsv, mergeJournal: mergeJournal, journalOutcome: journalOutcome, JOURNAL_REASON_MAX: JOURNAL_REASON_MAX, JOURNAL_DECISIONS: JOURNAL_DECISIONS,
     verdictWord: verdictWord, zoneWord: zoneWord, signalWord: signalWord, flagWords: flagWords, plainDate: plainDate, plainPct: plainPct, plainPart: plainPart, plainLead: plainLead, plainReason: plainReason,
     uncheckedState: uncheckedState, groupHoldings: groupHoldings, todaySentence: todaySentence, marketLight: marketLight, modelTestLine: modelTestLine, practiceText: practiceText, waitReason: waitReason, waitGroup: waitGroup,
-    betterThan: betterThan, strengthText: strengthText, papersPlain: papersPlain, earnLine: earnLine, goalLine: goalLine, stockAnswer: stockAnswer, similarStocks: similarStocks, enterStock: enterStock, priceDateLine: priceDateLine, symbolText: symbolText, staleLineOn: staleLineOn, todayHoldings: todayHoldings, todayStocks: todayStocks, badNewsLine: badNewsLine, findStocks: findStocks, PLAIN_ORDER: PLAIN_ORDER,
+    betterThan: betterThan, strengthText: strengthText, qualityFacts: qualityFacts, papersPlain: papersPlain, earnLine: earnLine, goalLine: goalLine, stockAnswer: stockAnswer, similarStocks: similarStocks, enterStock: enterStock, priceDateLine: priceDateLine, symbolText: symbolText, staleLineOn: staleLineOn, todayHoldings: todayHoldings, todayStocks: todayStocks, badNewsLine: badNewsLine, findStocks: findStocks, PLAIN_ORDER: PLAIN_ORDER,
     parseMoney: parseMoney, stockCapital: stockCapital, moneyLeft: moneyLeft, cashForBase: cashForBase, weightWords: weightWords, shareForOne: shareForOne, paidForStock: paidForStock, roomInStock: roomInStock, buyForLots: buyForLots, toBuyList: toBuyList,
     isNewRow: isNewRow, newMarkNote: newMarkNote, notGoodReasons: notGoodReasons, notCheckedText: notCheckedText, keepMoney: keepMoney, readMoney: readMoney, keepFile: keepFile, readFileEntry: readFileEntry, STOCK_SHARE_PCT: STOCK_SHARE_PCT, MONEY_RANGE: MONEY_RANGE,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, profitReview: profitReview, trimLots: trimLots, gainsSetOff: gainsSetOff, taxLots: taxLots, fifoSale: fifoSale, harvestPreview: harvestPreview, idleCashCompare: idleCashCompare, HARVEST_NOTES: HARVEST_NOTES, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };

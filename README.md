@@ -120,7 +120,7 @@ the file -> pencil (Edit) -> add the new text -> Commit changes -> "Create a new
 | Live-price check (`engine/config/live_guard.json`) | look by 11 Jun 2027 | after a look, a new `as_of` and `review_by`; until then the page says that live prices were not checked |
 | NSE holiday list | NSE's circular in December; the list of 2027 is in, the list of 2028 comes in December 2027 | see "Holiday list" below |
 | Quality lists of NSE | after the June and December review | nothing to press: a changed list that passes every check is used by itself after 7 days, marked UNREVIEWED (D163) |
-| Company figures for the quality score (decided, not live: D218, D238) | every June and December | nothing to do yet. Decided on 29 Dec 2026 (D238): one file downloaded by hand from mcapital.in; the steps come here when the score is live |
+| Company figures for the quality score (`company_figures`; counts from the day the score is switched on, Batch 9) | every June and December; a mail when the day has passed | see "Company figures" below (D238). Later does no harm: a year counts until it is 24 months old |
 | Index lists of the fund comparison (`index_lists`: NIFTY 50 and NIFTY200 Momentum 30; pull request `index-lists-refresh`) | the Saturday job `benchmarks-weekly` opens the pull request by itself when a list has changed or is 120 days old; the lists of 18 Dec 2026 count until 18 Jul 2027 | GitHub -> Pull requests -> the one from branch `index-lists-refresh`. Its `ci` does not start by itself: Close pull request, then Reopen pull request; wait for the green `ci` check -> Merge. After the last day only the lines about equal stocks in two funds go blank |
 | Index lists for the algo strategies | after every March, June, September and December review | see "New index lists" below (G300) |
 | Index files (benchmarks) | every Saturday | nothing while `benchmarks-weekly` is green. Red: start it once more (part D). Red again because old numbers changed at niftyindices: Actions -> `benchmarks-probe` -> Run workflow with `commit_branch` = a new name -> Pull requests -> New -> that branch -> wait for the green `ci` check -> Merge |
@@ -163,6 +163,19 @@ signal until you say what it was. Look at nseindia.com -> the company -> Corpora
 ```json
 {"symbol": "SYMBOL", "date": "JUMP_DATE", "flag": "UNEXPLAINED_MOVE", "decision": "CLEARED", "reviewed_by": "Jay", "reviewed_on": "TODAY", "evidence": "WHAT_YOU_SAW"}
 ```
+
+*Company figures.* At a computer, about 10 minutes, every June and December:
+
+1. https://www.mcapital.in -> its data downloader -> the yearly statements of all companies as one CSV file with one row per company, the
+   same file as on 28 Dec 2026 (about 15 MB). Give it a name that begins with `mcapital` and ends with `.csv`.
+2. GitHub -> the repo -> **Add file** -> **Upload files** -> drag the file in -> "Create a **new branch**" -> **Propose changes**. Do not open a pull
+   request on the next page; the job `company-figures` does that (Actions, about 2 minutes).
+3. Pull requests -> "data: company figures, file of ..." -> **Close pull request**, then **Reopen pull request** -> wait for the green `ci`
+   check -> **Merge pull request**. The uploaded file and its branch are deleted by the job.
+
+The job takes only full years that are newer than the saved ones; a saved number never changes. A red run = the file was refused, nothing was
+changed, the reason stands in the run. "nothing new" = the file has no equity and debt of a newer year yet: try again in the next June or
+December. A company listed after 1 Jan 2027 gets a score when its industry is known and it has three full years.
 
 *New index lists.* From the last trading day of March, June, September and December the algo BUY strategies show "Information only"
 until the new lists are in. The rank list, the sell rules and the red flags go on as before, so this is not urgent. It is a job for

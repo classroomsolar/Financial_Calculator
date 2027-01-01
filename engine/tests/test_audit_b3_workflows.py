@@ -69,6 +69,8 @@ NO_MARKER_NEEDED = (
     ("HEAD:refs/heads/market-data-prev", "a copy of a market-data commit, which carries the marker"),
     ('"HEAD:refs/heads/$b"', "benchmarks_probe commits to a code branch (cut from main: it has the full "
                              "website/vercel.json, where only main deploys)"),
+    ("HEAD:refs/heads/company-figures", "a review branch cut from main, as above (Batch 7)"),
+    ("--delete", "takes the upload branch away (Batch 7)"),
 )
 
 
@@ -112,7 +114,7 @@ def test_no_workflow_pushes_a_data_branch_outside_the_known_steps():
     assert counts == {"benchmarks_probe.yml": 2, "benchmarks_weekly.yml": 1, "ci.yml": 0, "daily_run.yml": 4, "direct_push_check.yml": 0, "filings_fetch.yml": 0,
                       "gemini_import.yml": 0, "health_check.yml": 1, "algo_stats.yml": 1, "market_data.yml": 2, "past_members.yml": 2,
                       "probe_sources.yml": 0, "redflag_probe.yml": 1, "web_articles.yml": 1, "own_prices.yml": 1, "open_check.yml": 1,
-                      "all_companies_trial.yml": 0}
+                      "all_companies_trial.yml": 0, "company_figures.yml": 2}           # Batch 7: the review branch, and the upload branch goes
 
 
 def test_log_branches_are_written_only_through_push_log_sh():
@@ -160,7 +162,7 @@ def test_no_deploy_branch_list_covers_every_branch_a_workflow_or_publisher_write
     written = set(re.findall(r"refs/heads/([a-z][a-z0-9-]+)", "\n".join(TEXT.values())))
     written |= {b for b in re.findall(r"push_log\.sh ([a-z-]+) ", "\n".join(TEXT.values()))}
     written |= {"market-data-log", "news-facts", "filings-facts"}       # push.sh "$2"; the two Python publishers
-    written -= {"main"}
+    written -= {"main", "company-figures"}                               # the second is a review branch cut from main (Batch 7)
     assert written and written <= set(nodeploy.NO_DEPLOY_BRANCHES), sorted(written - set(nodeploy.NO_DEPLOY_BRANCHES))
     for src in ("news/gemini_import.py", "news/filings_mode.py", "news/filings_build.py"):
         code = (ENGINE / src).read_text(encoding="utf-8")

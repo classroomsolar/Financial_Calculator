@@ -94,6 +94,7 @@ def load_universe(path) -> list[dict]:
                         "industry": (r.get("industry") or "").strip() or None,
                         "macro_sector": (r.get("macro_sector") or "").strip() or None,
                         "in_nifty500": (r.get("in_nifty500") or "yes").strip().lower() == "yes",      # the list of the 500 has no such column
+                        "lender_or_insurer": r.get("lender_or_insurer"),                     # None: the list of the 500 has no such column
                         "is_financial": fin,
                         "financial_type": (r.get("financial_type") or "").strip() if fin else "none"})
     return out

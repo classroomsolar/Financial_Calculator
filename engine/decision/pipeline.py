@@ -31,6 +31,7 @@ import json
 import tempfile
 from pathlib import Path
 
+import company_figures
 import fundamentals as fund_mod
 import loaders
 import quality_lists
@@ -374,7 +375,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     then worked out from the start as if they were not there, so nothing in it still rests on them.
 
     quality_scores: {symbol: engine/quality_lists.score() entry}; default = the newest committed NSE Indices
-    quality-list snapshot (quality_lists.score_universe). Used when model quality_source = nse_quality_lists
+    quality-list snapshot (quality_lists.score_universe). With quality_source = own_score (D218, Batch 7):
+    company_figures.score_universe() entries, default = the committed yearly figures. Used when model quality_source = nse_quality_lists
     (Jay, 8 Dec 2026): a stale or missing snapshot -> every stock INSUFFICIENT_DATA, no new buys.
     clock: optional () -> aware datetime, read once before the paper-ledger step; that time is the recording time
     of this run's paper orders (they fill at the next open after it) and actions_valid_from.run_finished_ist
@@ -516,6 +518,10 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             notes.append(f"QUALITY_MEMBER_WITHOUT_ROW: {', '.join(any_q['members_without_row'])} - on a quality list, but in no row "
                          "of the company file: gone from the Nifty 500, or a new symbol without a row in symbol_renames.json")
         q_note = any_q.get("note") if isinstance(any_q.get("note"), dict) else None
+    elif quality_source == "own_score":
+        qsc = quality_scores if quality_scores is not None else company_figures.score_universe(
+            syms, today=now.date(), lenders=company_figures.lender_marks(universe), renamed=led.rename_map())
+        status["company_figures"] = company_figures.state(qsc)
     for res in fres:
         status[fund_mod.KINDS[res["kind"]]["status_key"]] = fund_mod.status_entry(
             res, [{"symbol": u["symbol"], "is_financial": u["is_financial"]} for u in universe])
@@ -634,7 +640,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             continue
         f = fund_rows.get(sym, {})
         scored.append({"symbol": sym, "is_financial": u["is_financial"],
-                       "quality": qsc.get(sym) or {"score": None, "status": "QUALITY_LISTS_MISSING"},
+                       "quality": qsc.get(sym) or {"score": None, "status": None},
                        "fundamentals": {k: f.get(k) for k in loaders.ALL_FUND_FIELDS}, "closes": p["closes"],
                        "news": {"feed_available": feed_ok, "events": red_events.get(sym, [])}})
     cfg = {"top_n": int(model["top_n"]), "hold_rank": int(model["hold_rank"]), "ema_span": int(model.get("ema_span", 200)),
@@ -678,6 +684,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         nnb.append("SESSION_MISMATCH")
     if quality_source == "nse_quality_lists" and status["quality_lists"]["status"] != "ok":
         nnb.append("QUALITY_LISTS_STALE" if status["quality_lists"]["status"] == "stale" else "QUALITY_LISTS_MISSING")
+    if quality_source == "own_score" and status["company_figures"]["status"] != "ok":
+        nnb.append("QUALITY_FIGURES_MISSING")
     try:
         ledger = led.Ledger(ledger_dir, allow_synthetic=synthetic) if ledger_dir is not None else None
         if ledger:

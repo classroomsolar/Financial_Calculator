@@ -44,7 +44,7 @@
   var CODE_TERM = { COMPLETENESS_GATE: 'completeness_gate',
     // RN-5 MF review guidance reasons (one help entry explains them all)
     NAV_NOT_IN_FILE: 'mf_guidance', NOT_ON_ENGINE_LIST: 'mf_guidance', INDEX_FUND_OUTSIDE_D66_CORE: 'mf_guidance', MF_REVIEW_NOT_PUBLISHED: 'mf_guidance', BETTER_FUND_SAME_INDEX: 'mf_guidance', TWO_FUNDS_SAME_INDEX: 'mf_guidance', PLEDGE_GATE: 'pledge_gate', QUALITY_LISTS_STALE: 'code_quality_lists_stale',
-    QUALITY_LISTS_MISSING: 'code_quality_lists_missing', SECTOR_MODEL_MISSING: 'code_sector_model_missing', PEER_GROUP_TOO_SMALL: 'code_peer_group_too_small',
+    QUALITY_LISTS_MISSING: 'code_quality_lists_missing', QUALITY_FIGURES_MISSING: 'code_quality_figures_missing', QUALITY_FIGURES_OLD: 'code_quality_figures_old', QUALITY_TOO_FEW_YEARS: 'code_quality_too_few_years', QUALITY_LENDER_NOT_KNOWN: 'code_quality_lender_not_known', SECTOR_MODEL_MISSING: 'code_sector_model_missing', PEER_GROUP_TOO_SMALL: 'code_peer_group_too_small',
     BELOW_OWN_EMA200: 'code_below_own_ema200', NEWS_VETO_REVIEW_REQUIRED: 'code_news_veto_review_required', REGIME_NO_NEW_BUYS: 'code_regime_no_new_buys',
     REGIME_UNKNOWN_NO_NEW_BUYS: 'code_regime_unknown_no_new_buys', UNIVERSE_TOO_SMALL: 'code_universe_too_small', DEMERGER_UNADJUSTED_REVIEW: 'code_demerger_unadjusted_review',
     STALE_DATA_NO_NEW_BUYS: 'code_stale_data_no_new_buys', PAUSED_NO_NEW_BUYS: 'code_paused_no_new_buys', RED_FLAG_CHECK_INCOMPLETE: 'code_red_flag_check_incomplete',
@@ -84,7 +84,7 @@
   // Contract C2: the six newspaper statuses of the Step 2B reader, in plain words.
   var PAPER_STATUS_WORDS = { READ: 'Read', PARTIAL: 'Partly read', MISSING: 'Not uploaded', AMBIGUOUS: 'File name unclear - not read', FAILED: 'Reading failed', NOT_RUN: 'Reader did not run' };
   // Plain names for the engine's source ids in the Data freshness table (WEB-14). An id not listed here is shown as it is.
-  var SOURCE_WORDS = { market_data_store: 'NSE prices (5-year store)', liquidity_screen: 'Liquidity screen (traded value)', quality_lists: 'NSE Indices quality lists',
+  var SOURCE_WORDS = { market_data_store: 'NSE prices (5-year store)', liquidity_screen: 'Liquidity screen (traded value)', quality_lists: 'NSE Indices quality lists', company_figures: 'Yearly company figures (mcapital.in)',
     fundamentals_file: 'Fundamentals file (not used by the ranks)', fundamentals_financials_file: 'Bank and NBFC fundamentals file (not used by the ranks)',
     newspaper_reader: 'Newspaper reader', news_feeds: 'Headline feeds', red_flags_sebi_rss: 'Red flags: SEBI', red_flags_rbi_press_releases: 'Red flags: RBI press releases',
     red_flags_ibbi_public_announcements: 'Red flags: IBBI public announcements', red_flags_nse_rss_announcements: 'Red flags: NSE announcements RSS (direct)',
@@ -193,8 +193,11 @@
     var n = (c.quality_members || []).length, d = c.quality_applicable.length;
     return { n: n, d: d, text: n + ' of ' + d + ' lists' };
   }
+  // Batch 7 (D237): our own score in place of the lists; the file says which of the two it used
+  function ownQuality() { return (sec('model').v || {}).quality_source === 'own_score'; }
   function qualityCell(c) {
     var q = qualityLists(c);
+    if (c && c.quality_parts) return isNum(c.quality_score) ? nf(c.quality_score * 100, 0) : 'n/a';
     if (!q) return '-';
     return (isNum(c.quality_score) ? nf(c.quality_score, 2) : 'n/a') + '<br><small>' + esc(q.text) + '</small>';
   }
@@ -1955,7 +1958,7 @@
       kpi('Buy zone', 'top_20', String(counts.BUY || 0), 'rank 1-' + esc(m.top_n || 20)) +
       kpi('Hold zone', 'hold_rank', String(counts.HOLD || 0), 'rank up to ' + esc(m.hold_rank || 40)) +
       kpi('No rank yet', 'decision_insufficient', String(counts.INSUFFICIENT_DATA || 0), 'missing inputs, never guessed') +
-      kpi('Rank method', 'rank_method', esc(m.rank_method || 'zscore'), m.quality_source === 'nse_quality_lists' ? '<span' + tm('quality_lists') + '>quality = NSE quality lists</span>' : 'quality = fundamentals (legacy)');
+      kpi('Rank method', 'rank_method', esc(m.rank_method || 'zscore'), m.quality_source === 'nse_quality_lists' ? '<span' + tm('quality_lists') + '>quality = NSE quality lists</span>' : m.quality_source === 'own_score' ? '<span' + tm('quality_own') + '>quality = our own score</span>' : 'quality = fundamentals (legacy)');
     var q = el('rankSearch').value.trim().toLowerCase(), fs = el('rankSector').value, fd = el('rankDecision').value;
     var rows = wr.rows.filter(function (r) {
       return (!q || (r.w.symbol + ' ' + (r.w.name || '')).toLowerCase().indexOf(q) >= 0) && (!fs || r.w.sector === fs) && (!fd || r.w.decision === fd);
@@ -1981,7 +1984,7 @@
     }
     el('rankTable').innerHTML = rows.length ? '<div class="tablewrap"><table class="wide"><thead><tr>' + th('Rank', 'rank', 'rank', 'num') + th('Prev', 'prev_rank', 'prev_rank', 'num') + th('Stock', 'symbol', 'search_symbol') +
       th('Sector', 'sector', 'sector') + th('Zone', 'decision', 'decision') + th('Score', 'score', 'score', 'num') +
-      (pctMode ? th('Quality lists', 'qscore', 'quality_score', 'num') + th('Quality pct', 'qpct', 'quality_pct', 'num') + th('Momentum pct', 'mpct', 'momentum_pct', 'num')
+      (pctMode ? th(ownQuality() ? 'Quality score' : 'Quality lists', 'qscore', ownQuality() ? 'quality_own' : 'quality_score', 'num') + th('Quality pct', 'qpct', 'quality_pct', 'num') + th('Momentum pct', 'mpct', 'momentum_pct', 'num')
         : th('Quality z', 'quality', 'quality_z', 'num') + th('Momentum z', 'momentum', 'momentum_z', 'num')) +
       th('Close', 'close', 'close_price', 'num') + th('Vol 12m', 'vol', 'vol_12m', 'num') + '<th scope="col"' + tm('missing_inputs') + '>Missing / reasons / flags</th></tr></thead><tbody>' +
       rows.map(function (r) {
@@ -1991,7 +1994,7 @@
           td(esc(w.sector || 'n/a') + (w.industry ? '<br><small>' + esc(w.industry) + '</small>' : ''), 'sector') +
           td('<span class="pill dec-' + esc(String(w.decision).toLowerCase()) + '"' + tm(DECISION_TERM[w.decision] || 'decision') + '>' + esc(W.zoneWord(w.decision)) + '</span>', 'decision') +
           td(isNum(w.score) ? nf(w.score) : '-', 'score', 'num') +
-          (pctMode ? td(qualityCell(c), 'quality_score', 'num') + td(f2(c.quality_pct), 'quality_pct', 'num') + td(f2(c.momentum_pct), 'momentum_pct', 'num')
+          (pctMode ? td(qualityCell(c), ownQuality() ? 'quality_own' : 'quality_score', 'num') + td(f2(c.quality_pct), 'quality_pct', 'num') + td(f2(c.momentum_pct), 'momentum_pct', 'num')
             : td(isNum(c.quality_z) ? nf(c.quality_z, 3) : '-', 'quality_z', 'num') + td(isNum(c.momentum_z) ? nf(c.momentum_z, 3) : '-', 'momentum_z', 'num')) +
           td(isNum(p.close) ? nf(p.close) : '-', 'close_price', 'num') + td(isNum(p.vol_12m) ? pc(p.vol_12m * 100, 1) : '-', 'vol_12m', 'num') +
           td(esc((w.missing || []).concat(w.reasons || [], w.flags || []).join(', ')), 'missing_inputs', 'wrap') + '</tr>';
@@ -2058,6 +2061,7 @@
       out.push(['Quality score', 'quality_score', (isNum(c.quality_score) ? nf(c.quality_score, 2) : 'n/a') + ' (' + esc(q.text) + ')']);
       out.push(['Quality lists', 'quality_lists', esc((c.quality_members || []).join(', ') || 'none') + '<br><small>could be in: ' + esc(c.quality_applicable.join(', ')) + (c.quality_asof ? '; lists as of ' + esc(c.quality_asof) : '') + '</small>']);
     }
+    if (c.quality_parts) W.qualityFacts(c).forEach(function (x) { out.push([x[0], 'quality_own', esc(x[1]) + (x[2] ? '<br><small>' + esc(x[2]) + '</small>' : '')]); });
     if (isNum(c.quality_pct) || isNum(c.momentum_pct)) {
       out.push(['Quality percentile', 'quality_pct', f2(c.quality_pct)]);
       out.push(['Momentum percentile', 'momentum_pct', f2(c.momentum_pct)]);
@@ -3171,7 +3175,8 @@
       '<div class="pcard">' + (mine ? '<div class="pown" id="stOwn"><span class="pname">You own it</span>' + plainChip(mine.verdict) + '<span class="preason">' + profitWords(mine.money) + '. ' + esc(mine.reason) + '</span></div>' : notOwnedHtml(sym, name)) +
       '<p class="ptest bn-' + esc(bad.level.toLowerCase()) + '" id="stNews">' + esc(bad.text) + '</p>' +
       (row ? plainLine('stWhy', isNum(row.rank) ? 'Why number ' + esc(row.rank) + '?' : 'Why no number?', plainFacts(W.strengthText(c.quality_pct, c.momentum_pct).map(esc).concat([
-        'The list is half quality (how many of NSE\'s own quality lists the stock is in) and half price rise.'])) +
+        ownQuality() ? 'The list is half quality (our own score from profit, a weak year and debt) and half price rise.' : 'The list is half quality (how many of NSE\'s own quality lists the stock is in) and half price rise.'],
+        W.qualityFacts(c).slice(1).map(function (x) { return esc(x[0] + ': ' + x[1] + (x[2] ? ' (' + x[2] + ')' : '') + '.'); }))) +
         ((row.reasons || []).length ? '<p><b' + tm('decision') + '>Checks that failed</b>: ' + codeChips(row.reasons) + '</p>' : '')) : '') +
       (row ? plainLine('stChart', 'Price chart', chartHtml(hist.h, sym, (c.price || {}).ema200)) : '') + '</div>');
   }
@@ -3226,6 +3231,7 @@
   function renderPage(page) {
     try {
       renderBanners();
+      document.querySelectorAll('[data-quality]').forEach(function (x) { x.hidden = (x.getAttribute('data-quality') === 'own_score') !== ownQuality(); });      // Batch 7: the help speaks of the quality half in use
       ({ today: renderToday, portfolio: renderPortfolio, planner: renderPlanner, rankings: renderRankings, algo: renderAlgo, stock: renderStock,
         experts: renderExperts, performance: renderPerformance, learn: renderGlossary, more: renderMore })[page]();
       renderAsOf();

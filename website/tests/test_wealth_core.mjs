@@ -2436,6 +2436,16 @@ test('BL-2: every point that takes a Buy away has its own sentence with its numb
     ['Bad news in the papers, but today\'s papers could not be trusted.', 'One of the checks speaks against it.']);
   for (const r of [null, undefined, {}, { not_good_enough: 'x' }]) assert.deepEqual(W.notGoodReasons(r), []);
 });
+test('Batch 7: the own quality score in plain words', () => {
+  const c = { quality_score: 0.845689, quality_asof: '2026-03-31', quality_parts: { profit: [29.68, 88], weak: [25.92, 94], debt: [0.07, 71], years: 5, outside: 'none' } };
+  assert.deepEqual(W.qualityFacts(c), [['Quality score', '85 of 100', 'last full year to 31 Mar 2026'], ['Profit for each Rs 100 of the owners\' money', 'Rs 29.7', 'mark 88 of 100'],
+    ['In its weakest year', 'Rs 25.9', 'mark 94 of 100'], ['Debt for each Rs 100 of the owners\' money', 'Rs 7', 'mark 71 of 100']]);
+  const bank = { ...c, quality_parts: { profit: [-3.24, 10], weak: [null, 2], years: 3, outside: 'not known' } };
+  assert.deepEqual(W.qualityFacts(bank).slice(1).map((x) => x[1]), ['a loss of Rs 3.2', 'no equity left', 'not asked']);
+  assert.equal(W.qualityFacts({ ...c, quality_parts: { ...c.quality_parts, debt: [null, 1] } })[3][1], 'no equity left');
+  for (const x of [null, undefined, {}, { quality_score: 1, quality_members: ['a'] }, { quality_score: null, quality_parts: null }]) assert.deepEqual(W.qualityFacts(x), []);
+  assert.match(W.notGoodReasons({ not_good_enough: [point('MOMENTUM_ONLY', 0, { source: 'mcapital.in, 2026-12-29' })] })[0], /^Its company figures are weaker than those of half the stocks/);
+});
 test('BL-2: "not good enough", "stopped by a rule" and "buying is stopped today" are three groups', () => {
   const off = { blocked_by: ['STRETCHED'], not_good_enough: [point('STRETCHED', 14.2)] };
   assert.equal(W.waitGroup(off), 'NOT_GOOD'); assert.equal(W.waitGroup({ ...off, blocked_by: ['STRETCHED', 'PAUSED'] }, ['PAUSED']), 'NOT_GOOD');

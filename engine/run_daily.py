@@ -569,6 +569,7 @@ def main(argv=None) -> int:
                                             "says NSE filings MISSING and carries on (W9)")
     ap.add_argument("--universe", help="universe CSV (default: the list of --companies)")
     ap.add_argument("--companies", choices=companies.NAMES, help="which companies to follow (default: model.json companies.active)")
+    ap.add_argument("--quality", choices=("nse_quality_lists", "own_score"), help="the quality half for this run (default: model.json quality_source)")
     ap.add_argument("--store-all", help="market-data-all checkout, read only with the list of all companies (default .data/market-data-all)")
     ap.add_argument("--persist", action="store_true", help="append to the paper ledger (evening: fills + buy/sell/trim "
                                                            "orders; morning: fills + red-flag exits) and save "
@@ -584,6 +585,8 @@ def main(argv=None) -> int:
     now = dt.datetime.fromisoformat(a.now).astimezone(IST) if a.now else dt.datetime.now(IST)
     mode = a.mode or pipeline.default_mode(now)
     model = load_model(ENGINE / "config" / "model.json")
+    if a.quality:
+        model = {**model, "quality_source": a.quality}
     holidays = load_holidays(ENGINE / "config" / "nse_holidays.json")
     costs = costs_tax.load_constants()
     rf_cfg = redfeed.load_cfg(ENGINE / "config" / "redflag_sources.json")
@@ -610,8 +613,8 @@ def main(argv=None) -> int:
                   news_dir=a.news_facts or syn["news"], ledger_dir=a.ledger or syn["ledger"],
                   fundamentals_files=syn["fundamentals"], mf_codes=["100001"], nav_get=synthetic_nav_get(asof),
                   redflag_http=synthetic.official_http(now), synthetic=True, persist=True,
-                  quality_scores=synthetic.quality_scores([r["symbol"] for r in synthetic.universe_rows()],
-                                                          now.date()),
+                  quality_scores=(synthetic.own_scores if model["quality_source"] == "own_score" else synthetic.quality_scores)(
+                      [r["symbol"] for r in synthetic.universe_rows()], now.date()),
                   news_feeds_dir=a.news_feeds or news_feeds.write(
                       news_feeds.synthetic_doc(nf_cfg, date=now.date(), now=now, holidays=holidays),
                       base / "news-feeds").parent)

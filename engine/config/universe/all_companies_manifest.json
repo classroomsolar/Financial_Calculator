@@ -1,7 +1,7 @@
 {
  "file": "all_companies.csv",
  "asof": "2026-12-28",
- "sha256": "f3ebdb8e2d02eb7cfd3db644041006f13be2d640d8e0a18137649bfcba34d5e4",
+ "sha256": "df85191bdf8f4ac39b6695fc843046d24e666ac8ca155f38fb511677cd9448e6",
  "decision": "D216, D237 (4), D240",
  "sme_check": {
   "nse_sme_shares": 573,
@@ -24,9 +24,9 @@
  },
  "industry_known": 2612,
  "lender_or_insurer": {
-  "not known": 12,
+  "not known": 10,
   "no": 2446,
-  "yes": 167
+  "yes": 169
  },
  "no_industry": [
   "ANJALILAB",
@@ -50,11 +50,9 @@
   "BCSSL",
   "CARLINDIA",
   "HOTELPOLO",
-  "INCRDFIN",
   "LALBABA",
   "PRISMOYO",
   "SILLVERTON",
-  "SVATANTRA",
   "UJINPHARMA"
  ],
  "conflicts": [

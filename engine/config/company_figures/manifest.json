@@ -1,0 +1,56 @@
+{
+ "what": "Yearly profit, equity and debt of NSE's main-market companies for the own quality score (D218, D237, D238)",
+ "source": "mcapital.in (Minerva Capital Research Solutions), shown here with credit to mcapital.in",
+ "held_back": [
+  "GCSL",
+  "GENCON",
+  "MITTAL",
+  "ONEPOINT",
+  "SBC",
+  "SHIVAUM",
+  "TFCILTD"
+ ],
+ "sources": {
+  "connector 2026-12-29": {
+   "what": "mcapital.in's own data connector (compare_companies), read by Claude: the 500 companies of nifty500.csv of that day",
+   "read_on": "2026-12-29",
+   "companies_with_new_years": 499,
+   "new_years": 2937,
+   "same_as_saved": 0,
+   "restated_not_taken": []
+  },
+  "connector 2027-01-01": {
+   "what": "mcapital.in's own data connector (compare_companies), read by Claude: 1,913 companies outside the 500, the most traded first",
+   "read_on": "2027-01-01",
+   "companies_with_new_years": 1908,
+   "new_years": 10956,
+   "same_as_saved": 0,
+   "restated_not_taken": []
+  },
+  "file 2026-12-28": {
+   "what": "file \"one row per company\", downloaded by hand",
+   "read_on": "2026-12-28",
+   "file": "mcapital-all-companies-yearly-statements-2026-12-28.csv",
+   "sha256": "cf1f1185b2b8c059c0e02f0f0b746c52837fa8c3639be3bf9584bac1a145e175",
+   "companies_with_new_years": 204,
+   "new_years": 1198,
+   "same_as_saved": 0,
+   "restated_not_taken": []
+  }
+ },
+ "length_of_the_years": "Read from the file of 28 Dec 2026, which marks a year of odd length; the connector does not.",
+ "checked": "All 39,707 figures that the reading of 1 Jan 2027 and the file of 28 Dec 2026 both hold are the same; so are the 2,444 year figures of the 500 (29 Dec 2026).",
+ "review_by": "2027-06-30",
+ "sha256": "53f019ef7c978e3222fa98d4831266343884ab45956bf417c3be0b3fa466a155",
+ "companies": 2611,
+ "rows": 15091,
+ "last_year": {
+  "2024-12-31": 1,
+  "2025-03-31": 206,
+  "2025-09-30": 1,
+  "2025-12-31": 20,
+  "2026-03-31": 2380,
+  "2026-06-30": 2,
+  "2026-09-30": 1
+ }
+}

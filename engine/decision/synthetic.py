@@ -26,8 +26,10 @@ import datetime as dt
 import json
 import math
 import random
+import tempfile
 from pathlib import Path
 
+import company_figures
 import costs_tax
 import quality_lists
 from decision import calendar as cal
@@ -419,6 +421,25 @@ def build_all(base: Path, now: dt.datetime, holidays, *, start_value: float, cos
         seed_ledger(base / "paper-ledger", info["sessions"], holidays, start_value, costs, evening_ran=evening_ran)
     return {"universe": base / "universe.csv", "store": base / "store", "fundamentals": fund, "news": news,
             "ledger": base / "paper-ledger", "sessions": info["sessions"]}
+
+
+# ---------------- own quality score (SYNTHETIC figures; Batch 7) ----------------
+def own_scores(symbols: list[str], today: dt.date, seed: int = 5) -> dict:
+    """company_figures.score_universe() on made-up yearly figures: every sixth company is a lender, the first one has two years only."""
+    rng, rows, syms = random.Random(seed), [], sorted(symbols)
+    for i, s in enumerate(syms):
+        equity = rng.uniform(200, 9000)
+        for y in range(today.year - (6 if i else 2), today.year):
+            profit = equity * rng.uniform(-0.05, 0.35)
+            rows.append({"symbol": s, "year_end": f"{y}-03-31", "months": 12, "basis": "consolidated", "net_profit_cr": round(profit, 1), "eps_rs": round(profit / 10, 2),
+                         "equity_cr": round(equity, 1), "borrowings_cr": round(equity * rng.uniform(0, 1.5), 1) if y >= 2022 else None, "shares_cr": 10, "source": "made up"})
+            equity += max(profit, 0) / 2
+    with tempfile.TemporaryDirectory() as d:
+        company_figures.write(rows, {"sources": {"made up": {"read_on": today.isoformat()}}}, d)
+        out = company_figures.score_universe(syms, today=today, lenders={s: "yes" if i % 6 == 0 else "no" for i, s in enumerate(syms)}, folder=d)
+    for v in out.values():
+        v["source"] = f"{LABEL} yearly company figures"
+    return out
 
 
 # ---------------- NSE Indices quality lists (SYNTHETIC membership) ----------------

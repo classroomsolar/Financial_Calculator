@@ -2087,7 +2087,7 @@ does not).
 
 * Exists: branch `data/mcapital-statements-7rj2mp`, folder `data/mcapital/` - one file with the yearly statements of 4,715 companies from mcapital.in, downloaded by hand on 28 Dec 2026, and `SOURCE.txt` with credit, check sum and how to read it. Not on `main`, no pull request. **The engine does not read it.**
 * Checked: profit, equity and debt of March 2025 against the results that 28 companies published themselves; 27 agree (largest gap 2.4%). Limits of the file: `RESEARCH_UPGRADE_SPEC.md` section 17.
-* Not on `main` with the merges of 3A.47: it stays a data branch until Batch 7 of `plan/Plan.md` 3z.
+* Not on `main` with the merges of 3A.47. Since Batch 7 (3A.71) the figures the engine needs are in `engine/config/company_figures/`; the branch goes with the last readings of that batch.
 
 ### 3A.47 The nine merges of 28 Dec 2026, 23:14 to 23:16 IST (register D228)
 
@@ -2138,7 +2138,7 @@ does not).
 
 ### 3A.53 Batch 2: the quality rule, the renewal, BOSCHLTD, 29 Dec 2026 (#286; register D237, D238; gaps G397, G398 closed)
 
-* Decided, not built: the quality score of point 6 (three questions, D237) and how its figures are renewed (D238). Nothing of it runs yet; Batch 7 builds it.
+* Decided, not built: the quality score of point 6 (three questions, D237) and how its figures are renewed (D238). Built in Batch 7 (3A.71).
 * The figures behind it: `data/mcapital/mcapital-nifty500-yearly-figures-2026-12-29.csv` on branch `data/mcapital-statements-7rj2mp` (commit `875db20`), read from mcapital.in's connector; it goes with that branch in Batch 7.
 * Live with the merge: one reviewed row for BOSCHLTD in `engine/config/series_review.json`. The jump of 23 Dec 2026 was a real move, so the stock has a rank again (108 on the close of 28 Dec); the first 40 ranks do not change.
 
@@ -2290,6 +2290,19 @@ does not).
 * **Sizes with all companies:** `latest.json` 3.86 MB with 15 Buy rows (0.42 MB compressed), `latest_part2.json` 0.80 MB (0.27 MB), `price_history.json` 4.31 MB (1.57 MB, only when needed). The block for the 20% stop holds 2,621 of 2,621 companies with a price; before it was left out as a whole.
 * **Old against new:** the list of the 500 on the close of 31 Dec is the same to the last character but for the block that moved; 714,480 highest closes (229 buying dates for every stock) in the old and the new browser code: no difference.
 * Browser checks: PASS on the dry-run list. On a real list several older scenarios fail, before this batch too: they are made for the dry-run list.
+
+### 3A.71 Batch 7: the own quality score, 1 Jan 2027 (branch `all-companies`, not on `main`; D260; gap G388)
+
+* **State: built;** open: the last 11 readings (the 205 least traded companies) after 00:00 IST on 2 Jan. Live with Batch 9.
+* **The figures:** `engine/config/company_figures/figures.csv` (1.2 MB) and `manifest.json`: 15,091 yearly rows of 2,611 companies, each with its source and day. 499 of the 500 were read on 29 Dec 2026, 1,908 others on 1 Jan 2027, all through mcapital.in's connector; 204 come from the file of 28 Dec 2026 and end in March 2025. Seven more are held back, because the source itself says that their figures look like another company's: GCSL, GENCON, MITTAL, ONEPOINT, SBC, SHIVAUM, TFCILTD.
+* **Checked:** all 39,707 figures that the reading and the file both hold are the same [High - compared one by one]. The examples of D237 come out the same.
+* **The engine:** `engine/company_figures.py` (the three answers, the marks, the file of June and December), one switch in `scoring.py`, `pipeline.py`, `run_daily.py --quality`, the validator and the contract (`quality_parts`, four new reasons for "no score"). Unreadable figures = no new Buys. `expiry.py` names the day the next file is due.
+* **The website:** "Quality score 85 of 100" in place of "x of y lists", the three answers on Check a stock, help texts for both halves; the page follows `model.quality_source` by itself.
+* **Who has no score** (1 Jan 2027, all 2,625 companies): 41 with fewer than 3 full years, 14 without figures (the seven held back among them), 9 that nobody calls lender or not (most of them listed in the last weeks), 1 whose last full year is older than 24 months (IGIL). 2,560 have one.
+* **The list of 31 Dec 2026 with both halves, the 500:** 12 of the first 20 and 25 of the first 40 stay. In: ANTHEM, INOXINDIA, CPPLUS, COFORGE, BOSCHLTD, EICHERMOT, ABB, CASTROLIND. Buy rows: 12 instead of 14. No stock of the first 40 has a quality below the middle.
+* **The same day with all companies:** 6 of the first 20 and 15 of the first 40 stay; Buy rows 8 instead of 15, because 12 of the first 20 carry a warning point (mostly a falling sector or high swings). `latest.json` 3.71 MB (ceiling 5.0).
+* **Brokers** (open since Audit 1, step 11): loans by total assets in the accounts of March 2026: JM Financial 9,832 of 26,537 (37%), Motilal Oswal 13,744 of 43,468 (32%), Nuvama 7,660 of 34,491 (22%), 360 ONE 11,126 of 27,201 (41%), Rs crore. Under half: they stay "no lender".
+* **Found by the tests:** the reason "figures not readable" carried a folder of the runner, and the validator would have refused the whole list; fixed.
 
 ### 3B.0 The news engine in one picture (plain words)
 
