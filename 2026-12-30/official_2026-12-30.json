@@ -2,12 +2,12 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-30",
- "updated_at_ist": "2026-12-31T08:38:14+05:30",
+ "updated_at_ist": "2027-01-01T19:20:16+05:30",
  "counts": {
-  "items": 9,
+  "items": 11,
   "by_source": {
    "rbi_press_releases": 5,
-   "sebi_rss": 4
+   "sebi_rss": 6
   }
  },
  "items": [
@@ -28,6 +28,19 @@
    "source": "sebi_rss",
    "source_name": "SEBI RSS (press releases, circulars, orders)",
    "source_kind": "official",
+   "title": "SEBI Order for Compliance – Completion Order for Recovery Certificate No.7754 of 2024 against Mr. Sandeep Tiwari in the matter of Unregistered Investment Advisory Services.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/sebi-order-for-compliance-completion-order-for-recovery-certificate-no-7754-of-2024-against-mr-sandeep-tiwari-in-the-matter-of-unregistered-investment-advisory-services-_106601.html",
+   "published_ist": "2026-12-30T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "SEBI Order for Compliance – Completion Order for Recovery Certificate No.7754 of 2024 against Mr. Sandeep Tiwari in the matter of Unregistered Investment Advisory Services.",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2027-01-01T19:20:16+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
    "title": "SEBI Order for Compliance - Completion Order for Recovery Certificate No. 7981 of 2024 against SHIVKHORI MERCANTILE PRIVATE LIMITED in the matter of Dealing in Illiquid Stock Options at BSE.",
    "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/sebi-order-for-compliance-completion-order-for-recovery-certificate-no-7981-of-2024-against-shivkhori-mercantile-private-limited-in-the-matter-of-dealing-in-illiquid-stock-options-at-bse-_106549.html",
    "published_ist": "2026-12-30T00:00:00+05:30",
@@ -36,6 +49,19 @@
    "category": "enforcement/recovery-proceedings",
    "subject": null,
    "first_seen_ist": "2026-12-31T08:38:14+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "SEBI order for compliance - Release Order dated December 30, 2026 issued under RC No. 7754 of 2024 drawn against Mr. Sandeep Tiwari in the matter of Unregistered Investment Advisory Services.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/sebi-order-for-compliance-release-order-dated-december-30-2026-issued-under-rc-no-7754-of-2024-drawn-against-mr-sandeep-tiwari-in-the-matter-of-unregistered-investment-advisory-services-_106607.html",
+   "published_ist": "2026-12-30T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "SEBI order for compliance - Release Order dated December 30, 2026 issued under RC No. 7754 of 2024 drawn against Mr. Sandeep Tiwari in the matter of Unregistered Investment Advisory Services.",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2027-01-01T19:20:16+05:30"
   },
   {
    "source": "sebi_rss",

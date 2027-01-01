@@ -2,12 +2,12 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-31",
- "updated_at_ist": "2027-01-01T08:39:57+05:30",
+ "updated_at_ist": "2027-01-01T19:20:16+05:30",
  "counts": {
-  "items": 39,
+  "items": 40,
   "by_source": {
    "rbi_press_releases": 17,
-   "sebi_rss": 22
+   "sebi_rss": 23
   }
  },
  "items": [
@@ -140,6 +140,19 @@
    "category": "enforcement/orders",
    "subject": null,
    "first_seen_ist": "2026-12-31T19:17:59+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Appeal No. 7215 of 2026 filed by Dhiraj Pal",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7215-of-2026-filed-by-dhiraj-pal_106600.html",
+   "published_ist": "2026-12-31T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Appeal No. 7215 of 2026 filed by Dhiraj Pal",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2027-01-01T19:20:16+05:30"
   },
   {
    "source": "sebi_rss",

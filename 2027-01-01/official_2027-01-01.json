@@ -1,0 +1,54 @@
+{
+ "schema_version": 1,
+ "kind": "official_redflag_items",
+ "date": "2027-01-01",
+ "updated_at_ist": "2027-01-01T19:20:16+05:30",
+ "counts": {
+  "items": 3,
+  "by_source": {
+   "sebi_rss": 3
+  }
+ },
+ "items": [
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Adjudication Order in the matter of Thematic Inspection of Finvasia Securities Private Limited",
+   "link": "https://www.sebi.gov.in/enforcement/orders/jan-2027/adjudication-order-in-the-matter-of-thematic-inspection-of-finvasia-securities-private-limited_106603.html",
+   "published_ist": "2027-01-01T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Adjudication Order in the matter of Thematic Inspection of Finvasia Securities Private Limited",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2027-01-01T19:20:16+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Settlement Order in the matter of delay in intimation change by FPI QSF",
+   "link": "https://www.sebi.gov.in/enforcement/orders/jan-2027/settlement-order-in-the-matter-of-delay-in-intimation-change-by-fpi-qsf_106605.html",
+   "published_ist": "2027-01-01T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Settlement Order in the matter of delay in intimation change by FPI QSF",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2027-01-01T19:20:16+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Removal of Additional Disclosure Framework",
+   "link": "https://www.sebi.gov.in/legal/circulars/jan-2027/removal-of-additional-disclosure-framework_106609.html",
+   "published_ist": "2027-01-01T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Removal of Additional Disclosure Framework",
+   "category": "legal/circulars",
+   "subject": null,
+   "first_seen_ist": "2027-01-01T19:20:16+05:30"
+  }
+ ],
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+}
