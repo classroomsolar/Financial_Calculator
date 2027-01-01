@@ -64,7 +64,7 @@ problem.
 | **by 09:00 Mon-Fri** | `daily-run` mode morning: **Today's list** with newspaper facts, NSE filings and SEBI / RBI / IBBI red flags. Its prices are those of the last close, because NSE opens at 09:15; the live prices follow at 09:20. The timer starts it at 08:50 when no list is out yet | GitHub |
 | 08:55 Mon-Fri | `health-check` looks whether newspaper facts came | timer |
 | 09:06 Mon-Fri | the timer looks whether the list is out; if not, it mails you and starts it once more | timer |
-| **09:20 Mon-Fri** | `open-check` takes the live prices for the list from before the open: a Buy that has already moved too far (+3.5% or -5%) goes under Watch; ranks and news stay as they are (D244). The morning run starts it, nothing to paste. No price to be had = the rows say "price not checked" | GitHub |
+| **09:20 Mon-Fri** | `open-check` takes the live prices for the list from before the open: a Buy that has already moved too far (+3.5% or -5%) goes under Watch; ranks and news stay as they are (D244). The morning run starts it, nothing to paste. As long as a Buy, a SELL or a TRIM has no price it asks again every 5 minutes until 10:00; what came is on the site at once, and the rows without a price say "price not checked" (D261, D266) | GitHub |
 | 09:45 Mon-Fri | `health-check` looks at the whole chain | timer |
 | **10:05 Mon-Fri, 11:50 Sat** | **the daily health e-mail (HS-1)**, not on an NSE holiday (part E) | "MarketMind Gemini reader" |
 | 19:05 Mon-Fri, again 22:05 | `market-data` stores the closing prices; then `daily-run` mode evening makes ranks, sell rules, algo signals and the paper portfolio | GitHub |

@@ -640,6 +640,20 @@ def _check_switch_on(doc) -> list[str]:
     return errors
 
 
+def _kept_time_errors(p, q, checked) -> list[str]:
+    """Last audit 1 (LA02-1, LA02-2): a price kept from an earlier check of the same morning names that check: the same day, in market
+    hours, and not after the check of the file."""
+    if "checked_ist" not in q:
+        return []
+    from decision import todays_list as tl
+    try:
+        a, b = (dt.datetime.fromisoformat(str(x)) for x in (q["checked_ist"], checked))
+        good = a.date() == b.date() and a <= b and tl.MARKET_OPEN <= f"{a:%H:%M}" <= tl.MARKET_CLOSE
+    except (ValueError, TypeError):
+        good = False
+    return [] if good else [f"FAIL {p}: kept from a check at {q['checked_ist']!r}, which is no earlier check of the same morning"]
+
+
 def _check_live_prices(doc) -> list[str]:
     """G074: live_prices re-checked from its own numbers (todays_list.quote_fresh, the guard's freshness rule)."""
     from decision import todays_list as tl
@@ -668,7 +682,8 @@ def _check_live_prices(doc) -> list[str]:
         if ltp is None or ltp <= 0:
             errors.append(f"FAIL {p}: ltp must be a positive number")
             continue
-        ok, why = tl.quote_fresh(q.get("quote_ts"), cfg, lp.get("checked_ist"))
+        errors += _kept_time_errors(p, q, lp.get("checked_ist"))
+        ok, why = tl.quote_fresh(q.get("quote_ts"), cfg, q.get("checked_ist") or lp.get("checked_ist"))
         if not ok:
             errors.append(f"FAIL {p}: {why} - a stale price is never published as live")
         if "nse_tick" in q:                         # G245 (D129 (3)): the DH-2b tick of the stock, optional
@@ -2311,8 +2326,8 @@ def _check_points_against(doc, t, buy, watch, rows) -> list[str]:
             errors.append(f"FAIL {p}: the raw sections show {more} too, but the row does not list it")
         for x in lines:
             code, num = x["code"], _num(x.get("number"))
-            if code == "RESULTS_SOON" and not (isinstance(num, int) and 1 <= num <= ca.SETTINGS["results_sessions"]):
-                errors.append(f"FAIL {p}: RESULTS_SOON {num} is not a session count 1-{ca.SETTINGS['results_sessions']}")
+            if code == "RESULTS_SOON" and not (isinstance(num, int) and 0 <= num <= ca.SETTINGS["results_sessions"]):
+                errors.append(f"FAIL {p}: RESULTS_SOON {num} is not a session count 0-{ca.SETTINGS['results_sessions']}")
             elif code == "MOMENTUM_ONLY" and (code not in want or num != want[code]):
                 errors.append(f"FAIL {p}: MOMENTUM_ONLY {num} on a stock whose quality score does not say so")
             elif code == "NEGATIVE_NEWS" and (sn is not None or (t.get("news_status") or {}).get("layer") != "FAILED") \
@@ -2330,7 +2345,7 @@ def _check_case_against(doc, t, buy, watch, rows) -> list[str]:
     every line's check number must be its code's number), text / number / source / date on each; MARKET_FALL only alone, its number = the row's
     stop_reference (null only when that is null); the numbers that can be re-derived from the raw sections must
     match (REGIME_NEAR = NIFTY 50's % distance to its 200-day EMA within 2%, MOMENTUM_ONLY = scoring.momentum_only,
-    SECTOR_CROWDED = BUY candidates in the sector); a skipped check is never also a line. Only BUY candidates carry
+    SECTOR_CROWDED = BUY rows in the sector); a skipped check is never also a line. Only BUY candidates carry
     it (a WATCH row moved by the live-price guard keeps its lines). rules.case_against present -> every BUY row has
     it. What takes a Buy away is checked apart, as a core rule (_check_points_against, D196)."""
     from decision import case_against as ca
@@ -2347,7 +2362,7 @@ def _check_case_against(doc, t, buy, watch, rows) -> list[str]:
         if r not in moved and ("case_against" in r or ("case_against_skipped" in r and "not_good_enough" not in r)):
             errors.append(f"FAIL todays_list.watch {r.get('symbol')}: case_against only on BUY candidates (G145)")
     sectors: dict = {}
-    for r in cands:
+    for r in buy:                          # the Buys that are left after the live-price guard (last audit 1, LA02-6)
         if r.get("sector"):
             sectors[r["sector"]] = sectors.get(r["sector"], 0) + 1
     reg = doc.get("regime") or {}
@@ -2383,8 +2398,8 @@ def _check_case_against(doc, t, buy, watch, rows) -> list[str]:
                 if want is None or num != want or abs(want) > ca.SETTINGS["regime_near_pct"]:
                     errors.append(f"FAIL {p} REGIME_NEAR {num} != the regime's distance {want} (within 2%)")
             elif code == "RESULTS_SOON":
-                if not (isinstance(num, int) and 1 <= num <= ca.SETTINGS["results_sessions"]):
-                    errors.append(f"FAIL {p} RESULTS_SOON {num} is not a session count 1-"
+                if not (isinstance(num, int) and 0 <= num <= ca.SETTINGS["results_sessions"]):       # 0 = the day of the close (LA02-4)
+                    errors.append(f"FAIL {p} RESULTS_SOON {num} is not a session count 0-"
                                   f"{ca.SETTINGS['results_sessions']} (G173)")
             elif code == "MOMENTUM_ONLY":
                 from scoring import momentum_only
@@ -2619,7 +2634,8 @@ def _check_live_guard(t, buy, watch) -> list[str]:
         if "signal_close" in q and _num(q.get("signal_close")) != _num(r.get("close")):
             errors.append(f"FAIL {p}: signal_close {q.get('signal_close')} is not the row's close {r.get('close')}")
         # audit 02-4: the row's own close, whatever the record says (a record without it is from before 22 Dec 2026)
-        ev = tl.guard_eval({**q, "signal_close": _num(r.get("close"))}, cfg, lg.get("checked_ist"))
+        errors += _kept_time_errors(p, q, lg.get("checked_ist"))
+        ev = tl.guard_eval({**q, "signal_close": _num(r.get("close"))}, cfg, q.get("checked_ist") or lg.get("checked_ist"))
         if (q.get("state"), q.get("why"), q.get("move_pct")) != (ev["state"], ev["why"], ev["move_pct"]):
             errors.append(f"FAIL {p}: state {q.get('state')} / move {q.get('move_pct')} differ from the rule on its "
                           f"numbers ({ev['state']} / {ev['move_pct']})")

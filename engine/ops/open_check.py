@@ -3,13 +3,16 @@
 Today's list is on the site before 09:00 IST, so its run finds no live price: the market opens at 09:15. This job takes the
 prices at `open_check` of website/data/day_times.json and puts a Buy that has already moved too far under Watch, with the same
 rule and the same numbers as a list made in market hours (run_daily.check_prices, engine/config/live_guard.json). Nothing else
-of the list changes: no rank, no news, no paper order. When NSE's service gives no price, `run` says again=true until `open_check_until`
-and the workflow starts it again every 5 minutes (D261); after that the rows say so, with the reason, and stay. A list from before
-the open on an older close is checked too (audit 1, P12-5): it has no Buy, but its sells need the price.
+of the list changes: no rank, no news, no paper order.
+It is done when every Buy, and every SELL / TRIM of the list, has a price (last audit 1, LA02-1; before, one price of 500 was enough),
+whenever the newest list of the morning was made (LA02-2). Until then `run` says again=true until `open_check_until` and the workflow
+starts it again every 5 minutes (D261). What came is published at once; the next try starts from it: a price that is there stays until a
+newer one comes. At `open_check_until` the rows without a price say so, with the reason. A list on an older close is checked too
+(audit 1, P12-5): it has no Buy, but its sells need the price.
 
   python engine/ops/open_check.py wait [--now ISO] [--file FILE]   -> todo=true|false, seconds=N, reason=... ($GITHUB_OUTPUT)
-  python engine/ops/open_check.py run  [--now ISO] [--file FILE] [--store DIR] [--store-all DIR]   -> writes FILE; changed=true|false, again=true when it is to be
-                                                                  started again in AGAIN_S seconds (nothing written)
+  python engine/ops/open_check.py run  [--now ISO] [--file FILE] [--store DIR] [--store-all DIR]   -> changed=true when FILE was written; again=true when it is
+                                                                  to be started again in `seconds`, because a price is still missing
 Workflow: .github/workflows/open_check.yml, started by every finished morning run.
 """
 from __future__ import annotations
@@ -26,32 +29,41 @@ ENGINE = Path(__file__).resolve().parents[1]
 if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 
-from decision.todays_list import made_before_session  # noqa: E402
+from decision.todays_list import undo_live_guard  # noqa: E402
 from ops.day_times import T  # noqa: E402 - one switch for the morning's times (D215)
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 CLOSE = dt.time(15, 30)
 FILE = ENGINE.parent / "website" / "data" / "latest.json"
-TRIES, PAUSE_S = 2, 60            # no usable price at all: once more after a minute
+TRIES, PAUSE_S = 2, 60            # a price is missing: once more after a minute
 AGAIN_S = 240                     # with PAUSE_S: a new start every 5 minutes
 DONE = ("CHECKED", "PARTIAL")
 
 
+def unpriced(doc: dict) -> list[str]:
+    """The rows of the list that still wait for a live price: a Buy the guard could not judge, a SELL / TRIM without a price for its limit."""
+    t = doc["todays_list"]
+    quotes, got = (t.get("live_guard") or {}).get("quotes") or {}, (doc.get("live_prices") or {}).get("prices") or {}
+    out = [r["symbol"] for r in t.get("buy") or [] if (quotes.get(r["symbol"]) or {}).get("state") not in ("PASS", "FAIL")]
+    return out + [a["symbol"] for a in doc.get("actions") or [] if a.get("action") in ("SELL", "TRIM") and a.get("symbol") not in got]
+
+
 def needed(doc, now: dt.datetime) -> tuple[bool, str]:
-    """Is this the list of today, from before the open, still without live prices?"""
+    """Is this the list of today, with a row that has no live price yet?"""
     t = doc.get("todays_list") if isinstance(doc, dict) else None
     now = now.astimezone(IST)
     if not isinstance(t, dict) or doc.get("sample") is True or doc.get("synthetic") is True:
         return False, "no real list"
     if t.get("built_by_mode") != "morning" or t.get("valid_from") != now.date().isoformat():
         return False, f"the live list is a {t.get('built_by_mode')} list for {t.get('valid_from')}, not this morning's"
-    if not made_before_session(t):
-        return False, f"the list was made after the open ({t.get('published_ist')}): it takes its own prices"
     if now.time() > CLOSE:
         return False, "the market is closed"
-    if (t.get("live_guard") or {}).get("status") in DONE or (doc.get("live_prices") or {}).get("status") in DONE:
-        return False, "the prices of this list are checked"
-    return True, "a list from before the open without live prices"
+    if (doc.get("live_prices") or {}).get("status") not in DONE:
+        return True, "a list without live prices"
+    rows = unpriced(doc)
+    if rows:
+        return True, f"no live price yet for {', '.join(rows[:8])}" + (f" and {len(rows) - 8} more" if len(rows) > 8 else "")
+    return False, "the prices of this list are checked"
 
 
 def wait_seconds(now: dt.datetime) -> int:
@@ -72,17 +84,25 @@ def ticks_of(doc: dict, store, more=()) -> dict:
 
 
 def check(doc: dict, clock, ticks=None, sleep=time.sleep) -> dict:
-    """The list with its live prices -> a new document."""
+    """The list with its live prices -> a new document. Each try judges every Buy of the list again; what an earlier one found stands for a
+    row that gets no newer price."""
     from run_daily import check_prices
     new = doc
     for i in range(TRIES):
         if i:
             sleep(PAUSE_S)
-        new = copy.deepcopy(doc)
-        check_prices(new, clock().isoformat(timespec="seconds"), ticks=ticks)
+        before, new = new, copy.deepcopy(undo_live_guard(new))
+        check_prices(new, clock().isoformat(timespec="seconds"), ticks=ticks, earlier=before)
         if not needed(new, clock())[0]:
             break
     return new
+
+
+def news_in(new: dict, doc: dict) -> bool:
+    """Did this check bring a price that the list did not have?"""
+    if (new.get("live_prices") or {}).get("status") not in DONE:
+        return False
+    return (doc.get("live_prices") or {}).get("status") not in DONE or len(unpriced(new)) < len(unpriced(doc))
 
 
 def main(argv=None) -> int:
@@ -109,10 +129,15 @@ def main(argv=None) -> int:
         return 1
     import run_daily
     new = check(doc, clock, ticks_of(doc, a.store, [a.store_all] if Path(a.store_all).exists() else ()))
-    if needed(new, clock())[0] and clock().time() < T["open_check_until"]:
+    left, missing = needed(new, clock())
+    again = ""
+    if left and clock().time() < T["open_check_until"]:
         why = (new.get("live_prices") or {}).get("reason") or "no reason given"
-        print(f"no live price at {clock():%H:%M:%S} IST: {why}; asked again until {T['open_check_until']:%H:%M} IST\nseconds={AGAIN_S}\nagain=true\nchanged=false")
-        return 0
+        print(f"at {clock():%H:%M:%S} IST: {missing}: {why}; asked again until {T['open_check_until']:%H:%M} IST")
+        again = f"seconds={AGAIN_S}\nagain=true\n"
+        if not news_in(new, doc):
+            print(f"{again}changed=false")
+            return 0
     errors, dropped = run_daily.publish_gate(new)
     print("\n".join(dropped + errors[:30]))
     if not errors and run_daily.rebuild_without(new, errors, dropped):
@@ -121,7 +146,7 @@ def main(argv=None) -> int:
         print(f"RESULT FAIL {len(errors)} problem(s); {a.file} NOT written, the list of this morning stays\nchanged=false")
         return 1
     run_daily._write_json(Path(a.file), new, compact=True)
-    print("changed=true")
+    print(f"{again}changed=true")
     return 0
 
 

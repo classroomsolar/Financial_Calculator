@@ -168,7 +168,9 @@ CASE_LINE = obj({
     ["code", "check", "text", "number", "source", "asof"],
     "One line of the case against the pick, with its key number and source. number is null only on a MARKET_FALL "
     "line of a row without a close.")
-CASE_SKIP = obj({"code": {"type": "string", "enum": CASE_CODES + ["ALGO_EXIT"]}, "check": {"type": "integer"}, "reason": STR},
+CASE_SKIP = obj({"code": {"type": "string", "enum": CASE_CODES + ["ALGO_EXIT"]}, "check": {"type": "integer"}, "reason": STR,
+                 "partly_checked": {"const": True, "description": "Optional (last audit 1, 2 Jan 2027): the check was made, but not with every "
+                                                                  "paper; reason names the papers that were not read, or only in part."}},
                 ["code", "check", "reason"], "A check that could not run for missing data, and why (never guessed).")
 SECTOR_TREND = obj({
     "state": {"type": "string", "enum": ["UP", "FLAT", "FALLING", "SHORT_HISTORY", "NO_DATA"]},
@@ -201,7 +203,7 @@ SETUP_GRADE = obj({
         "The five fixed checks in this order: (1) trend clean (G147 monthly state not LONG_DOWNTREND and close above "
         "the 200-day average; trend_state / close / sma200 published), (2) sector aligned (the row's sector_trend: UP / "
         "FLAT PASS, FALLING WEAK, SHORT_HISTORY / NO_DATA MISSING), (3) not stretched (case-against check 3; pct / "
-        "p95), (4) no results or board meeting within 5 sessions (check 2), (5) volatility not in the top fifth "
+        "p95), (4) no results or board meeting on the day of the close or within 5 sessions after it (check 2), (5) volatility not in the top fifth "
         "(check 4; pct / cut). Each read from the check's own result, never the two-line display list.")),
     "weak": arr(STR), "missing": arr(STR), "incomplete": arr(STR), "text": STR,
     "display_only": {"const": True}, "basis": STR,
@@ -291,6 +293,8 @@ WATCH_ROW = obj({**ROW_PROPS, "label": {"const": "WATCH"}, "blocked_by": arr(STR
                 ["symbol", "rank", "label", "sources", "candidate_from", "news", "checks", "blocked_by", "reason",
                  "reasons", "real_trading_authorized"])
 
+KEPT_AT = dict(STR, description="Additive (last audit 1, 2 Jan 2027): only on a price kept from an earlier price check of the same morning, "
+                                "because no newer one came: the time of that check. The price is judged by it.")
 LIVE_QUOTE = obj({
     "ltp": NUM_N, "prev_close": NUM_N, "prev_close_source": STR, "upper_band": NUM_N, "quote_ts": STR_N,
     "signal_close": dict(NUM_N, description="Additive (audit 02-4, 22 Dec 2026): the close the list is built on. A "
@@ -301,7 +305,8 @@ LIVE_QUOTE = obj({
     "tool": {"type": "string", "enum": ["cm_get_equity_stocks", "cm_get_stock_quote"],
              "description": "G176 (SW-2, D115 (6)): the NSE cm-market MCP tool that gave this quote - "
                             "cm_get_equity_stocks (the market-hours universe snapshot, live_prices) or "
-                            "cm_get_stock_quote (the per-symbol fallback). Any other value fails the validator."}},
+                            "cm_get_stock_quote (the per-symbol fallback). Any other value fails the validator."},
+    "checked_ist": KEPT_AT},
     ["ltp", "prev_close", "prev_close_source", "quote_ts", "state", "why", "move_pct"],
     "One BUY row's live quote at publish time (NSE cm-market MCP: the universe snapshot cm_get_equity_stocks, else "
     "cm_get_stock_quote; field tool) and the guard's verdict; the validator re-derives state, why and move_pct from "
@@ -626,6 +631,7 @@ def apply(contract: dict) -> dict:
     # DH-2b (G150): the optional tick table inside the hand-kept tax_constants section
     props["tax_constants"]["properties"]["values"]["properties"]["nse_tick_size"] = NSE_TICK_SIZE
     # G245 (D129 (3)): the stock's DH-2b tick on each live price (hand-kept live_prices section), for SELL / TRIM limits
+    props["live_prices"]["properties"]["prices"]["additionalProperties"]["properties"]["checked_ist"] = KEPT_AT
     props["live_prices"]["properties"]["prices"]["additionalProperties"]["properties"]["nse_tick"] = dict(
         NSE_TICK, description="Optional (G245, D129 (3)): the stock's NSE tick for for_month by the DH-2b rule (raw "
                               "close on the last session of the month before the order day, tax_constants.values."

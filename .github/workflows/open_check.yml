@@ -1,8 +1,9 @@
 # The price check after the open (audit 1, P2-6; Jay's choice of 30 Dec 2026, D244). Today's list is on the site before 09:00 IST,
 # when there is no live price yet. Every finished morning run starts this job; it waits until `open_check` of
 # website/data/day_times.json (09:20 IST), takes the live prices from NSE's official cm-market MCP and puts a Buy that has
-# already moved too far under Watch (engine/ops/open_check.py: the rule of the morning run, nothing else changes). When NSE's service does
-# not answer it is asked every 5 minutes until `open_check_until` (10:00 IST, D261); every round works on the newest list.
+# already moved too far under Watch (engine/ops/open_check.py: the rule of the morning run, nothing else changes). As long as a Buy, a SELL or
+# a TRIM of the list has no price, NSE's service is asked every 5 minutes until `open_check_until` (10:00 IST, D261; last audit 1, LA02-1,
+# LA02-2); what came is published at once, and every round works on the newest list, also one that was finished after the open.
 # Started by the morning run, not by a timer: GitHub's crons come hours late, and the outside timer would need a new paste.
 # The cron below is only the fallback; the job ends in seconds when there is nothing to check.
 # Reads: branch market-data (price steps for the sell limits; without it the limits stay in paise). Writes: main, website/data/latest.json only.
@@ -70,14 +71,15 @@ jobs:
             git fetch -q origin main && git checkout -q --detach FETCH_HEAD || { sleep 10; continue; }
             python engine/ops/open_check.py run > /tmp/open_check.txt 2>&1 || { cat /tmp/open_check.txt; exit 1; }
             cat /tmp/open_check.txt; cat /tmp/open_check.txt >> "$GITHUB_STEP_SUMMARY"
-            if grep -qx 'again=true' /tmp/open_check.txt; then i=0; sleep "$(sed -n 's/^seconds=//p' /tmp/open_check.txt)"; continue; fi
-            grep -qx 'changed=true' /tmp/open_check.txt || exit 0
-            python engine/validate_latest_json.py --require 2.1 website/data/latest.json || exit 1
-            bad=$(git status --porcelain | grep -vE '^.. website/data/latest\.json$' || true)
-            if [ -n "$bad" ]; then echo "::error::refused: other files changed: $bad"; exit 1; fi
-            git add website/data/latest.json
-            git commit -q -m "data: latest.json prices after the open $(date -u +%FT%TZ)"
-            git push -q origin HEAD:main && exit 0
-            echo "main moved: try $i of 3 again from the newest list"
+            if grep -qx 'changed=true' /tmp/open_check.txt; then
+              python engine/validate_latest_json.py --require 2.1 website/data/latest.json || exit 1
+              bad=$(git status --porcelain | grep -vE '^.. website/data/latest\.json$' || true)
+              if [ -n "$bad" ]; then echo "::error::refused: other files changed: $bad"; exit 1; fi
+              git add website/data/latest.json
+              git commit -q -m "data: latest.json prices after the open $(date -u +%FT%TZ)"
+              git push -q origin HEAD:main || { echo "main moved: try $i of 3 again from the newest list"; continue; }
+            fi
+            grep -qx 'again=true' /tmp/open_check.txt || exit 0
+            i=0; sleep "$(sed -n 's/^seconds=//p' /tmp/open_check.txt)"
           done
           echo "::error::the prices after the open could not be put on main"; exit 1

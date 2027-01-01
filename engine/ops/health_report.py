@@ -437,12 +437,12 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
             notes.append(f"morning list of {today} was LATE: published {pub_at.astimezone(IST):%H:%M} IST, due by "
                          f"{due:%H:%M} IST - the outside timer or the first run did not deliver it (08-1)")
         # audit 1 (P2-6): a list from before the open gets its live prices about 5 minutes after it (open-check), or until `open_check_until`
-        without = published and open_check.needed(latest, now)[0]
+        without, missing = open_check.needed(latest, now) if published else (False, "")
         prices_missing = without and now >= dt.datetime.combine(today, T["open_check_until"], IST) + dt.timedelta(minutes=10)
         if prices_missing:
-            notes.append(f"the list of {today} has no live prices after the open (open-check did not run or found none): its rows say 'price not checked'")
+            notes.append(f"the list of {today} has rows without a live price after the open (open-check did not run or NSE gave none): {missing}")
         elif without and now >= dt.datetime.combine(today, T["open_check"], IST) + dt.timedelta(minutes=15):
-            notes.append(f"the list of {today} has no live prices yet: they are asked for again until {T['open_check_until']:%H:%M} IST (D261)")
+            notes.append(f"the list of {today} has rows without a live price: {missing}; asked for again until {T['open_check_until']:%H:%M} IST (D261)")
         checks["morning_run"] = {"state": st, "prices_after_open_missing": prices_missing, "date": today.isoformat(), "ran": bool(mo), "succeeded": bool(mo_ok),
                                  "published_late": late,
                                  "list_published": published, "replaced_by_a_later_list": superseded and not published,

@@ -644,9 +644,10 @@ def daily_buy_scenario(browser, base_doc: dict, problems: list[str], shots: Path
         {"polarity": "NEGATIVE", "category": "RESULTS", "summary": "Synthetic bad news.", "paper": "ET", "page_label": "p.3", "date": day}], "filings": [], "red_flags": [],
         "news_balance": {"POSITIVE": 0, "NEGATIVE": 1, "NEUTRAL": 0}}}}
     sample = clone(SAMPLE_DOC["todays_list"])
-    model = next(r for r in sample["buy"] if not r.get("case_against_skipped"))
+    model = {k: v for k, v in sample["buy"][0].items() if k != "case_against_skipped"}
     buy = [dict(clone(model), symbol=sym[i], name=names[i], rank=2 + i, position=i + 1, close=px[i], close_asof=day, stop_reference=round(px[i] * 0.82, 2), is_new=i == 0) for i in range(5)]
-    buy[0]["case_against_skipped"] = [{"code": "RESULTS_SOON", "check": 2, "reason": "SYNTHETIC: no record yet"}]
+    buy[0]["case_against_skipped"] = [{"code": "RESULTS_SOON", "check": 2, "reason": "SYNTHETIC: no record yet"}, {"code": "NEGATIVE_NEWS", "check": 6, "partly_checked": True,
+                                       "reason": "checked only in part: Financial Express not read; negative news in them cannot be ruled out"}]
     off = [r for r in sample["watch"] if r.get("not_good_enough")]
     ruled = [r for r in sample["watch"] if not r.get("not_good_enough")]
     before = (dt.date.fromisoformat(day) - dt.timedelta(days=1)).isoformat()
@@ -732,6 +733,7 @@ def daily_buy_scenario(browser, base_doc: dict, problems: list[str], shots: Path
         shot(page, "today_midweek", w_)
         page.locator("#tdBuy .prow > summary").first.click()
         want("Not checked today: if results or a board meeting come soon." in page.inner_text("#tdBuy") and "RESULTS" not in page.inner_text("#tdBuy"), f"{at}: a check that could not be made {page.inner_text('#tdBuy')[:600]!r}")
+        want("Checked only in part today (Financial Express not read): if the papers have bad news on it." in page.inner_text("#tdBuy"), f"{at}: a paper that was not read {page.inner_text('#tdBuy')[:600]!r}")      # last audit 1, LA02-5
         # the same answer on My money and Check a stock
         go(page, "portfolio")
         mine = [r for r in page.evaluate(PROW_JS, "#mmPlain") if r[0] == names[1]]
@@ -1903,6 +1905,10 @@ def prices_after_the_open_scenario(browser, base_doc: dict, problems: list[str])
     d1["todays_list"]["list_hash"] = "sha256:after-the-open"
     d2 = json.loads(json.dumps(d1))
     d2["live_prices"] = dict(d2.get("live_prices") or {}, checked_ist=f"{day}T09:40:00+05:30")      # the same rows, newer prices
+    up = d2["todays_list"]["buy"][0] if d2["todays_list"]["buy"] else None
+    if up:                                                  # last audit 1, LA02-7: 3% up is still a Buy, but above the range of the row
+        d2["todays_list"]["live_guard"] = {"status": "CHECKED", "quotes": {up["symbol"]: {"state": "PASS", "why": "+3.00%", "ltp": round(up["close"] * 1.03, 2),
+                                                                                          "prev_close": up["close"], "quote_ts": f"{day} 09:39:00"}}}
     srv, base = serve()
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, timezone_id="Asia/Kolkata")
     page = ctx.new_page()
@@ -1958,6 +1964,16 @@ def prices_after_the_open_scenario(browser, base_doc: dict, problems: list[str])
     if errors:
         bad.append(f"page errors {errors[:2]}")
     ctx.close(); srv.shutdown()
+    said = {}
+    for k, doc in (("before", d1), ("after", d2)):          # the same row on a page opened before and after the prices came
+        srv, base = serve(json.dumps(doc).encode("utf-8"))
+        ctx, page, errors = open_page(browser, f"{base}/index.html?today={day}&time=09:45#/today")
+        said[k] = page.evaluate("document.querySelector('#tdBuy') ? document.querySelector('#tdBuy').textContent : ''")
+        ctx.close(); srv.shutdown()
+    span = {k: re.findall(r"between Rs ([\d,.]+) and Rs ([\d,.]+)\. Lower", x)[:1] for k, x in said.items()}
+    beyond = "That is above this range: wait until it is back in it."
+    if up and (not span["before"] or span["before"] != span["after"] or beyond in said["before"] or beyond not in said["after"]):
+        bad.append(f"the price range of a Buy moved with the live price, or the row does not say that it is above it: {span} {said['after'][:600]!r}")
     problems += [f"prices after the open: {b}" for b in bad]
     return [f"prices after the open in an open tab (P11-1): {'OK' if not bad else 'FAIL'}"]
 
@@ -2263,7 +2279,8 @@ def check_b8_core(browser, base_doc: dict, problems: list[str]) -> list[str]:
                 bad.append(f"AS-54 {day}: popup '{term}' says EXPIRED too early: {vals}")
         page.evaluate("window.MMHelp.open('ppf_rate_expiry', document.body)")
         pop = page.inner_text("#helpPop")
-        if ("EXPIRED: 7.1% was valid until 2026-12-31" in pop) != (day > "2026-12-31"):
+        # last audit 1 (LA10-8): rate and end date from the file, as above; typed in, the check went red with the renewal of 1 Jan 2027
+        if (f"EXPIRED: {values['ppf_rate']['value'] * 100:g}% was valid until {end['ppf_rate']}" in pop) != (day > end["ppf_rate"]):
             bad.append(f"AS-54 {day}: PPF popup {pop[:400]!r}")
         if errors:
             bad.append(f"AS-54 {day}: errors {errors[:2]}")

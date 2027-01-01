@@ -203,10 +203,12 @@ def _uniq(xs):
 
 
 def live_prices(doc: dict, cfg: dict, checked_ist: str, *, fetch_bulk=None, fetch=None,
-                dry_run: bool = False, ticks: dict | None = None) -> tuple[dict, dict]:
+                dry_run: bool = False, ticks: dict | None = None, earlier: dict | None = None) -> tuple[dict, dict]:
     """-> (latest.json live_prices block, raw quotes {symbol: record} for the BUY guard). Never raises.
     ticks (G245, D129 (3)): {symbol: nse_tick} from the evening price store (prices.universe_ticks, the DH-2b rule);
-    a priced symbol with a tick carries it as nse_tick so the browser rounds its SELL / TRIM limit on it."""
+    a priced symbol with a tick carries it as nse_tick so the browser rounds its SELL / TRIM limit on it.
+    earlier (last audit 1, LA02-1): the latest.json that was live before; a price of its check of the same morning stands for a symbol that
+    has no newer one, with checked_ist = the time of that check."""
     from decision import todays_list as tl
     cfg = cfg if isinstance(cfg, dict) else {}
     lp = cfg.get("limit_price") or {}
@@ -272,8 +274,14 @@ def live_prices(doc: dict, cfg: dict, checked_ist: str, *, fetch_bulk=None, fetc
                     raw[s] = dict(r, tool=TOOL)
                     used_fallback = True
         miss = dict(bulk.get("missing") or {})
-        nc = {}
+        nc, n_kept = {}, 0
+        old = ((earlier or {}).get("live_prices") or {}) if tl.same_morning(earlier, t) else {}
         for s in syms:
+            was = (old.get("prices") or {}).get(s)
+            if not usable(raw.get(s)) and isinstance(was, dict):
+                block["prices"][s] = {**was, "checked_ist": was.get("checked_ist") or old.get("checked_ist")}
+                n_kept += 1
+                continue
             r = raw.get(s)
             ltp = _num((r or {}).get("ltp"))
             if not isinstance(r, dict) or r.get("error") or ltp is None or ltp <= 0:
@@ -302,6 +310,8 @@ def live_prices(doc: dict, cfg: dict, checked_ist: str, *, fetch_bulk=None, fetc
         else:
             block.update(status="PARTIAL", reason=f"{len(nc)} of {len(syms)} symbols without a usable live price: "
                                                   "their tickets say price not checked" + fb)
+        if n_kept:
+            block["reason"] += f"; {n_kept} price(s) of an earlier check this morning kept, no newer one came"
         return block, raw
     except Exception as e:                           # noqa: BLE001 - never stop or block the list
         block.update(status="NOT_CHECKED", prices={}, asked=0, not_checked_count=0, not_checked_examples={},

@@ -133,7 +133,7 @@ WEEKLY_CHECK_RULE = (
     "list after the week's last close, normally Monday's (D62). weekly_check says whether this list is one of them.")
 NOT_GOOD_ENOUGH_RULE = (
     "Buy means no 'but' (D196): a stock that passes every hard rule but has one of six points against it - results or a "
-    "board meeting within 5 sessions, price stretched, high volatility, negative news, falling sector, in no NSE quality "
+    "board meeting on the day of the close or within 5 sessions after it, price stretched, high volatility, negative news, falling sector, in no NSE quality "
     "list (with our own quality score: weaker company figures than half of the stocks) - is not a BUY. It is under WATCH as not good enough, with every reason (not_good_enough). A check that could "
     "not be made does not block; it is named. The paper portfolio does not follow this stricter rule.")
 ORDER_RULE = "BUY rows by quant rank (1 = best), then symbol A-Z. WATCH rows by rank, unranked last, then symbol."
@@ -147,11 +147,11 @@ HARD_RULES = [
     "RED_FLAG: no SUSPECTED or CONFIRMED red flag on the stock (D20).",
     "DATA: no price-gap (S4), stale-price, corporate-action or other data gate; no missing model input.",
     "DEMERGER: no unadjusted demerger under review (S12).",
-    "UNIVERSE: still in NSE's fresh Nifty 500 list while the universe status is 'changed' (G141, "
+    "UNIVERSE: on the list of companies this model follows; where that is the Nifty 500, also still in NSE's fresh list while the universe status is 'changed' (G141, "
     "UNIVERSE_REMOVED_PENDING_REVIEW until the reviewed universe file is merged).",
     "ALGO_EXIT: no algo EXIT signal of a strategy that passed its screen on the stock today (decision 25).",
-    "NOT_GOOD_ENOUGH: none of the six points that take a Buy away - results or a board meeting within 5 sessions, price "
-    "stretched, high volatility, negative news, falling sector, in no NSE quality list (D196). A check that could not be "
+    "NOT_GOOD_ENOUGH: none of the six points that take a Buy away - results or a board meeting on the day of the close or within 5 sessions after it, price "
+    "stretched, high volatility, negative news, falling sector, in no NSE quality list (with our own quality score: weaker company figures than half of the stocks) (D196). A check that could not be "
     "made does not block; it is named (D198).",
 ]
 BLOCK_TEXT = {
@@ -970,15 +970,62 @@ def _rank_key(r):
     return (r.get("rank") is None, r.get("rank") or 0, r.get("symbol"))
 
 
+def same_morning(earlier, t) -> dict | None:
+    """The todays_list of `earlier` when it is a morning list for the same day on the same close as t, else None."""
+    e = (earlier or {}).get("todays_list") if isinstance(earlier, dict) else None
+    if not isinstance(e, dict) or not isinstance(t, dict) or earlier.get("sample") is True or earlier.get("synthetic") is True:
+        return None
+    same = all(t.get(k) and e.get(k) == t.get(k) for k in ("valid_from", "signal_close"))
+    return e if same and e.get("built_by_mode") == t.get("built_by_mode") == "morning" else None
+
+
+def kept_quotes(earlier, t) -> dict:
+    """Last audit 1 (LA02-1, LA02-2): the quotes an earlier price check of the same morning could use, {symbol: raw quote with
+    checked_ist = the time of that check}. They stand until NSE gives a newer price, so a Buy that had moved too far does not come back
+    with the next list while NSE is silent."""
+    lg = (same_morning(earlier, t) or {}).get("live_guard")
+    out = {}
+    for s, q in ((lg or {}).get("quotes") or {}).items():
+        if isinstance(q, dict) and q.get("state") in ("PASS", "FAIL"):
+            own = str(q.get("prev_close_source") or "").startswith("quote")
+            out[s] = {"ltp": q.get("ltp"), "prev_close_quote": q.get("prev_close") if own else None, "upper_band": q.get("upper_band"),
+                      "quote_ts": q.get("quote_ts"), "error": None, "tool": q.get("tool"), "checked_ist": q.get("checked_ist") or lg.get("checked_ist")}
+    return out
+
+
+def undo_live_guard(doc: dict) -> dict:
+    """A copy of doc with its list as it was before the live-price guard, so that a later check can be made on all of its Buys."""
+    t = copy.deepcopy(doc.get("todays_list") or {})
+    moved = [r for r in t.get("watch") or [] if r.get("blocked_by") == [PRICE_MOVED_CODE]]
+    watch = [r for r in t.get("watch") or [] if r.get("blocked_by") != [PRICE_MOVED_CODE]]
+    for r in moved:
+        r["label"], r["blocked_by"] = "BUY", []
+    buy = sorted(list(t.get("buy") or []) + moved, key=_rank_key)
+    for i, r in enumerate(buy, start=1):
+        r["position"] = i
+        r["reasons"] = [x for x in r.get("reasons") or [] if x.get("layer") != "LIVE_PRICE"]
+    mark_new(buy, t.get("previous_list") or {})
+    t["buy"], t["watch"] = buy, watch
+    t.pop("live_guard", None)
+    new = {**doc, "todays_list": t}
+    for r in buy:
+        r["checks"] = checks_passed(check_inputs(new, r["symbol"], t.get("news_status")))
+        r["reason"] = reason_line("BUY", r)
+    case_against.recount_sectors(buy, buy, doc)
+    t["counts"] = list_counts(buy, t["watch"], t.get("previous_list"))
+    t["list_hash"] = recompute_hash(t)
+    return new
+
+
 def apply_live_guard(doc: dict, raw_quotes: dict | None, cfg: dict, checked_ist: str, *, applies: bool,
-                     why_not: str | None = None, status_if_not: str = "NOT_APPLICABLE") -> dict:
+                     why_not: str | None = None, status_if_not: str = "NOT_APPLICABLE", kept: dict | None = None) -> dict:
     """The publish-time guard on doc["todays_list"] -> a NEW todays_list (doc is not changed).
 
     applies False: only the live_guard block (status_if_not, reason why_not), rows unchanged. applies True: every
     BUY row gets its quote record (raw_quotes[symbol] = {ltp, prev_close, upper_band, quote_ts, error}); a FAIL row
-    becomes WATCH PRICE_MOVED_TOO_FAR; pills, reason lines, counts, positions and list_hash are worked out again.
-    The guard never adds a BUY and never touches a WATCH row."""
-    import copy
+    becomes WATCH PRICE_MOVED_TOO_FAR; pills, reason lines, crowded-sector lines, counts, positions and list_hash are worked out again.
+    The guard never adds a BUY and never touches a WATCH row. kept = kept_quotes(): a row without a usable new quote goes by the one of
+    an earlier check, judged at the time of that check (its record carries checked_ist)."""
     t = copy.deepcopy(doc.get("todays_list") or {})
     block = {"status": status_if_not, "reason": why_not, "source": LIVE_GUARD_SOURCE, "checked_ist": checked_ist,
              "rule": LIVE_GUARD_RULE, "config": guard_config_view(cfg), "quotes": {}, "moved": []}
@@ -987,10 +1034,9 @@ def apply_live_guard(doc: dict, raw_quotes: dict | None, cfg: dict, checked_ist:
             block.update(status="NOT_APPLICABLE", reason="no BUY row to check")
         t["live_guard"] = block
         return t
-    raw_quotes = raw_quotes or {}
-    for r in t["buy"]:
-        sym = r["symbol"]
-        raw = dict(raw_quotes.get(sym) or {"error": "no reply"})
+    raw_quotes, kept = raw_quotes or {}, kept or {}
+
+    def record(r, raw):
         prev, src = _num(raw.get("prev_close_quote")), "quote preClosePrice"
         if prev is None or prev <= 0:
             prev, src = _num(r.get("close")), f"signal close {r.get('close_asof') or t.get('signal_close')}"
@@ -1000,13 +1046,23 @@ def apply_live_guard(doc: dict, raw_quotes: dict | None, cfg: dict, checked_ist:
                "error": (str(raw["error"])[:120] if raw.get("error") else None),
                "tool": raw.get("tool") if raw.get("tool") in ("cm_get_equity_stocks", "cm_get_stock_quote")
                else "cm_get_stock_quote"}
-        ev = guard_eval(rec, cfg, checked_ist)
+        ev = guard_eval(rec, cfg, raw.get("checked_ist") or checked_ist)
         rec.update(state=ev["state"], why=ev["why"], move_pct=ev["move_pct"])
-        block["quotes"][sym] = rec
+        if raw.get("checked_ist"):
+            rec["checked_ist"] = raw["checked_ist"]
+        return rec
+    for r in t["buy"]:
+        rec = record(r, dict(raw_quotes.get(r["symbol"]) or {"error": "no reply"}))
+        if rec["state"] == "NOT_CHECKED" and r["symbol"] in kept:
+            old = record(r, kept[r["symbol"]])
+            rec = old if old["state"] != "NOT_CHECKED" else rec
+        block["quotes"][r["symbol"]] = rec
     block["status"] = guard_status([q["state"] for q in block["quotes"].values()])
+    old = sorted(s for s, q in block["quotes"].items() if q.get("checked_ist"))
     block["reason"] = {"CHECKED": "every BUY row was checked against its live quote",
                        "PARTIAL": "some quotes failed: those rows say price not checked",
-                       "NOT_CHECKED": "no live quote could be used: check the live price yourself"}[block["status"]]
+                       "NOT_CHECKED": "no live quote could be used: check the live price yourself"}[block["status"]] + (
+        f"; no newer price came for {', '.join(old)}: the one of the earlier check this morning stands" if old else "")
     t["live_guard"] = block
     doc2 = {**doc, "todays_list": t}
     asof_day = str(checked_ist)[:10]
@@ -1032,6 +1088,7 @@ def apply_live_guard(doc: dict, raw_quotes: dict | None, cfg: dict, checked_ist:
         r["position"] = i
     watch = sorted(list(t.get("watch") or []) + moved, key=_rank_key)
     block["moved"] = sorted(r["symbol"] for r in moved)
+    case_against.recount_sectors(buy + moved, buy, doc)          # last audit 1 (LA02-6): "N of today's BUY rows" are the ones that are left
     t["buy"], t["watch"] = buy, watch
     t["counts"] = list_counts(buy, watch, t.get("previous_list"))
     t["list_hash"] = recompute_hash(t)
@@ -1039,13 +1096,15 @@ def apply_live_guard(doc: dict, raw_quotes: dict | None, cfg: dict, checked_ist:
 
 
 def publish_guard(doc: dict, *, cfg: dict | None, checked_ist: str, fetch=None, dry_run: bool = False,
-                  prefetched: dict | None = None) -> dict:
+                  prefetched: dict | None = None, earlier: dict | None = None) -> dict:
     """run_daily.py's publish-time hook (morning run only). Returns the todays_list to publish. Never raises: any
     error -> the list as built plus live_guard NOT_CHECKED with the reason (the list is never blocked).
     prefetched (SW-2, G074): the raw quotes of the live_prices snapshot (live_quotes.live_prices); a BUY row with a
-    fresh one there is not asked again, the rest one by one with fetch (cm_get_stock_quote) as before."""
+    fresh one there is not asked again, the rest one by one with fetch (cm_get_stock_quote) as before.
+    earlier (last audit 1, LA02-2): the latest.json that was live before; its usable quotes of the same morning stand in (kept_quotes)."""
     t = doc.get("todays_list")
     try:
+        kept = {} if dry_run else kept_quotes(earlier, t)
         cfg = cfg or {}            # engine/config/live_guard.json, read by live_quotes.load_cfg (no file I/O here)
         if dry_run:
             return apply_live_guard(doc, None, cfg, checked_ist, applies=False,
@@ -1062,14 +1121,14 @@ def publish_guard(doc: dict, *, cfg: dict | None, checked_ist: str, fetch=None, 
             if isinstance(r, dict) and not r.get("error") and quote_fresh(r.get("quote_ts"), cfg, checked_ist)[0]:
                 pre[s] = r
         rest = [s for s in syms if s not in pre]
-        if fetch is None and not pre:
+        if fetch is None and not pre and not kept:
             return apply_live_guard(doc, None, cfg, checked_ist, applies=False, status_if_not="NOT_CHECKED",
                                     why_not="no quote source in this run: check the live price yourself")
         cap = int(_num(cfg.get("max_symbols")) or 0)
         quotes = dict(pre)
         if rest and fetch is not None:
             quotes.update(fetch(rest[:cap] if cap else rest, cfg) or {})
-        return apply_live_guard(doc, quotes, cfg, checked_ist, applies=True)
+        return apply_live_guard(doc, quotes, cfg, checked_ist, applies=True, kept=kept)
     except Exception as e:  # noqa: BLE001 - never stop or block the list
         try:
             return apply_live_guard(doc, None, cfg or {}, checked_ist, applies=False, status_if_not="NOT_CHECKED",

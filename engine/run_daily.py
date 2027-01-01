@@ -488,6 +488,10 @@ def rebuild_without(doc: dict, errors: list[str], lines: list[str]) -> set:
     if any(ln.startswith("WARNING optional display field news_basis dropped") for ln in lines) and any(
             "RED_FLAG_CHECK_INCOMPLETE" in e for e in errors):
         out.add("papers")
+    # last audit 1 (LA02-3): a fault in the algo part costs the algo part, never the list; every Buy then says that the exit signals are missing
+    core = [e for e in errors if display_field_of(e) is None]
+    if core and all(re.match(r"FAIL (contract \$\.)?algo\b", e) for e in core):
+        out.add("algo")
     return out
 
 
@@ -496,9 +500,10 @@ DRY_RUN_FOLDER_FLAGS = (("--store", "store"), ("--news-facts", "news_facts"), ("
                         ("--filings-facts", "filings_facts"))
 
 
-def check_prices(doc: dict, checked: str, *, ticks: dict | None = None, dry_run: bool = False) -> None:
+def check_prices(doc: dict, checked: str, *, ticks: dict | None = None, dry_run: bool = False, earlier: dict | None = None) -> None:
     """The live prices and the live-price guard on a finished morning list, in place: by the morning run itself, and by
-    engine/ops/open_check.py about 5 minutes after the open for a list from before it (audit 1, P2-6). Never raises."""
+    engine/ops/open_check.py about 5 minutes after the open for a list from before it (audit 1, P2-6). Never raises. earlier = the
+    latest.json that was live before: what its check of the same morning found stands until a newer price comes (last audit 1, LA02-2)."""
     from decision import live_quotes, todays_list as tl_mod
     lg_cfg = live_quotes.load_cfg()
     sources = doc["pipeline_status"]["sources"]
@@ -507,7 +512,7 @@ def check_prices(doc: dict, checked: str, *, ticks: dict | None = None, dry_run:
     raw_live = {}
     try:
         lp, raw_live = live_quotes.live_prices(doc, lg_cfg, checked, fetch_bulk=live_quotes.fetch_bulk,
-                                               fetch=live_quotes.fetch, dry_run=dry_run, ticks=ticks)
+                                               fetch=live_quotes.fetch, dry_run=dry_run, ticks=ticks, earlier=earlier)
         doc["live_prices"] = lp
         sources["live_prices"] = {
             "status": {"CHECKED": "ok", "PARTIAL": "stale", "NOT_CHECKED": "failed"}.get(lp["status"], "disabled"),
@@ -521,7 +526,7 @@ def check_prices(doc: dict, checked: str, *, ticks: dict | None = None, dry_run:
             "status": "failed", "asof": None, "error": f"live prices not built ({type(e).__name__}: {str(e)[:120]})"}
         print(f"WARNING live prices not built ({type(e).__name__}); tickets say price not checked")
     doc["todays_list"] = tl_mod.publish_guard(doc, cfg=lg_cfg, checked_ist=checked, fetch=live_quotes.fetch,
-                                              dry_run=dry_run, prefetched=raw_live)
+                                              dry_run=dry_run, prefetched=raw_live, earlier=earlier)
     st_tl = sources.get("todays_list")
     if isinstance(st_tl, dict) and st_tl.get("status") == "ok":
         st_tl.update(buy=doc["todays_list"]["counts"]["buy"], watch=doc["todays_list"]["counts"]["watch"],
@@ -668,7 +673,8 @@ def main(argv=None) -> int:
         # whose list is published in market hours; a failed quote says "price not checked" and never blocks the list.
         if mode == "morning" and isinstance(doc.get("todays_list"), dict):
             checked = (dt.datetime.fromisoformat(a.now).astimezone(IST) if a.now else dt.datetime.now(IST))
-            check_prices(doc, checked.isoformat(timespec="seconds"), ticks=res.get("live_ticks"), dry_run=a.dry_run)
+            check_prices(doc, checked.isoformat(timespec="seconds"), ticks=res.get("live_ticks"), dry_run=a.dry_run,
+                         earlier=previous_doc(out, dry_run=a.dry_run))
         if a.red_flags_out:
             redfeed.write(res["red_flags_doc"], a.red_flags_out)
         errors, dropped = publish_gate(doc)            # AR-E19: optional display fields never stop the list

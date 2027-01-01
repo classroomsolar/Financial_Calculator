@@ -10,7 +10,7 @@ case_against(row, ctx, max_lines=2) -> [line]; each line {code, check, text, num
 a FIXED order and the first `max_lines` that apply are shown:
   1 RED_FLAG / EXPERT_SELL   a red flag of either level on the symbol (red_flags[], D20), else an expert SELL /
                              REDUCE call in the stock's news window (stock_news, with paper, page and date)
-  2 RESULTS_SOON             results or a board meeting within RESULTS_SESSIONS sessions (dated events from the
+  2 RESULTS_SOON             results or a board meeting on the day of the close (number 0) or within RESULTS_SESSIONS sessions after it (dated events from the
                              NSE Board Meetings feed, NR-2 / G173; a notice without a date, a missing record or one
                              shorter than events_cover_days -> skipped with the reason, never guessed)
   3 STRETCHED                the close's distance above its 50-day average is in the top 5% of the stock's own
@@ -67,6 +67,7 @@ CHECK_OF = {"RED_FLAG": 1, "EXPERT_SELL": 1, "RESULTS_SOON": 2, "STRETCHED": 3, 
 # registered line below (top 5% of the stock's own history), the number Jay fixed on 25 Dec 2026 after BL-1.
 BUY_BLOCKERS = ("RESULTS_SOON", "STRETCHED", "HIGH_VOLATILITY", "NEGATIVE_NEWS", "SECTOR_AGAINST", "MOMENTUM_ONLY")
 SELL_CALLS = ("SELL", "REDUCE")
+MAIN_PAPERS = ("BS", "FE")          # D213: the two papers Jay uploads on every trading day
 # Fixed settings (G145 spec values; D85: registered before use, never tuned after)
 SETTINGS = {"results_sessions": 5, "stretch_ma": 50, "stretch_top_share": 0.05, "stretch_history_max": 1260,
             "stretch_history_min": 250, "atr_n": 14, "atr_top_share": 0.20, "atr_universe_min": 20,
@@ -79,7 +80,7 @@ RULE = ("Case against each BUY (G145, Jay's addition S2, D85; D196): checks 2, 3
         "take the Buy away; such a stock is under WATCH as not good enough, with every reason. The other checks are "
         "display only. A BUY row shows one or two lines on why the pick could go wrong - the "
         "first two of nine checks in a fixed order: (1) a red flag or an expert SELL call on the stock; (2) results "
-        "or a board meeting within 5 sessions; (3) price stretched - its distance above the 50-day average in the top "
+        "or a board meeting on the day of the close or within 5 sessions after it; (3) price stretched - its distance above the 50-day average in the top "
         "5% of its own history in the store (at most 5 years); (4) high volatility - ATR(14) / close in the top fifth "
         "of the universe (where the list has a trading limit in rupees: of the stocks above it), with the rupee distance to the D22b stop; (5) NIFTY 50 within 2% of its 200-day EMA; (6) a "
         "negative news fact on the stock; (7) sector against - the sector's NSE index (or the average of its stocks, "
@@ -105,6 +106,27 @@ def _line(code, text, number, source, asof) -> dict:
 
 def _skip(code, reason) -> dict:
     return {"code": code, "check": CHECK_OF[code], "reason": reason}
+
+
+def _partly(code, papers: list, what: str) -> dict:
+    """Last audit 1 (LA02-5): the check was made, but not with every paper: partly_checked tells it from a check not made at all."""
+    return {**_skip(code, f"checked only in part: {', '.join(papers)}; {what} cannot be ruled out"), "partly_checked": True}
+
+
+def papers_not_read(news: dict) -> list[str]:
+    """['Financial Express not read', 'Business Standard read only in part (12 of 20 pages)'] of today's edition. Business Standard and
+    Financial Express always count (D213); every other paper or magazine only when it was there and was not read in full: one that was
+    not uploaded is no gap."""
+    out = []
+    for s in news.get("sources") or []:
+        if not isinstance(s, dict) or s.get("kind") not in ("paper", "magazine") or s.get("status") == "READ":
+            continue
+        if s.get("source") not in MAIN_PAPERS and s.get("reader_status") in (None, "MISSING", "NOT_RUN"):
+            continue
+        name, n, of = s.get("name") or s.get("source"), s.get("pages_read"), s.get("pages_total")
+        out.append(f"{name} not read" if s.get("status") != "PARTIAL" else
+                   f"{name} read only in part" + (f" ({n} of {of} pages)" if n is not None and of else ""))
+    return out
 
 
 def _cite(x: dict) -> str:
@@ -144,6 +166,8 @@ def _check1(sym, c, out, skipped):
                          len(calls), "branch news-facts: " + _cite(x), x.get("date")))
     elif c.get("news_overall") == "MISSING":
         skipped.append(_skip("EXPERT_SELL", "today's newspapers were not read, so a SELL call cannot be ruled out"))
+    elif c.get("papers_not_read"):
+        skipped.append(_partly("EXPERT_SELL", c["papers_not_read"], "a SELL call in them"))
 
 
 def _check2(sym, row, c, out, skipped):
@@ -162,13 +186,19 @@ def _check2(sym, row, c, out, skipped):
     window = list(nxt[:n])
     # audit 1 (P2-1): every day after the signal close up to the last session of the window, also a Saturday, a Sunday or a
     # holiday: many banks meet on a Saturday. The number is the first session on which the price can answer
+    # last audit 1 (LA02-4): and the day of the signal close itself. Many companies speak after 15:30, then the price answers on the next
+    # session, which is the day of this list. Its number is 0
     after = str(c.get("asof") or "")[:10]
     hits = sorted((e for e in ev.get(sym) or [] if isinstance(e, dict) and isinstance(e.get("date"), str)
-                   and (e["date"] in window or after and after < e["date"] <= window[-1])), key=lambda e: e["date"])
+                   and (e["date"] in window or after and after <= e["date"] <= window[-1])), key=lambda e: e["date"])
     if hits:
         e = hits[0]
-        k = next(i for i, d in enumerate(window, 1) if d >= e["date"])
         what = "Results" if e.get("kind") == "RESULTS" else "Board meeting"
+        if e["date"] == after:
+            out.append(_line("RESULTS_SOON", f"{what} on {after}, the day of this close: if the news came after 15:30 IST, the price answers only on "
+                                             f"{window[0]}, and it can jump either way.", 0, str(e.get("source") or "NSE filings"), c.get("asof")))
+            return
+        k = next(i for i, d in enumerate(window, 1) if d >= e["date"])
         when = (f"{what} on {e['date']}, {k} session(s) after the signal close: the price can jump either way on the day."
                 if e["date"] in window else
                 f"{what} on {e['date']}, a day without trading; the price can jump either way on {window[k - 1]}, {k} session(s) "
@@ -240,7 +270,7 @@ def _check4(sym, row, c, out, skipped):
         else:
             tail = "; the D22b stop is not available (no close)"
         out.append(_line("HIGH_VOLATILITY", f"High volatility: ATR(14) {_rs(atr)} = {pct:.2f}% of the close, in the "
-                                            f"top fifth of the universe (cut-off {cut:.2f}%, {st.get('atr_n')} "
+                                            f"top fifth of {st.get('atr_group') or 'the universe'} (cut-off {cut:.2f}%, {st.get('atr_n')} "
                                             f"stocks){tail}.", pct, str(st.get("source")), st.get("asof")))
 
 
@@ -267,7 +297,7 @@ def _check_sector_crowded(row, c, out, skipped):
     if n >= SETTINGS["sector_min_picks"]:
         out.append(_line("SECTOR_CROWDED", f"Crowded sector: {n} of today's BUY rows are in {sec}; one sector-wide "
                                            "fall would hit them together (the D21 sector cap still applies).", n,
-                         "todays_list.buy[] sector (NSE Nifty 500 list)", c.get("asof")))
+                         "todays_list.buy[] sector", c.get("asof")))
 
 
 def _check_momentum_only(sym, c, out, skipped):
@@ -306,6 +336,8 @@ def _check_negative_news(sym, c, out, skipped):
                          "branch news-facts: " + _cite(x), x.get("date")))
     elif c.get("news_overall") == "MISSING":
         skipped.append(_skip("NEGATIVE_NEWS", "today's newspapers were not read, so negative news cannot be ruled out"))
+    elif c.get("papers_not_read"):
+        skipped.append(_partly("NEGATIVE_NEWS", c["papers_not_read"], "negative news in them"))
 
 
 def _check_sector_against(row, c, out, skipped):
@@ -388,6 +420,22 @@ def sector_counts(rows: list[dict]) -> dict:
     return counts
 
 
+def recount_sectors(rows: list[dict], buy: list[dict], doc: dict) -> None:
+    """Last audit 1 (LA02-6): check 8 again on published rows after the live-price guard took a Buy away (or a later price brought it
+    back); in place. Only the crowded-sector line changes, with the fallback line when nothing else is left. A row without lines (its
+    check faulted) stays as it is."""
+    ctx = {"asof": doc.get("data_asof"), "sector_counts": sector_counts(buy),
+           "stop_pct": _num((doc.get("sell_rules") or {}).get("stop_loss_from_entry_pct"))}
+    for r in rows:
+        lines = r.get("case_against")
+        if not isinstance(lines, list) or any(k.get("code") == "SECTOR_CROWDED" for k in r.get("case_against_skipped") or []):
+            continue
+        new: list[dict] = []
+        _check_sector_crowded(r, ctx, new, [])
+        rest = [x for x in lines if x.get("code") not in ("SECTOR_CROWDED", "MARKET_FALL")]
+        r["case_against"] = sorted(rest + new, key=lambda x: x["check"])[:2] or [fallback(r, ctx)]
+
+
 def case_against(row: dict, ctx: dict, max_lines: int = 2) -> list[dict]:
     """The first `max_lines` lines that apply, in the fixed order; the MARKET_FALL line when none applies."""
     return case_against_detail(row, ctx, max_lines)["lines"]
@@ -444,7 +492,7 @@ def context(doc: dict, *, buy_rows: list[dict], stock_news: dict | None, news: d
         overall = "MISSING"
     return {"asof": doc.get("data_asof"), "red_flags": rf,
             "stock_news": None if stock_news is None else (stock_news.get("symbols") or {}),
-            "news_overall": overall, "edition": news.get("edition"), "events": events, "events_note": events_note,
+            "news_overall": overall, "papers_not_read": papers_not_read(news), "edition": news.get("edition"), "events": events, "events_note": events_note,
             "next_sessions": next_sessions, "regime": doc.get("regime") or {}, "sector_counts": sector_counts(buy_rows),
             "watchlist": {w["symbol"]: w for w in doc.get("watchlist") or [] if isinstance(w, dict) and w.get("symbol")},
             "algo_missing": algo_missing(doc), "stats": case_stats, "sector_trends": sector_trends, "stop_pct": _num((doc.get("sell_rules") or {}).get("stop_loss_from_entry_pct"))}
@@ -514,5 +562,6 @@ def price_stats(bars_by_symbol: dict, asof: str, *, source: str, cuts: dict | No
     need = SETTINGS["atr_universe_min"]
     cut = _rank_value(atr_vals, SETTINGS["atr_top_share"]) if len(atr_vals) >= need else None
     return {"asof": asof, "source": source, "symbols": out, "atr_cut_pct": cut, "atr_n": len(atr_vals),
+            "atr_group": "the universe" if cut_base is None else "the stocks with enough daily trading",       # last audit 1 (LA02-9)
             "atr_reason": None if cut is not None else f"too few stocks with an ATR ({len(atr_vals)} of {need})",
             "settings": dict(SETTINGS)}

@@ -2349,10 +2349,12 @@
     return { ok: true, price: price, uses_live: useLive, basis: c.basis || 'judgement', text: text };
   }
   // D261: the two prices between which a Buy may be placed, so that he can check it in his broker app when NSE gave no live price:
-  // high = the buy limit of the order (gttNumbers), low = the last close less down_move_pct, the fall at which the live-price guard
-  // takes a Buy away (engine/config/live_guard.json; a test keeps the two equal). null = not known.
+  // high = the last close x prev_close_factor on the NSE tick (gttNumbers day_limit), low = the last close less down_move_pct, the fall at
+  // which the live-price guard takes a Buy away (engine/config/live_guard.json; a test keeps the two equal). null = not known.
+  // Last audit 1 (LA02-7, LA11-1): the range stands the whole day, so it hangs on the last close alone. Before, the price of 09:20 pulled
+  // its upper end down, on 1 Jan 2027 below the last close for 6 of 14 Buys. The order's own limit keeps the live price.
   function buyRange(gtt, prevClose, cfg) {
-    var c = cfg || LIMIT_CFG, p = num(prevClose), d = num(c.down_move_pct), high = gtt && gtt.ok ? num(gtt.buy_limit) : null;
+    var c = cfg || LIMIT_CFG, p = num(prevClose), d = num(c.down_move_pct), high = gtt && gtt.ok ? num(gtt.day_limit) : null;
     if (p === null || p <= 0 || d === null || high === null) return null;
     var low = floor2(p * (1 - d / 100));
     return low < high ? { low: low, high: high, down_pct: d } : null;
@@ -2679,13 +2681,14 @@
     if (sp === null || !(sp > 0) || sp >= 100) return { ok: false, reason: 'STOP_RULE_MISSING', buy_limit: lim.price };
     var tt = validTickTable(tickTable) ? tickTable : null;
     var tick = tt ? tickFor(lim.price, tt) : null, buy = tt ? floorTo(lim.price, tick) : lim.price;
+    var dayRaw = safeLimit('BUY', prevClose, null, limitCfg).price, day = tt ? floorTo(dayRaw, tickFor(dayRaw, tt)) : dayRaw;      // the same limit from the last close alone (buyRange)
     var raw = buy * (1 - sp / 100), stick = tt ? tickFor(raw, tt) : null, stop = ceilTo(raw, stick || 0.01);
     var notes = [];
     if (!lim.uses_live) notes.push('From the previous close (no live price in the list): check the live price first.');
     notes.push(tt ? 'Rounded to the NSE tick ' + tick + ' (' + tickSourceLabel(tt.source) + ', ' + (tt.bands.length === 1 ? 'set from the close of ' : '') + tt.asof + ').' :
       (typeof tickNote === 'string' && tickNote ? tickNote + ' (tick size not loaded)' :
         "The stock's NSE tick is not known (tick size not loaded): rounded to paise; your broker app may ask for the NSE tick."));
-    return { ok: true, buy_limit: buy, stop_trigger: stop, uses_live: lim.uses_live, basis: lim.basis, tick: tick, stop_tick: stick, tick_loaded: !!tt,
+    return { ok: true, buy_limit: buy, day_limit: day, stop_trigger: stop, uses_live: lim.uses_live, basis: lim.basis, tick: tick, stop_tick: stick, tick_loaded: !!tt,
       stop_pct: sp, note: notes.join(' '),
       text: 'GTT numbers: buy limit ' + buy.toFixed(2) + ', stop trigger ' + stop.toFixed(2) + ' (' + sp + '% below the buy limit, D22b; a GTT does not trail, move it up yourself). ' + notes.join(' ') };
   }
@@ -3756,7 +3759,7 @@
     return l.filter(function (x) { return x && typeof x === 'object'; }).map(function (x) {
       var n = num(x.number), p = shortPct(n);
       switch (x.code) {
-        case 'RESULTS_SOON': return n === null ? 'Results or a board meeting come soon.' : 'Results or a board meeting in ' + plural(n, 'trading day', 'trading days') + '.';
+        case 'RESULTS_SOON': return n === null ? 'Results or a board meeting come soon.' : n === 0 ? 'Results or a board meeting on the day of this price: the price may answer only on the next trading day.' : 'Results or a board meeting in ' + plural(n, 'trading day', 'trading days') + '.';
         case 'STRETCHED': return p === null ? 'Its price has run far ahead of its 50-day average.' : 'Its price has run far ahead: ' + p + ' above its 50-day average.';
         case 'HIGH_VOLATILITY': return 'Its price swings more than most' + (p === null ? '.' : ': about ' + p + ' a day.');
         case 'NEGATIVE_NEWS': return /not trusted/.test(String(x.source || '')) ? 'Bad news in the papers, but today\'s papers could not be trusted.' : 'Bad news in the papers.';
@@ -3770,9 +3773,12 @@
   var CHECK_WORDS = { EXPERT_SELL: 'if an expert says sell', RESULTS_SOON: 'if results or a board meeting come soon', STRETCHED: 'if its price has run far ahead', HIGH_VOLATILITY: 'if its price swings more than most',
     REGIME_NEAR: 'if the market is near its line', NEGATIVE_NEWS: 'if the papers have bad news on it', SECTOR_AGAINST: 'if its sector is falling', SECTOR_CROWDED: 'if many Buy names are in its sector', MOMENTUM_ONLY: 'if its quality is good enough',
     ALGO_EXIT: 'if a trading rule says sell' };
+  // Last audit 1 (LA02-5): a check made without every paper (partly_checked) has a sentence of its own that names the papers.
   function notCheckedText(skipped) {
-    var w = (Array.isArray(skipped) ? skipped : []).filter(function (k) { return k && k.code; }).map(function (k) { return CHECK_WORDS[k.code] || 'one more check'; });
-    return w.length ? 'Not checked today: ' + (w.length > 1 ? w.slice(0, -1).join(', ') + ', and ' + w[w.length - 1] : w[0]) + '.' : '';
+    var all = (Array.isArray(skipped) ? skipped : []).filter(function (k) { return k && k.code; }), part = all.filter(function (k) { return k.partly_checked === true; });
+    var words = function (l) { var w = l.map(function (k) { return CHECK_WORDS[k.code] || 'one more check'; }); return (w.length > 1 ? w.slice(0, -1).join(', ') + ', and ' + w[w.length - 1] : w[0]) + '.'; };
+    var none = all.filter(function (k) { return k.partly_checked !== true; }), why = part.length ? /^checked only in part: ([^;]+);/.exec(String(part[0].reason || '')) : null;
+    return [none.length ? 'Not checked today: ' + words(none) : '', part.length ? 'Checked only in part today' + (why ? ' (' + why[1] + ')' : '') + ': ' + words(part) : ''].filter(Boolean).join(' ');
   }
   // D197: "To buy" = the BUY rows of stocks he does not own, and of owned stocks whose own verdict is BUY. own = {symbol: verdict of
   // the stock}. A stock with Sell, Sell some, Wait or Keep stands in his own part with its own word and reason. A new list object.

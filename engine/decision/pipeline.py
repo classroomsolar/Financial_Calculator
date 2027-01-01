@@ -371,7 +371,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     the algo strategies (their edge is measured on the 500 only, D256 (3)), the average that stands in for a sector without an NSE index
     (D256 (4)), and the line for high volatility (above the trading limit, D244 (1)). Leaving the Nifty 500 is then no reason against a Buy.
 
-    leave_out (audit 1, P3-9, P3-11): parts the publish gate refused, "papers" (today's reading record) or "scorecard". The list is
+    leave_out (audit 1, P3-9, P3-11): parts the publish gate refused, "papers" (today's reading record), "scorecard" or "algo" (last audit 1, LA02-3). The list is
     then worked out from the start as if they were not there, so nothing in it still rests on them.
 
     quality_scores: {symbol: engine/quality_lists.score() entry}; default = the newest committed NSE Indices
@@ -932,7 +932,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     if every:                                         # the algo part as with the 500: its own screen too (the lowest 10% of them go)
         kept = {s for s, r in prices.liquidity_screen(ps, in_500, asof)["by_symbol"].items() if r["status"] == "KEEP"}
         algo_scored = [r for r in scored if r["symbol"] in kept]
-    algo_sec, algo_side, status["algo_engine"] = _algo_section(
+    from algo import live as algo_live
+    algo_sec, algo_side, status["algo_engine"] = algo_live.not_available(
+        asof, "its part of the list failed the list's own check, so it was left out") if "algo" in leave_out else _algo_section(
         ps=ps, asof=asof, scored=algo_scored, universe=in_500, meta=meta, model=model, regime_state=reg["state"],
         nnb=nnb, paused=paused, flags_by=flags_by, price_flags=price_flags, ledger_dir=ledger_dir, mode=mode,
         persist=persist, label=label, stats_file=algo_stats_file, data_gate=data_gate, removed=removed)

@@ -547,9 +547,12 @@ def build(*, store_ps=None, data: AlgoData | None = None, asof: str, eligible: s
         if k not in seen:
             seen.add(k)
             closed_u.append(c if (c.get("since") or "") >= cut else {q: c.get(q) for q in CLOSED_SHORT_KEYS})
-    recent = [c for c in closed_u if c["since"] >= cut]
+    # last audit 1 (LA02-3 = LA12-9): a row that was already shortened never comes back among the full ones. That happened when the store ends a
+    # session before the evening run that wrote the file (the fallback store): the 10 sessions then reach back further, and the whole list was refused
+    recent = [c for c in closed_u if c["since"] >= cut and c.get("side")]
     # AS-46 here too: whoever bought on the day of a CANCELLED signal must still see its stop
-    closed_rows = [{**c, "state": "STOPPED" if c["state"] == "CANCELLED" else c["state"]} for c in closed_u if c["since"] < cut]
+    closed_rows = [{**{q: c.get(q) for q in CLOSED_SHORT_KEYS}, "state": "STOPPED" if c["state"] == "CANCELLED" else c["state"]}
+                   for c in closed_u if c["since"] < cut or not c.get("side")]
     still.sort(key=lambda o: (o["strategy"], o["symbol"]))
     open_rows = []
     for o in [] if open_error else still + recent:
