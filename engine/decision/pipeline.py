@@ -780,6 +780,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     # ---------- 7. ledger, fills, decisions ----------
     start_value = float(model["paper_ledger"]["start_value_inr"])
     actions, orders, fills, to_persist, catch_up = [], [], [], [], None
+    stopped = []                                    # LA12-5: waiting BUYs cancelled before the open
     lost, late = [], {}                             # P12-1: closes no run recorded, and the stop-losses that fired on them
     no_slot = []                                    # 01-2: BUYs of a repeat run left out, the slots are taken
     data_gaps = []                                  # G033: this weekly check's data-gap WATCH DATA rows
@@ -799,6 +800,10 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     if ledger is not None:
         fills = rules.process_fills(ledger.current(), ps, asof, holidays, start_value=start_value,
                                     liq_rank=liq_rank, costs=costs, income=income, sell_rules=sr, calendar=calendar)
+        # last audit 1 (LA12-5): a BUY that waits for today's open and that this morning list blocks by a flag or the pause
+        stopped = rules.cancel_blocked_buys(led.replay(ledger.current() + fills, start_value)["pending"], flags_by, paused,
+                                            finished) if persist and mode == "morning" else []
+        fills = fills + stopped
         # orders already recorded for THIS signal session (the evening run's, or a re-run's) are decided again and
         # de-duplicated by order id, so the morning run on the same close publishes the same actions and appends
         # only red-flag exits the evening run did not have
@@ -904,6 +909,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             valid["paper_orders_note"] = (f"No new paper orders from this {mode} run: {len(no_slot)} BUY(s) of this later "
                                           "list not recorded, the orders an earlier run recorded for this close already "
                                           "fill the model's free slots.")
+    if stopped:
+        names = ", ".join(e["symbol"] for e in stopped[:4]) + (f" and {len(stopped) - 4} more" if len(stopped) > 4 else "")
+        valid["paper_orders_note"] = (f"Cancelled before the open: BUY {names} (a red flag or the pause blocks new buys). "
+                                      + valid["paper_orders_note"])[:300]
+        notes.extend(f"PAPER_BUY_CANCELLED: {e['symbol']}: {e['reason']}" for e in stopped)
     if ledger is not None and persist and mode in ("evening", "morning"):
         # P12-1 (D250): a lost evening run is said on the page and in the log, also when nothing had to be sold
         said = lost and (f"No evening run was recorded on {_closes_text(lost)}: the stop-losses of "
@@ -1153,8 +1163,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         block, status["weekly_ranks"] = weekly_ranks(ledger_dir, now.date().isoformat(), holidays)
         if block is not None:
             doc["weekly_ranks"] = block
-        elif status["weekly_ranks"]["status"] == "failed":
+        else:
             notes.append("WEEKLY_RANKS_MISSING: " + status["weekly_ranks"]["error"])
+            # last audit 1 (LA12-8): without them a rank sell of the week is only Wait: said on the list, whatever the reason
+            fresh_notes.append({"code": "WEEKLY_RANKS_MISSING", "text": "The ranks of the last weekly check are not there. A stock of yours that was worse than your limit at "
+                                "that check says Wait on this list, not Sell, until the next weekly check."})
     _sw2_blocks(doc, ps=ps, symbols=sorted(set(closes_by) | history_syms), asof=asof, status=status,
                 evidence_file=evidence_file, notes=notes)
     _mf_review(doc, navs, mf_doc, benchmarks_dir, now, status, notes, store_dir)

@@ -593,6 +593,15 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
                      "the exit filled with the last value in force (AUD-B-08); add the new dated entry to "
                      "engine/config/costs_tax.json")
 
+    # 9b-2. last audit 1 (LA12-8): a list that is no weekly check itself carries the ranks of the last one (D250). Not there = the branch is
+    # gone, new or damaged, and the rank sells of the week are missing without a word
+    wr = ps.get("weekly_ranks")
+    if isinstance(wr, dict):
+        checks["weekly_ranks"] = {"status": wr.get("status"), "asof": wr.get("asof")}
+        if wr.get("status") != "ok":
+            problems.append(_prob("OPERATIONAL", "weekly_ranks", f"the ranks of the last weekly check are not in the list ({wr.get('error')}): its rank sells "
+                                  "show as Wait. Look whether branch paper-ledger is there and whole (README.md 5.1, Paper portfolio)"))
+
     # 9c. SW-2 (G040, ST8-4): a newer quality-list snapshot waits for its copy PR, or the one in use is unreviewed
     # (ST7-10, D163) - amber note only, never OPERATIONAL (the engine keeps scoring)
     checks["quality_snapshot"], q_notes = quality_snapshot_check(latest)

@@ -291,6 +291,9 @@ the verdict of each Buy row. Limits: `engine/config/live_guard.json`.
 `ALGO_FILE_DAMAGED` in the run (Algo engine: failed on the site) = `algo/open_signals.json` or `algo/subledgers.json` on that branch cannot be read. The engine never writes over it. To put
 it back: open the newest tag `ledger-<date>` whose file is whole, copy the file, and on branch `paper-ledger` paste it over the damaged one (Edit -> Commit). The next evening run
 catches up the days between. Never delete the file: without one the 17 paper books start again at Rs 10 lakh.
+Red run "branch paper-ledger is gone" (or the health line "the ranks of the last weekly check are not in the list"): the branch was deleted or renamed.
+Make it again from the tag the message names: GitHub -> Code -> the branch button -> Tags -> `ledger-<date>` -> the button again -> type `paper-ledger` -> "Create branch paper-ledger
+from ledger-<date>"; then start `daily-run` once more. Never start an empty one: the rank sells of the week would be missing and the 24-month record would begin at zero.
 
 **Size of the repo.** `python engine/ops/repo_size.py report --repo <clone with the data branches>`; `rotate --repo <clone> --branch <b>` squashes old history of a log
 branch by the policy in that file. It is a dry run unless `--apply` and `ROTATE_CONFIRM="rotate <b>"` are given, never touches `paper-ledger` or `backtest-log`, and no workflow starts it.

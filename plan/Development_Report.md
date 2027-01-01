@@ -2351,6 +2351,12 @@ does not).
 * **New in `latest.json`, all optional:** `checked_ist` on a single price (kept from an earlier check of the same morning), `partly_checked` on a skipped check, the number 0 of RESULTS_SOON (the day of the close).
 * **Seen on the site from the next list on:** the price range of a Buy no longer moves with the price of 09:20; a Buy names the main papers that were not read in full.
 
+### 3A.78 Last Audit 1, Part 12: the whole chain from end to end, 2 Jan 2027 (D267)
+
+* **What:** the 6 findings of Part 12 that were still open fixed, with them LA11-2; table, limits and the comparison on the real data: `plan/Audit_report.md` 19.3. Files: `engine/decision/rules.py` (`cancel_blocked_buys`), `pipeline.py`, `engine/ops/health_report.py`, `.github/workflows/daily_run.yml`, `website/` (`wealth_core.js`, `app.js`, `index.html`, `make_glossary.py`, `playwright_check.py`), `README.md` 5.1.
+* **New, optional:** note `WEEKLY_RANKS_MISSING` in `freshness.notes`; a CANCEL event in the paper book with the flag as its reason; alert code `RANK_EXIT_ASK_DATE` in the browser.
+* **Seen on the site:** a share without a buying date that is good again asks for the date; "Checked only in part" can name a stock with "Sell some".
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

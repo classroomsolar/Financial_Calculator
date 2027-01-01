@@ -361,6 +361,26 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
     return new
 
 
+def cancel_blocked_buys(pending: list[dict], flags_by: dict, paused: bool, finished: dt.datetime) -> list[dict]:
+    """Last Audit 1 (LA12-5, D267): CANCEL events for the waiting BUYs that the morning list of their fill day blocks by a red flag of either
+    level (D20: it blocks new buys) or by the pause (D26). Only before the 09:15 open of that day: a later run never takes back a buy with
+    news that the open did not know. Sales that wait are not touched."""
+    out = []
+    for o in pending:
+        if o["side"] != "BUY" or finished >= dt.datetime.fromisoformat(f"{o['execute_date']}T09:15:00+05:30"):
+            continue
+        flags = flags_by.get(o["symbol"]) or []
+        if flags:
+            what = ", ".join(sorted({f"{f.get('type')} ({f.get('level')})" for f in flags}))
+            why = f"red flag known before the open: {what}; a flag blocks new buys (D20)"
+        elif paused:
+            why = "buying is paused (kill switch, D26)"
+        else:
+            continue
+        out.append({"event": "CANCEL", "order_id": o["order_id"], "symbol": o["symbol"], "reason": why[:300]})
+    return out
+
+
 def _pre_ex_exit_price(ps, sym: str, pos: dict, by: dict, fill_date: str):
     """G156: (last adjusted close before the first unadjusted demerger ex-date after the entry, that ex-date) when the
     fill date is on or after it; else None (no flag, or a reviewed factor row already adjusted the series)."""

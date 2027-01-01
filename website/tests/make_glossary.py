@@ -641,7 +641,7 @@ t("sell_alert", "Sell alert (your holding)", "portfolio", "learn-sells",
   "The same rules as the model portfolio, applied privately to your own holdings.")
 t("rank_exit", "Rank exit (D22a)", "portfolio", "learn-sells",
   "The stock fell out of the top 40 at the weekly check.",
-  "Rank worse than {rule:hold_rank} at the weekly check (the week's last close; you see it on the next morning list, normally Monday) -> SELL at the next open. A null rank with AVOID (a gate failed) counts as worse. The sell stays on every list, with the date of the check, until the next weekly check (latest.json weekly_ranks, D250), also when the rank gets better in between; not for a lot you bought after that close. The rule is weekly: a rank that gets weak on any other day is only a WATCH (see Rank exit pending).",
+  "Rank worse than {rule:hold_rank} at the weekly check (the week's last close; you see it on the next morning list, normally Monday) -> SELL at the next open. A null rank with AVOID (a gate failed) counts as worse. The sell stays on every list, with the date of the check, until the next weekly check (latest.json weekly_ranks, D250), also when the rank gets better in between; not for a lot you bought after that close. Without a buying date in your file that is not known: when the rank is {rule:hold_rank} or better again today, the row is a WATCH that asks for the date, not a SELL. The rule is weekly: a rank that gets weak on any other day is only a WATCH (see Rank exit pending).",
   "Illustration: rank 52 at the weekly check.",
   "Keeps the portfolio in the strongest names without selling on one day's rank.")
 t("ltcg_delay", "Tax-aware delay (D22f)", "portfolio", "learn-sells",
@@ -1952,7 +1952,7 @@ t("verdict_trim", "Verdict: TRIM", "today", "learn-sells",
   "Keeps one winner from dominating the portfolio without selling it all.")
 t("verdict_watch", "Verdict: WATCH", "today", "learn-sells",
   "Something needs your eye, but no sell or trim rule has fired.",
-  "WATCH for: a SUSPECTED red flag (check before deciding; no new buys), a rank exit pending the weekly check, the LTCG delay, an algo exit on a row not marked as an algo position, an underwater-triage review, negative news, an unadjusted demerger or a cost basis to check, or missing data. Fail closed: anything unclear is WATCH, never SELL.",
+  "WATCH for: a SUSPECTED red flag (check before deciding; no new buys), a rank exit pending the weekly check, a rank exit of the last weekly check on a row without a buying date whose rank is good again, the LTCG delay, an algo exit on a row not marked as an algo position, an underwater-triage review, negative news, an unadjusted demerger or a cost basis to check, or missing data. Fail closed: anything unclear is WATCH, never SELL.",
   "Illustration: one paper reports a pledge increase -> WATCH, rule D20.",
   "You are told early, without being pushed into a sale.")
 t("verdict_buy", "Verdict: BUY", "today", "learn-todays-list",

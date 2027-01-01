@@ -2720,7 +2720,7 @@ test('P12-2: no sale from a daily rank, from a lot bought later, or from a file 
   assert.deepEqual(pend({ buy_date: '2026-12-28' }, weak), ['WATCH', 'RANK_EXIT_PENDING'], 'bought after that close');
   assert.deepEqual(pend({ buy_date: '2026-12-28' }, { rank: 5 }), ['HOLD', '']);
   assert.deepEqual(pend({ buy_date: '2026-12-24' }, { rank: 5 }), ['SELL', 'RANK_EXIT'], 'bought on that day: held at the close');
-  assert.deepEqual(pend({ buy_date: null }, { rank: 5 }), ['SELL', 'RANK_EXIT'], 'no buy date');
+  assert.deepEqual(pend({ buy_date: null }, { rank: 5 }), ['WATCH', 'RANK_EXIT_ASK_DATE'], 'no buy date, good today: he is asked (LA12-1)');
   for (const wr of [undefined, null, [], 'x', { ranks: { X: 60 } }, { ...S7.wr, sale_day: null }, { ...S7.wr, ranks: null }, { ...S7.wr, ranks: { X: '60x' } }]) assert.deepEqual(pend({}, weak, { weeklyRanks: wr }), ['WATCH', 'RANK_EXIT_PENDING'], JSON.stringify(wr));
   assert.deepEqual(pend({}, { rank: 12 }, { weeklyCheck: true }), ['HOLD', ''], 'the next weekly check decides anew');
 });
@@ -2861,3 +2861,42 @@ test('P11-10: Enter opens a stock only on an exact match or a single hit', () =>
     for (const p of [[[0, 500], [1, 500]], [[1, 500], [0, 400]], [[0, 0]], [0, 50005, 1, 10005], [[0, 'x']]]) assert.equal(old(p, '2026-12-30').value, null, JSON.stringify(p));
   });
 }
+
+/* ---------- Last Audit 1, Part 12 (D267) ---------- */
+test('LA12-1: a weekly rank sell without a buying date asks for the date when the rank is good today', () => {
+  const ask = (h, r, ctx) => { const x = S7.run({ buy_date: null, ...h }, r, ctx), a = x.al.find(y => /^RANK/.test(y.code)) || {}; return [x.v.verdict, a.code, a.check_date, a.check_rank]; };
+  assert.deepEqual(ask({}, { rank: 1 }), ['WATCH', 'RANK_EXIT_ASK_DATE', '2026-12-24', 60]);
+  assert.deepEqual(ask({}, { rank: 40 }).slice(0, 2), ['WATCH', 'RANK_EXIT_ASK_DATE']);
+  assert.deepEqual(ask({ id: 'GATED' }, { symbol: 'GATED', rank: 3 }), ['WATCH', 'RANK_EXIT_ASK_DATE', '2026-12-24', null]);
+  // still weak today, or no rank today: it stays Sell (D250 (1))
+  for (const r of [{ rank: 41, decision: 'AVOID' }, { rank: null, decision: 'AVOID' }, { asof: '2026-12-20', rank: 5 }, null]) assert.deepEqual(ask({}, r).slice(0, 2), ['SELL', 'RANK_EXIT'], JSON.stringify(r));
+  assert.deepEqual(ask({ buy_date: '2025-06-02' }, { rank: 1 }).slice(0, 2), ['SELL', 'RANK_EXIT'], 'with the date: held at the check');
+  assert.deepEqual(ask({ buy_date: '2026-12-28' }, { rank: 1 }), ['HOLD', undefined, undefined, undefined], 'with the date: bought later');
+  const f = { check_date: '2026-12-24', check_rank: 82, check_kept: true, rank: 1 };
+  assert.equal(W.plainPart('RANK_EXIT_ASK_DATE', f, LIMITS), 'Number 82 in the list at the weekly check of 24 Dec 2026, number 1 today. When did you buy it? Your file has no buying date: bought by that day = sell, bought later = keep.');
+  assert.equal(W.plainPart('RANK_EXIT_ASK_DATE', { ...f, check_rank: null }, LIMITS), 'No place in the list at the weekly check of 24 Dec 2026, number 1 today. When did you buy it? Your file has no buying date: bought by that day = sell, bought later = keep.');
+});
+
+test('LA12-1: a stop-loss or a confirmed flag is a Sell without a buying date too', () => {
+  const r = S4.run(S4.lot({ buy_date: null }), S4.row({ rank: 1 }), 80, { weeklyCheck: false, weeklyRanks: S7.wr, dataAsof: '2026-12-29' });
+  assert.equal(r.v.verdict, 'SELL'); assert.ok(r.codes.includes('STOP_LOSS_ENTRY') && !r.codes.includes('RANK_EXIT'));
+});
+
+test('LA12-4: algo stop on an unmarked row: you did not buy it on that signal, and a data reason comes first', () => {
+  const not = 'An algo signal says exit, but you did not buy it on that signal.';
+  const algo = state => ({ status: 'OK', signals: [], open_signals: [{ symbol: 'X', strategy: 's', state, signal_at: '2026-06-01', since: '2026-12-01' }] });
+  for (const state of ['STOPPED', 'TARGET_HIT', 'EXITED', 'EXPIRED']) {
+    const own = strategy => W.plainReason(W.holdingVerdict(W.algoPositionAlerts({ id: 'X', algo_strategy: strategy, buy_date: '2026-06-02' }, algo(state), '2026-12-29')), {}, LIMITS);
+    assert.equal(own(null), not, state); assert.match(own('s'), /^The (?:time of the )?algo rule you bought it on/, state); assert.equal(own('other'), not, 'another rule');
+  }
+  assert.equal(say([alert('ALGO_EXIT', 'WATCH', { algo_position: false })], {}), not);
+  assert.match(say([alert('ALGO_STOPPED', 'WATCH', { algo_position: false }), alert('COST_BASIS_CHECK', 'WATCH')], { load_from: '2027-01-04' }), /^A split or bonus may be missing .* Load a file dated 4 Jan 2027/);
+  assert.match(say([alert('ALGO_STOPPED', 'WATCH', { algo_position: false }), alert('NEWS_NEGATIVE', 'WATCH')], {}), /^Bad news in the papers/);
+});
+
+test('LA12-6: Sell some with an unknown highest close is checked only in part', () => {
+  const v = a => W.holdingVerdict(a, { holdingType: 'STOCK' }), trim = [alert('TRIM', 'TRIM')];
+  assert.equal(W.uncheckedState(v(trim), { trail_checked: false }), 'PART'); assert.equal(W.uncheckedState(v(trim), { trail_checked: true }), null);
+  assert.equal(W.uncheckedState(v([...trim, alert('NEEDS_DATA', 'INFO')]), { trail_checked: true }), null, 'a rule did speak: never "could not check"');
+  assert.equal(W.uncheckedState(v([alert('STOP_LOSS_ENTRY', 'SELL')]), { trail_checked: false }), null);
+});
