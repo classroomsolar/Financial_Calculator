@@ -56,9 +56,10 @@ def test_config_lists_only_the_probed_feeds_with_proof(cfg):
         "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/latest.xml",
         "https://www.thehindubusinessline.com/markets/feeder/default.rss",
     }
-    assert {f["url"] for f in cfg["feeds"]} == proven
-    assert cfg["asof"] == "2026-12-29"
-    for f in cfg["feeds"]:
+    rss = [f for f in cfg["feeds"] if f["id"] != "gdelt_india"]         # D261 (6): GDELT's index has its own tests below
+    assert {f["url"] for f in rss} == proven and len(cfg["feeds"]) == len(rss) + 1
+    assert cfg["asof"] == "2027-01-01"
+    for f in rss:
         assert f["proven_by"] == "probe run 48233071849 2026-12-09"
         assert f["route"] == "direct"
         # BS and FE block GitHub (HTTP 403) and their Google News route was dropped (G255 (a), D144): no feed
@@ -276,7 +277,7 @@ GNEWS_IDS = {"gnews_bs", "gnews_fe", "gnews_mc"}
 def test_g255_no_feed_on_google_news_and_the_three_are_in_dropped_feeds(cfg):
     """G255 (a), register D144 (19 Dec 2026): news.google.com/robots.txt disallows /rss/search for every bot and
     Google's terms forbid automated access against robots.txt, so the three feeds are dropped, with the verdict kept."""
-    assert cfg["asof"] == "2026-12-29"
+    assert cfg["asof"] == "2027-01-01"
     assert not [f["id"] for f in cfg["feeds"] if feeds._host(f["url"]) == "news.google.com"]
     assert not GNEWS_IDS & {f["id"] for f in cfg["feeds"]}
     dropped = {d["id"]: d for d in cfg["dropped_feeds"]}
@@ -336,7 +337,8 @@ def test_g255_web_sources_and_site_subtitle_tell_the_truth():
     html_text = (REPO / "website" / "index.html").read_text(encoding="utf-8")
     sub = re.search(r'data-term="headline_feeds">Today\'s headlines</span> <small>([^<]*)</small>', html_text).group(1)
     assert sub == "ET · Mint · CNBC-TV18 · BusinessLine"
-    assert {f["publisher"] for f in feeds.load_config()["feeds"]} == {"ET", "Mint", "CNBC-TV18", "BusinessLine"}
+    assert {f["publisher"] for f in feeds.load_config()["feeds"]} == {"ET", "Mint", "CNBC-TV18", "BusinessLine", "GDELT"}
+    assert '<a href="https://www.gdeltproject.org/"' in html_text                       # its one condition: named, with a link (D261 (6))
 
 
 # ---------------------------------------------------------------- 05-20 (audit 22 Dec 2026): headlines on the wrong company
@@ -365,3 +367,56 @@ def test_a_headline_about_something_else_or_several_companies_is_not_mapped(real
     ("Ambuja Cements wins Rs 500 crore order from NHAI", "AMBUJACEM")])
 def test_a_headline_about_one_company_is_still_mapped(real_mapper, title, symbol):
     assert real_mapper.map(title)[0] == symbol, real_mapper.map(title)
+
+
+# ---------------------------------------------------------------- D261 (6): GDELT's index of headlines (SYNTHETIC answers)
+GDELT = {"articles": [
+    {"url": "https://www.thehindubusinessline.com/a", "title": "Petronet issues fresh force majeure , shares fall 24 . 36 % to \u20b9 3 , 400", "seendate": "20261208T031500Z", "domain": "thehindubusinessline.com"},
+    {"url": "https://www.businesstoday.in/b", "title": "Cupid expects Q3 revenue ( FY27 ) to rise", "seendate": "20261208T030000Z", "domain": "www.businesstoday.in"},
+    {"url": "https://example.invalid/c", "title": "Infosys wins order", "seendate": "20261208T030000Z", "domain": "example.invalid"},
+    {"url": "https://www.livemint.com/d", "title": "Infosys wins order", "seendate": "yesterday", "domain": "livemint.com"}, None]}
+
+
+@pytest.fixture()
+def gdelt(cfg):
+    return next(f for f in cfg["feeds"] if f["id"] == "gdelt_india")
+
+
+def test_gdelt_rows_are_read_cleaned_and_only_from_known_newsrooms(gdelt):
+    rows = feeds.parse_gdelt(json.dumps(GDELT).encode(), gdelt["domains"])
+    assert [(r["publisher"], r["title"]) for r in rows] == [
+        ("BusinessLine", "Petronet issues fresh force majeure, shares fall 24.36% to \u20b93,400"), ("Business Today", "Cupid expects Q3 revenue (FY27) to rise"),
+        ("Mint", "Infosys wins order")]
+    assert feeds.parse_pubdate(rows[0]["pubdate"]).isoformat() == "2026-12-08T08:45:00+05:30" and rows[2]["pubdate"] == ""
+    assert feeds.parse_gdelt(b"{}", gdelt["domains"]) == []
+    for bad in (b"Please limit requests to one every 5 seconds", b"<html>", b'{"x": 1}'):
+        with pytest.raises(feeds.FeedError):
+            feeds.parse_gdelt(bad, gdelt["domains"])
+    assert gdelt["terms"]["verdict"] == "ALLOWS" and gdelt["extra"] is True
+
+
+def test_gdelt_in_a_run_names_the_newsroom_and_its_silence_is_no_fault(cfg, gdelt):
+    now = dt.datetime(2026, 12, 8, 10, 0, tzinfo=feeds.IST)
+    rss = feeds.synthetic_rss([("Infosys results today", "https://example.invalid/x", now)])
+
+    def run(answer, other=rss):
+        def get(f):
+            x = answer if f["id"] == "gdelt_india" else other
+            if isinstance(x, Exception):
+                raise x
+            return x
+        return feeds.run({**cfg, "pause_between_feeds_s": 0}, date=now.date(), now=now, holidays=feeds.load_holidays(), mapper=feeds.HeadlineMapper.from_files(), get=get)
+    d = run(json.dumps(GDELT).encode())
+    assert feeds.validate_doc(d) == [] and d["status"] == "ok" and {"BusinessLine", "Business Today"} <= {s for i in d["items"] for s in i["sources"]}
+    down = run(feeds.FeedError("HTTP 429"))
+    assert down["status"] == "ok" and down["counts"]["failed"] == 1 and "HTTP 429" in down["feeds"][-1]["error"]
+    assert run(json.dumps(GDELT).encode(), feeds.FeedError("down"))["status"] == "partial"
+    assert run(feeds.FeedError("x"), feeds.FeedError("down"))["status"] == "MISSING"
+
+
+@pytest.mark.parametrize("change", [{"format": "xml"}, {"domains": {}}, {"format": None}])
+def test_a_feed_of_another_kind_is_refused(tmp_path, cfg, gdelt, change):
+    p = tmp_path / "c.json"
+    p.write_text(json.dumps({**cfg, "feeds": [{**gdelt, **change}]}))
+    with pytest.raises(ValueError, match="format"):
+        feeds.load_config(p)
