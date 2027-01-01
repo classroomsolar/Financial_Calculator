@@ -2,7 +2,7 @@
 
 What it does, three times a weekday (Jay, 22 Dec 2026, D159; G119: NSE's Announcements feed keeps only the current day's items, so filings
 made after the close would be lost by a single morning fetch):
-  evening, late  .github/workflows/filings_fetch.yml at about 21:30 and 23:15 IST (outside timer, GitHub crons as
+  evening, late  .github/workflows/filings_fetch.yml at about 21:30 and 23:45 IST (outside timer, GitHub crons as
            the fallback), whatever the price job does (audit findings 08-2, 10-1)
   morning  daily_run mode morning, before the data-branch checkout
 Each fetch serves ONE file, the next morning's: evening / late -> the next NSE session; morning -> today. Window: from
@@ -306,6 +306,9 @@ def item_types(it: dict) -> list[tuple[str, str | None]]:
     text = f"{it.get('title') or ''} - {desc}" if desc else (it.get("title") or "")
     names = subject.names_of(None, company_of(it.get("title") or ""))
     found = rules.classify(text, names=names)
+    for t in found:                          # last audit 1 (LA01-6): "there is no default: the earlier intimation is withdrawn" is kept too
+        if found[t]["negated"] and rules.takes_back(t, text, names):
+            found[t]["negated"] = False
     # audit #4 A1: judged for each event, as in rules.filing_evidence; an order on the company itself is stored
     return [(t, keyword_phrase(text, v["keyword"])) for t, v in sorted(found.items())
             if not v["negated"] and not rules.traded_by_others(t, text, names)]
@@ -371,7 +374,7 @@ def facts_from_raw(raw: dict, *, resolve, names: dict | None = None) -> tuple[li
                         "link": it["link"], "published_ist": it["published_ist"],
                         "summary": summary_for(feed, typ, kw), "source": f"NSE-RSS {feed}",
                         "link_kind": it.get("link_kind", "feed"), "date_kind": it.get("date_kind", "published"),
-                        "text_status": rules.filing_text_status(full), **({"confirms": "full_text"} if sure else {})})
+                        "text_status": "over" if whole and rules.takes_back(typ, full, subject.names_of(sym, company)) else rules.filing_text_status(full), **({"confirms": "full_text"} if sure else {})})
     return out, {"flagged": len(out), "unresolved": unresolved, "skipped": skipped}
 
 

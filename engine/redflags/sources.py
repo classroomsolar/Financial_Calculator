@@ -293,7 +293,7 @@ def parse(body: str, cfg: dict) -> tuple[list[dict], dict]:
 
 
 # ---------- fetching ----------
-def read_source(cfg: dict, *, http=None, clock=time.monotonic) -> tuple[list[dict], dict]:
+def read_source(cfg: dict, *, http=None, clock=time.monotonic, now: dt.datetime | None = None) -> tuple[list[dict], dict]:
     """Fetch and parse one configured source. Never raises: failures come back in the status.
 
     status: {"status": ok|failed|disabled, "error", "items", "newest_ist", "elapsed_s", counts...}"""
@@ -319,15 +319,20 @@ def read_source(cfg: dict, *, http=None, clock=time.monotonic) -> tuple[list[dic
         err = "the source answered with an empty list"
     if not items:
         return [], {"status": "failed", "error": err, "items": 0, **counts, "elapsed_s": round(clock() - t0, 2)}
+    # last audit 1 (LA01-15): a list whose newest item is old may stand still, and nobody would see the new ones
+    limit = cfg.get("still_after_days")
+    age = ((now or dt.datetime.now(IST)).astimezone(IST).date() - dt.datetime.fromisoformat(newest).astimezone(IST).date()).days
+    if limit and age > limit:
+        err = "; ".join(x for x in (f"the newest item is of {newest[:10]}, {age} days old: the list may stand still, newer orders would be missing", err) if x)
     return items, {"status": "ok", "error": err, "items": len(items), "newest_ist": newest, **counts,
                    "elapsed_s": round(clock() - t0, 2)}
 
 
-def read_all(config: dict, *, http=None) -> tuple[list[dict], dict]:
+def read_all(config: dict, *, http=None, now: dt.datetime | None = None) -> tuple[list[dict], dict]:
     """Read every configured source -> (all items, {source id: status})."""
     out, status = [], {}
     for cfg in config.get("sources", []):
-        items, st = read_source(cfg, http=http)
+        items, st = read_source(cfg, http=http, now=now)
         out.extend(items)
         status[cfg["id"]] = st
     return out, status

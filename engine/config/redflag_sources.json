@@ -6,6 +6,7 @@
   "lookback_days": 30,
   "lookback_note": "Items older than this (by published date) are dropped as stale. Decision 2D: 30 calendar days, long enough for a buy-block after an allegation, short enough that an old event does not keep blocking for ever. VERIFY in the Step 4 backtest/Step 6 rehearsal.",
   "future_tolerance_hours": 2,
+  "still_after_days_note": "Last audit 1, LA01-15: when the newest item of a list is older than this, the page says that the list may stand still. Longest gap between two days with items on branch redflag-archive, 2 Dec 2026 to 1 Jan 2027: SEBI 4 days, RBI 3, IBBI 3.",
   "newspaper_link_mode": "off",
   "newspaper_link_note": "Newspaper-only red flags have no https link. 'off' (default) = they go to the 'newspaper_only' list, which loaders.load_red_flags ignores. 'nse_quote' = Step 3 switch: link to the company's official NSE quote page (pattern below, checked 7 Dec 2026) plus source_ref such as 'FE 2026-12-08 p.5'.",
   "nse_quote_url_pattern": "https://www.nseindia.com/get-quotes/equity?symbol={symbol}",
@@ -23,6 +24,7 @@
         "sebi.gov.in"
       ],
       "naive_dates_are_ist": true,
+      "still_after_days": 7,
       "enabled": true,
       "probe": [
         "http1.1",
@@ -43,6 +45,7 @@
         "website.rbi.org.in"
       ],
       "naive_dates_are_ist": true,
+      "still_after_days": 7,
       "number_in_link": "prid=(\\d+)",
       "number_note": "RBI numbers its releases one after the other: a number that no read has seen was never read (audit 1, P1-12). The list holds only 10 releases, so filings_fetch.yml reads it on every one of its slots too.",
       "naive_dates_note": "RBI pubDate carries no time zone (e.g. 'Mon, 07 Dec 2026 11:40:00'). Read as IST (RBI is in Mumbai). VERIFY against the press-release page time.",
@@ -65,6 +68,7 @@
         "www.ibbi.gov.in"
       ],
       "naive_dates_are_ist": true,
+      "still_after_days": 7,
       "enabled": true,
       "probe": [
         "http1.1",
@@ -84,6 +88,7 @@
         "www.nseindia.com"
       ],
       "naive_dates_are_ist": true,
+      "still_after_days": 7,
       "enabled": false,
       "probe": [
         "http1.1",
@@ -103,6 +108,7 @@
         "www.nseindia.com"
       ],
       "naive_dates_are_ist": true,
+      "still_after_days": 7,
       "enabled": false,
       "probe": [
         "http1.1",

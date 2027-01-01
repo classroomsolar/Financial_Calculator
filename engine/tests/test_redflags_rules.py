@@ -188,11 +188,13 @@ def test_two_papers_with_different_event_types_do_not_confirm_each_other():
 
 
 def test_official_item_confirms():
-    g = only(run(official_items=[official("Interim Order in the matter of Synthalpha Steel Limited")]))
+    g = only(run(official_items=[official("Interim Order against Synthalpha Steel Limited")]))
     assert g["symbol"] == "SYN_ALPHA" and g["type"] == "sebi_or_regulator_order"
     assert g["level"] == rules.CONFIRMED and g["hard_event"] is False   # title alone does not say SEBI
-    g = only(run(official_items=[official("SEBI interim order in the matter of Synthalpha Steel Limited")]))
+    g = only(run(official_items=[official("SEBI interim order against Synthalpha Steel Limited")]))
     assert g["hard_event"] is True
+    g = only(run(official_items=[official("SEBI interim order in the matter of Synthalpha Steel Limited")]))
+    assert g["level"] == rules.SUSPECTED                             # the case, not whom the order is on (last audit 1, LA01-16)
 
 
 def test_hard_downgrade_below_investment_grade_single_paper_confirms():
@@ -412,7 +414,7 @@ def test_d20_amended_small_official_actions_are_suspected_unless_strong():
     assert g["level"] == rules.SUSPECTED
     g = only(run(official_items=[official("Show-cause notice to Synthalpha Steel Limited")]))
     assert g["level"] == rules.SUSPECTED
-    g = only(run(official_items=[official("Adjudication order and debarment in the matter of Synthalpha Steel Limited")]))
+    g = only(run(official_items=[official("Adjudication order debarring Synthalpha Steel Limited")]))
     assert g["level"] == rules.CONFIRMED
 
 
@@ -509,11 +511,11 @@ def test_grounded_copy_statuses_leave_room_for_ocr_only():
 
 def test_official_source_flag_is_unaffected_by_the_copy_check_rule():
     # official items carry no copy check: the newspaper-only rule must not touch them
-    g = only(run(official_items=[official("SEBI interim order in the matter of Synthalpha Steel Limited")]))
+    g = only(run(official_items=[official("SEBI interim order against Synthalpha Steel Limited")]))
     assert g["level"] == rules.CONFIRMED and g["hard_event"] is True
     assert g["evidence"][0]["unverified"] is False
     # and a scanned newspaper item on the same event does not weaken the official confirmation
-    g = only(run(official_items=[official("SEBI interim order in the matter of Synthalpha Steel Limited")],
+    g = only(run(official_items=[official("SEBI interim order against Synthalpha Steel Limited")],
                  facts=[paper("sebi_or_regulator_order", "SEBI passes interim order against Synthalpha Steel",
                               copy_check="UNVERIFIABLE_SCANNED")]))
     assert g["level"] == rules.CONFIRMED and g["hard_event"] is True

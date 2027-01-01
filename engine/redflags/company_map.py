@@ -41,6 +41,9 @@ LINK_WORDS = {"of", "on", "against", "by", "in", "for", "and", "the", "m/s", "m/
               "penalises", "penalizing", "penalizes", "directing", "directs", "fining", "fines", "raids", "raiding"}
 
 
+_ENDS_A_NAME = re.compile(r"(?:limited|ltd|llp|pvt|private|inc|sebi|rbi|nse|ibbi|nclt|cbi|ed)\b\.?$", re.IGNORECASE)
+
+
 def normalise(name: str) -> str:
     """Upper-case words only; LTD/LTD. -> LIMITED; CO/CO. -> COMPANY; CORP -> CORPORATION; & -> AND; other punctuation
     dropped; single letters stand together ("J.K. Cement" = "J K Cement" = "JK Cement", audit 1, P1-5)."""
@@ -73,6 +76,22 @@ def _renamed() -> dict:
         for _ in range(len(now)):
             now[old] = now.get(now[old], now[old])
     return now
+
+
+ALL_COMPANIES = Path(__file__).resolve().parents[1] / "config" / "universe" / "all_companies.csv"
+
+
+@lru_cache(maxsize=1)
+def _longer_names() -> dict:
+    """{"ENGINEERS INDIA LIMITED": ["DEEPAK BUILDERS AND ENGINEERS INDIA LIMITED"]}: what stands behind an "and" in the names of NSE's main
+    market (last audit 1, LA01-12). In a text "and" parts two firms as often as it belongs to a name; only the list can tell."""
+    out: dict[str, list[str]] = {}
+    if ALL_COMPANIES.exists():
+        with ALL_COMPANIES.open(newline="", encoding="utf-8-sig") as fh:
+            for n in {normalise(r.get("company_name") or "") for r in csv.DictReader(fh)}:
+                for i in range(1, n.count(" AND ") + 1):
+                    out.setdefault(n.split(" AND ", i)[-1], []).append(n)
+    return out
 
 
 class Universe:
@@ -159,7 +178,7 @@ class Universe:
                 if any(a < span[1] and span[0] < b for a, b in taken):
                     continue
                 tok_i = seq[w_index][0]
-                if not self._starts_name(tokens, tok_i):
+                if not self._starts_name(tokens, tok_i) or any(joined[:pos + 1 + len(name)].endswith(" " + n) for n in _longer_names().get(name, ())):
                     continue
                 taken.append(span)
                 syms = self.by_name[name]
@@ -180,6 +199,9 @@ class Universe:
             gap = tokens[i - 1].string[tokens[i - 1].end():tokens[i].start()]
         if any(ch in gap for ch in "(),:;-–—[\"'"):
             return True
+        # last audit 1 (LA01-12): "Alpha Builders & Engineers India Limited" is one name, not Engineers India
+        if prev == "&" and i >= 2 and re.match(r"[A-Z]", before := tokens[i - 2].group()) and not _ENDS_A_NAME.match(before):
+            return False
         return prev.lower() in LINK_WORDS or not prev[:1].isupper()
 
 
@@ -206,12 +228,34 @@ def resolve(universe: "Universe | None", *, symbol=None, company=None, text=None
     matches = universe.find_matches(free)
     if matches:
         why = related_party(free, matches)
-        if why:
+        joint = bool(why) and why.startswith("OTHER_COMPANY_NAMED") and named_together(free, matches)
+        if why and not joint:
             return {"symbols": [], "status": "unresolved", "how": why}
         syms = sorted({m["symbol"] for m in matches})
+        if joint:                       # LA01-13: the order is on both; rules.official_evidence keeps such a flag SUSPECTED
+            return {"symbols": syms, "status": "resolved", "how": "full name in text, beside another firm", "joint": True,
+                    "names": {s: universe.by_symbol[s] for s in syms}}
         return {"symbols": syms, "status": "resolved", "how": "full name in text",
                 "names": {s: universe.by_symbol[s] for s in syms}}
     return {"symbols": [], "status": "unresolved", "how": "no universe name in text"}
+
+
+_TOGETHER = re.compile(r"\s*(?:,|&|and|,\s*(?:and|&)|as well as|along with)\s*(?:M/s\.?\s*)?", re.IGNORECASE)
+
+
+def named_together(text: str, matches: list[dict]) -> bool:
+    """last audit 1 (LA01-13): "Order in the matter of Wipro Limited and Alpha Beta Private Limited": every other firm of the text stands in one
+    list with the listed company, with nothing but a comma or "and" between them."""
+    spans = sorted([(m["start"], m["end"], True) for m in matches] + [
+        (c.start(), c.end(), False) for c in COMPANY_NAME.finditer(text) if not any(c.start() < m["end"] and m["start"] < c.end() for m in matches)])
+    runs = [[spans[0]]]
+    for a, b in zip(spans, spans[1:]):
+        if _TOGETHER.fullmatch(text[a[1]:b[0]]):
+            runs[-1].append(b)
+        else:
+            runs.append([b])
+    together = {normalise(text[a:b]) for r in runs if any(x[2] for x in r) for a, b, listed in r if not listed}
+    return all(listed or normalise(text[a:b]) in together for a, b, listed in spans)
 
 
 def related_party(text: str, matches: list[dict]) -> str | None:

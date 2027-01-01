@@ -7,7 +7,7 @@
 # builds the facts by code and publishes to branch filings-facts - never main, no engine run, no secrets.
 # Proof mode (runner_route.mode "proof", until gate P4 passes): files under runner/ only, a fault is a warning.
 # Triggers: the outside timer (workflow_dispatch trigger=timer, .github/scripts/outside_timer.gs) at about 21:30
-# (Mon-Fri) and 23:15 IST (every day); GitHub's crons 21:53 and 23:37 IST as the fallback; and, because GitHub
+# (Mon-Fri) and 23:45 IST (every day; 23:15 until the timer script of 2 Jan 2027 is pasted, D265); GitHub's crons 21:53 and 23:37 IST as the fallback; and, because GitHub
 # delivers crons hours late (the old 23:43 slot came at 03:29-05:35, when the day's filings were gone), seven more crons
 # three hours apart: whatever the delay, if it is the same for all, one arrives between 21:00 and midnight. A cron
 # run skips outside 21:00-24:00 IST and when a timer run succeeded in the last 60 minutes (step gate; it was 100, and an

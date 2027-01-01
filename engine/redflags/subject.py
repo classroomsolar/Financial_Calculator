@@ -86,11 +86,42 @@ def _names_re(names: tuple[str, ...]):
     return pats
 
 
+# last audit 1 (LA01-4): "L&T Halol Shamlaji Tollway Limited" is a group company, not L&T: the company's name, then more words in capitals, then a
+# company ending. A word that no name holds (a verb, an event, a link word) ends the search: "Wipro Bags Order From Alpha Limited"
+_FIRM_ENDING = re.compile(r"(?:limited|ltd|llp|pvt|private|inc|gmbh|llc|plc|pte)\b\.?", _I)
+_NO_PART_OF_A_NAME = re.compile(r"""(?:from|by|in|on|at|to|with|or|as|vs|versus|against|is|are|has|have|had|was|were|will|may|says?|said|over|after|amid|into|than|that|its|the|
+    under|informed|sebi|rbi|nclt|nclat|sat|cbi|ed|orders?|defaults?|defaulted|fraud|resign\w*|auditors?|penalty|notice|shares?|stake|gets?|got|wins?|won|bags?|bagged|acquires?|acquired|
+    buys?|bought|sells?|sold|sues?|moves?|files?|filed|signs?|signed|inks?|launch\w*|sets?|plans?|raises?|cuts?|approves?|appoints?|invests?|completes?|enters?|receives?|received|
+    secures?|secured|partners|ties|drags?|pledg\w*|announces?|reports?|seeks?|denies|clarif\w*)\W*$""", _I | re.X)
+
+
+def _another_firm(text: str, m: re.Match) -> bool:
+    """Does the name found at m go on as the name of another firm?"""
+    if re.search(r"\b(?:limited|ltd)\b\.?$", m.group(0), _I):
+        return False
+    words = re.match(r"(?:\s+\S+){1,9}", text[m.end():])
+    for i, w in enumerate(words.group(0).split() if words else []):
+        if _FIRM_ENDING.match(w):
+            return True
+        if not (re.match(r"[A-Z0-9(]", w) or w == "&" or i and re.fullmatch(r"and|of|for|-", w)) or _NO_PART_OF_A_NAME.match(w) or re.search(r"[,;:.]$", w):
+            return False
+    return False
+
+
+_SHUT = "\u2060"
+
+
+def names_a_group_firm(text: str, names=()) -> bool:
+    """LA01-4: does the text name another firm whose name begins with the company's ("Wipro Airport IT Services Limited")?"""
+    return any(_another_firm(text, m) for p in _names_re(tuple(names)) for m in p.finditer(text))
+
+
 def mark(text: str, names=()) -> str:
     """The text with every mention of the company ("the company" included) replaced by @C@."""
     t = (text or "").replace("’", "'")
-    for p in _names_re(tuple(names)):
-        t = p.sub(C, t)
+    for p in _names_re(tuple(names)):        # a name that belongs to another firm is closed (_SHUT), so that no shorter name is found in it
+        t = p.sub(lambda m, whole=t: re.sub(r"(?<=\w)(?=\w)", _SHUT, re.sub(r"(?<=\b[A-Z])\.\s?(?=[A-Z]\b|\s)", "", m.group(0))) if _another_firm(whole, m) else C, t)
+    t = t.replace(_SHUT, "")
     t = re.sub(_SELF, C, t, flags=_I)
     return re.sub(_SELF_BANK, C, t, flags=_I) if is_lender(names) else t
 
@@ -101,7 +132,7 @@ def is_lender(names) -> bool:
 
 # ---------------------------------------------------------------- a negation cue that cancels nothing (06-6)
 # "refuses to set aside the fraud classification", "plea to quash", "not stayed": the relief was not given.
-_RELIEF = re.compile(r"\b(?:set\w* aside|quash\w*|stay\w*|withdr\w+|revo[ck]\w*|dismiss\w*|exonerat\w*|acquitt\w*|"
+_RELIEF = re.compile(r"\b(?:set\w* aside|quash\w*|stay\w*|withdr\w+|revo[ck]\w*|dismiss\w*|exonerat\w*|acquitt\w*|remov\w*|relax\w*|"
                      r"disposed of|lift\w*|drop\w*)\b", _I)
 _REFUSED_BEFORE = re.compile(r"\b(?:refus\w*|declin\w*|fail(?:s|ed|ure)?|unable)\b(?:\s+\S+){0,6}\s*$", _I)
 _ASKED_BEFORE = re.compile(r"\b(?:pleas?|petitions?|appeals?|applications?|bid|request|seek\w*|sought|mov(?:es|ed)|asks?|asked)\b"
@@ -124,7 +155,7 @@ _GOOD_THING = re.compile(r"^(?:\S+\s+){1,2}?(?:the |its |a |an )?(?:\S+\s+){0,2}
                          r"clean chit|acquittal|licen[cs]e|registration|approval|authorisation|authorization|"
                          r"orders? (?:rejecting|dismissing|refusing|quashing|staying))\b", _I)
 # audit 1 (R1): the same said the other way round: "the banking licence was revoked"
-_GOOD_THING_BEFORE = re.compile(r"\b(?:licen[cs]e|certificate of registration|registration|approval|authori[sz]ation|permission)\s+"
+_GOOD_THING_BEFORE = re.compile(r"\b(?:licen[cs]e|certificate of registration|registration|approval|authori[sz]ation|permission)\s+(?:of\s+(?:\S+\s+){1,6}?)?"
                                 r"(?:(?:is|are|was|were|has|have|had|been|being|stands?|gets?|got)\s+){0,3}$", _I)
 # AS-17: "revokes the credit line after default" takes money away; it does not take the default back
 _CREDIT_CUT = re.compile(r"^(?:revo[ck]\w*|withdr\w+)\s+(?:of\s+)?(?:the |its |a |an |all )?(?:\S+\s+){0,2}?"
@@ -196,7 +227,7 @@ _CLAUSE_CUES = [
     ({"sebi_or_regulator_order"}, r"\bin favou?r of @C@|\b(?:a )?third part(?:y|ies)\b|\bgranted to (?:a |its )?(?:competitor|rival)", None),
     ({"sebi_or_regulator_order"}, r"\bprosecution (?:lodged |launched |filed )?against (?:a |the )?(?:former|ex-?) ?employee", None),
     # the company is the victim, or the lender in somebody else's case
-    ({"fraud_or_forensic"}, r"\b(?:defraud\w*|cheat(?:ed|ing)|dup(?:ed|ing)|swindl\w*)\s+(?:\w+\s+)?@C@", None),
+    ({"fraud_or_forensic", "sebi_or_regulator_order"}, r"\b(?:defraud\w*|cheat(?:ed|ing)|dup(?:ed|ing)|swindl\w*)\s+(?:\w+\s+)?@C@", None),
     ({"fraud_or_forensic"}, r"@C@(?:'s)?\s+(?:\w+\s+)?(?:customers?|account holders?|depositors?|policyholders?|users?)\s+"
                             r"(?:loses?|lost|duped|cheated|defrauded|swindled|falls?)\b", None),
     ({"fraud_or_forensic", "debt_default_or_downgrade"},

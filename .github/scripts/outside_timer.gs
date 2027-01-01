@@ -24,14 +24,16 @@
 //     healthCheck     health_check  09:45 / 11:45  health_check.yml    trigger=timer, slot=daily (G085)
 //   weeklySaturday  09:05 Saturday (08:50-09:20)   daily_run.yml       mode=weekly, trigger=timer
 //   filingsNight    21:30 Mon-Fri (21:15-21:45)    filings_fetch.yml   trigger=timer (these two never wait for the
-//   filingsLate     23:15 every day (23:00-23:30)  filings_fetch.yml   trigger=timer  price job and run before midnight,
+//   filingsLate     23:45 every day                filings_fetch.yml   trigger=timer  price job and run before midnight,
 //                                                  when NSE's feed drops the day's filings; Saturday and Sunday filings
 //                                                  too). With the morning run's own fetch that is three fetches a weekday
 //                                                  (Jay, 22 Dec 2026, D159)
+//                   Since 2 Jan 2027 (last audit 1, LA01-5): filingsLate comes between 23:00 and 23:30 and only sets the one-off trigger filingsLast
+//                   for exactly 23:45, because what was filed after the last fetch was read by nobody (it was 23:09 to 23:18)
 // nearMinute is plus or minus 15 minutes, so the four morning times use one-off triggers made each weekday morning (exact
 // time), not a 5-minute trigger: Google's daily trigger-runtime quota (about 90 minutes) is per USER, and
 // the Gemini reader may use up to about 70 of it (D99 (9)). Each one-off trigger deletes itself when it runs.
-// That is 8 triggers in this project (Google's limit: 20 per user per script), plus the four one-off ones on a weekday morning.
+// That is 8 triggers in this project (Google's limit: 20 per user per script), plus the four one-off ones on a weekday morning and one at night.
 //
 // A dispatch GitHub accepts answers HTTP 200 or 204 (GitHub's REST docs, read 12 Dec 2026, give 200 with the run id; 204 is the older
 // answer; G118). Any
@@ -83,6 +85,7 @@ var BUILT_IN = { morning_from: '08:00', cron_from: '08:45', backup: '08:50', rea
 var MORNING = { morningBackup: 'backup', readerAlert: 'reader_alert', morningWatch: 'watch', healthCheck: 'health_check' };
 // The handlers of THIS script; install() deletes only triggers that run one of them, or an old one of this script.
 var HANDLERS = ['marketDataMain', 'marketDataRetry', 'marketDataEarly', 'morningPlan', 'morningPlanAgain', 'weeklySaturday', 'filingsNight', 'filingsLate'].concat(Object.keys(MORNING));
+var ONE_OFF_NIGHT = 'filingsLast';
 var OLD_HANDLERS = ['filingsEvening', 'readerAlertFire'];   // triggers of earlier versions: install() removes them too
 
 // Today's date in IST (yyyy-MM-dd) and the minutes since IST midnight.
@@ -268,7 +271,21 @@ function readerAlert() { deleteTriggers_('readerAlert'); if (isWeekday_()) dispa
 // The evening's NSE filings, twice, on their own (audit findings 08-2, 10-1; Jay's 10b): a failed or late price job
 // cannot stop them, and both run before midnight. The last one runs on Saturday and Sunday too.
 function filingsNight() { if (isWeekday_()) dispatch_('filings_fetch.yml', { trigger: 'timer' }); }
-function filingsLate() { dispatch_('filings_fetch.yml', { trigger: 'timer' }); }
+// LA01-5: the last fetch as near to midnight as is safe: GitHub needs one to two minutes, and after 00:00 the day's filings are gone.
+// Started by hand, or when the one-off trigger cannot be set, it fetches at once.
+function filingsLate() {
+  var now = new Date().getTime(), last = at_('23:45');
+  if (now >= at_('22:45').getTime() && now < last.getTime() - 5 * 60000) {
+    try {
+      deleteTriggers_(ONE_OFF_NIGHT);
+      ScriptApp.newTrigger(ONE_OFF_NIGHT).timeBased().at(last).create();
+      Logger.log('filingsLast set for 23:45 IST');
+      return;
+    } catch (e) { Logger.log('filingsLast not set (' + e + '): the filings are fetched now'); }
+  }
+  dispatch_('filings_fetch.yml', { trigger: 'timer' });
+}
+function filingsLast() { deleteTriggers_(ONE_OFF_NIGHT); dispatch_('filings_fetch.yml', { trigger: 'timer' }); }
 
 // Run once by hand: checks the token can see this repo's workflows (starts nothing).
 function checkSetup() {
@@ -287,7 +304,7 @@ function checkSetup() {
 // Apps Script project, D93) are never touched.
 function install() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (HANDLERS.concat(OLD_HANDLERS).indexOf(t.getHandlerFunction()) >= 0) { ScriptApp.deleteTrigger(t); }
+    if (HANDLERS.concat(OLD_HANDLERS, [ONE_OFF_NIGHT]).indexOf(t.getHandlerFunction()) >= 0) { ScriptApp.deleteTrigger(t); }
   });
   ScriptApp.newTrigger('marketDataMain').timeBased().atHour(19).nearMinute(5).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('marketDataRetry').timeBased().atHour(22).nearMinute(5).everyDays(1).inTimezone(TZ).create();

@@ -2338,6 +2338,13 @@ does not).
 * **The list of 31 Dec 2026, old figures against new, same stores and ledger:** with the switches of today no difference at all. The 500 with the own score: no rank moves. All companies with the own score: the same eight Buys, the same first 40, a few neighbours change places; no rank moves by more than 6; HEGAM (341) has none. Of the 206 only GMRP&UI trades enough to have a rank (1134).
 * **Seen on the way, already in the audit:** shares bought back count as "outside shareholders" (LA13-6, LA14-2): the number of shares read today is the same as the saved one, so the figures are right and the rule is at fault.
 
+### 3A.76 Last Audit 1, Part 01: red flags and NSE filings, 2 Jan 2027 (D265)
+
+* **What:** the 16 findings of Part 01 fixed; table, limits and the comparison on all stored texts: `plan/Audit_report.md` 19.1. Files: `engine/redflags/` (`rules.py`, `subject.py`, `company_map.py`, `filings.py`, `sources.py`, `run.py`), `engine/news/filings_build.py`, `engine/decision/redfeed.py`, `engine/config/redflag_sources.json`, `.github/scripts/outside_timer.gs`, `engine/ops/health_report.py`.
+* **New in the stored filings:** `text_status` "over" = the filing ends or withdraws an earlier event of its type. Such a filing was not stored before.
+* **Seen on the site from the next list on:** GABRIEL and BPCL carry a flag (check before deciding), VEDL's ends on 15 Jan.
+* **Open:** Jay's paste of the timer script (`plan/Plan.md` section 4).
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

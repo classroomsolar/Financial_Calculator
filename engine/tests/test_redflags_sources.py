@@ -270,6 +270,8 @@ def test_free_text_with_relation_cue_or_other_company_stays_unresolved():
                                       "supplier to NTPC Limited")
     assert m["status"] == "unresolved"
     m = company_map.resolve(uni, text="Order in the matter of Synthalpha Steel Limited and Synthomega Traders Limited")
+    assert (m["status"], m["symbols"], m["joint"]) == ("resolved", ["SYN_ALPHA"], True)          # last audit 1 (LA01-13): on both, SUSPECTED
+    m = company_map.resolve(uni, text="Order in the matter of Synthomega Traders Limited on a loan of Synthalpha Steel Limited")
     assert m["status"] == "unresolved" and m["how"].startswith("OTHER_COMPANY_NAMED")
     # a plain listed-company title still resolves
     m = company_map.resolve(uni, text="Interim Order in the matter of NTPC Limited")

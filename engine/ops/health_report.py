@@ -1187,7 +1187,7 @@ TIMER_SLOTS = (
     ("health_check", "health_check.yml", "trigger timer slot daily", "weekday", plus(T["health_check"], -2), plus(T["health_check"], 20)),
     ("reader_alert", "health_check.yml", "trigger timer slot reader_1030", "weekday", plus(T["reader_alert"], -2), plus(T["reader_alert"], 20)),
     ("filings_night", "filings_fetch.yml", "trigger timer", "weekday", (21, 10), (21, 50)),        # 08-2 / 10-1, D159
-    ("filings_late", "filings_fetch.yml", "trigger timer", "weekday", (22, 55), (23, 35)),
+    ("filings_late", "filings_fetch.yml", "trigger timer", "weekday", (22, 55), (23, 55)),        # 23:45 with the script of 2 Jan 2027, 23:15 before it
 )
 TIMER_LOOKBACK_DAYS = 3          # Monday morning still sees Friday's late slots; older occurrences are NOT_RECENT
 TIMER_PROJECT = "MarketMind timer"

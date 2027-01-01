@@ -92,7 +92,7 @@ def main(argv=None, http=None) -> int:
             print(f"bad newspaper facts file: {e}", file=sys.stderr)
             return 4
     universe, uinfo = load_universe(cfg, a.universe)
-    items, status = sources.read_all(cfg, http=http)
+    items, status = sources.read_all(cfg, http=http, now=now)
     doc = build(cfg, now=now, official_items=items, source_status=status, newspaper_facts=facts,
                 universe=universe, universe_info=uinfo, pre_ignored=pre_ignored)
     output.write(doc, out)

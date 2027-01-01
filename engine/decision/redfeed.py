@@ -78,7 +78,7 @@ def build(cfg: dict, *, now: dt.datetime, universe_csv, facts_docs: list[dict], 
             bad.append(str(e)[:120])
     universe, uinfo = rf_run.load_universe(cfg, universe_csv)
     if read_official:
-        items, status = rf_sources.read_all(cfg, http=http)
+        items, status = rf_sources.read_all(cfg, http=http, now=now)
     else:
         items, status = [], {s["id"]: {"status": "disabled", "error": "not read in this run mode", "items": 0}
                              for s in cfg.get("sources", [])}
@@ -499,7 +499,9 @@ def filings_status(summary: dict) -> dict:
             "files": f.get("files", 0), "items": f.get("items", 0),
             "failed_feeds": list(f.get("failed_feeds") or []) if f["state"] == "PARTIAL" else [], "truncated_feeds": cut,
             "source": ("branch filings-facts (09:30 reader task, filings step)" if f.get("mode") == rf_filings.MODE else
-                       "branch filings-facts (GitHub runner)")}
+                       # last audit 1 (LA01-5): NSE's feed drops the day at midnight, and the last fetch comes before it
+                       "branch filings-facts (GitHub runner)" + (f"; the evening before read until {f['evening_until']} IST, a filing between then and "
+                                                                 "midnight is not seen" if f.get("evening_until") else ""))}
 
 
 def levels_by_symbol(rows: list[dict]) -> dict[str, list[dict]]:
