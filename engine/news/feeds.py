@@ -1,4 +1,5 @@
-"""Daily headline RSS feeds (ET, Mint, CNBC-TV18, BusinessLine), each read directly from the publisher.
+"""Daily headline RSS feeds (ET, Mint, CNBC-TV18, BusinessLine), each read directly from the publisher, and since D261 (6) GDELT's free
+index of headlines (feed `format` gdelt, parse_gdelt): only the newsrooms under its `domains`, each headline with the newsroom's name.
 
 Jay's instruction, 9 Dec 2026: the daily news from these publishers every day, from correct sources, real data
 only. The free GitHub runner reads them (probe run 48233071849, 9 Dec 2026: HTTP 200 valid RSS); the feeds and
@@ -125,6 +126,8 @@ def load_config(path=CONFIG) -> dict:
         if str(f["id"]).strip().casefold() in dropped:
             raise ValueError(f"news_feeds.json feed {f['id']}: this id is listed in dropped_feeds and is refused - a "
                              "dropped feed cannot be re-added (G278, D144)")
+        if f.get("format") not in (None, "gdelt") or (f.get("format") == "gdelt") != bool(f.get("domains")):
+            raise ValueError(f"news_feeds.json feed {f['id']}: format is 'gdelt' with its domains, or not there (RSS)")
         if f["id"] in ids:
             raise ValueError(f"news_feeds.json: duplicate feed id {f['id']}")
         ids.add(f["id"])
@@ -256,6 +259,27 @@ def parse_rss(data: bytes) -> list[dict]:
                     "source_url": (src.get("url") if src is not None else None),
                     "source_name": _text(src).strip() if src is not None else None,
                     "description": _text(_child(it, "description"))})
+    return out
+
+
+def parse_gdelt(data: bytes, domains: dict) -> list[dict]:
+    """D261 (6): the article list of GDELT's news index (JSON) -> the rows of parse_rss plus "publisher". Only the business newsrooms in the
+    feed's `domains` {domain: name}; the index writes a space round every comma, point and sign, which goes. Raises FeedError."""
+    try:
+        rows = json.loads(data)["articles"] if data.strip() != b"{}" else []
+    except (ValueError, KeyError, TypeError) as e:
+        raise FeedError(f"not GDELT's article list; starts {data[:60]!r}") from e
+    out = []
+    for r in rows if isinstance(rows, list) else []:
+        name = domains.get(str((r or {}).get("domain")).removeprefix("www.")) if isinstance(r, dict) else None
+        if not name:
+            continue
+        t = str(r.get("title") or "")
+        t = re.sub(r"(?<=\d) ([.,]) (?=\d)", r"\1", t)                       # 24 . 36 and 3 , 400
+        t = re.sub(r" +([,.;:?!%)’])", r"\1", re.sub(r"([(₹‘]) +", r"\1", t))
+        seen = re.fullmatch(r"(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z", str(r.get("seendate")))
+        day = dt.datetime(*map(int, seen.groups()), tzinfo=dt.timezone.utc) if seen else None
+        out.append({"title": t, "link": str(r.get("url") or ""), "pubdate": day.strftime("%a, %d %b %Y %H:%M:%S +0000") if day else "", "publisher": name})
     return out
 
 
@@ -724,7 +748,7 @@ def https_link(link: str | None) -> str | None:
 
 def items_from_feed(feed: dict, data: bytes, win: dict, mapper: HeadlineMapper, cfg: dict) -> tuple[list, dict]:
     """One feed's bytes -> (items in the window, counts). Raises FeedError for a body that is not RSS."""
-    raw = parse_rss(data)
+    raw = parse_gdelt(data, feed["domains"]) if feed.get("format") == "gdelt" else parse_rss(data)
     lo, hi = dt.datetime.fromisoformat(win["from_ist"]), dt.datetime.fromisoformat(win["to_ist"])
     counts = {"parsed": len(raw), "in_window": 0, "no_date": 0, "outside_window": 0, "no_link": 0, "dropped": 0}
     out = []
@@ -744,7 +768,7 @@ def items_from_feed(feed: dict, data: bytes, win: dict, mapper: HeadlineMapper, 
             continue
         counts["in_window"] += 1
         sym, _how = mapper.map(title)
-        out.append({"source": feed["publisher"], "feed_id": feed["id"], "title": title, "link": link,
+        out.append({"source": r.get("publisher") or feed["publisher"], "feed_id": feed["id"], "title": title, "link": link,
                     "published_ist": t.isoformat(timespec="seconds"), "symbol": sym,
                     "redflag_type": redflag_type(title, sym)})
     return out, counts
@@ -800,7 +824,8 @@ def run(cfg: dict, *, date: dt.date, now: dt.datetime, holidays: dict, mapper: H
             time.sleep(pause)
     merged = merge(items) if items else []
     n_failed = sum(1 for f in feeds if f["status"] == "failed")
-    status = "MISSING" if n_failed == len(feeds) else ("partial" if n_failed else "ok")
+    extra = {f["id"] for f in cfg["feeds"] if f.get("extra")}        # D261 (6): GDELT refuses many requests; its silence is no fault of the day
+    status = "MISSING" if n_failed == len(feeds) else ("partial" if any(f["status"] == "failed" and f["id"] not in extra for f in feeds) else "ok")
     if status == "MISSING":
         merged = []
     return {"schema_version": SCHEMA, "kind": KIND, "date": date.isoformat(),
