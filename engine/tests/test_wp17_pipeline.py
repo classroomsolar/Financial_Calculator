@@ -94,7 +94,7 @@ def test_real_mode_out_elsewhere_leaves_website_file_untouched(tmp_path, monkeyp
     syn = synthetic.build_all(tmp_path / "branches", NOW, cal.load_holidays(), start_value=1_000_000,
                               costs=costs_tax.load_constants(), asof=ASOF)
     real_read_all = rf_sources.read_all
-    monkeypatch.setattr(rf_sources, "read_all", lambda cfg, http=None: real_read_all(cfg, http=synthetic.official_http(NOW)))
+    monkeypatch.setattr(rf_sources, "read_all", lambda cfg, http=None, **k: real_read_all(cfg, http=synthetic.official_http(NOW), **k))
     monkeypatch.setattr(mf_nav, "fetch_navs", lambda codes, **k: ([], {}))      # no network in tests
     from sources import market_context
     monkeypatch.setattr(market_context, "live_call", lambda *a, **k: None)     # MG-2: no live NSE call in tests
