@@ -2318,6 +2318,15 @@ does not).
 * What is live from it although the switches are off: the list file in two parts (`latest.json`, `latest_part2.json`, D259) and the quicker pages; the rule for a long pause (D257), which changes none of the 500.
 * `all_companies_trial.yml` starts by hand and only on `main`; it refuses when all companies are live; `.github/all_companies_trial.txt` is gone.
 * `website/data/day_times.json`, early set: `reminder` 08:30, `first_facts` 08:40, `backup` 08:50, `reader_alert` 08:55, `last_reading` 09:05. Cron of the late start in `daily_run.yml` 08:55. Built-in values of the three scripts, `README.md` 5.2 and the tests follow.
+* Before the merge: fresh clone 6653 passed, 2 skipped; dry run PASS; all GitHub checks green. The evening list of 31 Dec 2026 and the morning list of 1 Jan 2027, made from the same stored data with the code before and after: every rank, Buy, Sell and red flag the same; only the block of the highest closes stands in the second file and three sentences about the rules are longer.
+* After it: Vercel shows `788cd7cf`; the trial from `main` (run 53128489453) is green.
+
+### 3A.74 The 14 files of Last Audit 1, 1 Jan 2027 (D262 (3))
+
+* Branch `audit/last-audit-1`, `part01.txt` to `part14.txt`, made from `main` `788cd7cf`. Temporary: it goes with Last Batch 2. It holds only what is public in this repository already.
+* Every program file stands in exactly one of Parts 1 to 11 and 13 (164 files, 69,931 lines, compared with the repository line by line: no difference). Parts 12 (the whole chain) and 14 (real data of all companies) have no file of their own.
+* Each file: how to work (six rounds, read only, every finding run on real data, with the commit it came in with and the test that would catch it), the questions of the part, the fixes of Audit 1 to check again, its decisions, old findings and open points, the functions it calls elsewhere, its settings, and its code with line numbers, a mark for lines changed since Audit 1 (with the commit) and one for lines no test ever ran (Python 92.7% of the lines are run, `wealth_core.js` and `groww.js` measured too).
+* Real results are in Parts 12, 13 and 14: the times of the last lists, the scores of 2,560 companies and the figures that look odd, the last price day of all 2,623 companies, 110 price changes above 25%, and the list of 31 Dec 2026 made four times (500 and all companies, NSE's lists and the own score: 14, 12, 15 and 8 Buy rows).
 
 ### 3B.0 The news engine in one picture (plain words)
 
