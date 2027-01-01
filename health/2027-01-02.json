@@ -1,0 +1,231 @@
+{
+ "schema": "health 1",
+ "date": "2027-01-02",
+ "records": [
+  {
+   "schema": "health 1",
+   "checked_ist": "2027-01-02T02:35:58+05:30",
+   "trigger": "workflow_run market-data trigger schedule success run 53199556926",
+   "slot": "daily",
+   "expected_session": "2027-01-01",
+   "session_today": false,
+   "checks": {
+    "market_data": {
+     "state": "OK",
+     "session": "2027-01-01",
+     "verified_ok": true,
+     "target_session": "2027-01-01",
+     "detail": "session 2027-01-01 already published and VERIFIED-OK (expected 2027-01-01)"
+    },
+    "evening_run": {
+     "state": "OK",
+     "session": "2027-01-01",
+     "ran": true,
+     "succeeded": true,
+     "runs": [
+      "53147342261"
+     ]
+    },
+    "ledger_tag": {
+     "state": "OK",
+     "tag": "ledger-2027-01-01"
+    },
+    "reader": {
+     "state": "NOT_A_SESSION",
+     "date": "2027-01-02"
+    },
+    "morning_run": {
+     "state": "NOT_A_SESSION",
+     "date": "2027-01-02"
+    },
+    "buy_closed": {
+     "state": "OK",
+     "reasons": []
+    },
+    "papers_in_list": {
+     "state": "NOT_APPLICABLE"
+    },
+    "previous_session": {
+     "state": "NOT_APPLICABLE",
+     "date": "2027-01-01",
+     "detail": "",
+     "note": null
+    },
+    "nse_filings": {
+     "state": "NOT_A_SESSION",
+     "date": "2027-01-02",
+     "failed_feeds": [],
+     "source": "filings-facts runs.log",
+     "list_filings_state": "OK",
+     "route_expected": true,
+     "route": "github_runner"
+    },
+    "latest": {
+     "generated_at_ist": "2027-01-01T08:39:57+05:30",
+     "data_asof": "2026-12-31",
+     "list_mode": "morning",
+     "list_status": "FINAL",
+     "buy": 14,
+     "watch": 6,
+     "list_hash": "sha256:bklegfjjbegnemmkpkdjdabfnhkiofiaefbpbamafbmohbaecbfkbjjdhgoafolp",
+     "live_guard": "CHECKED",
+     "red_flags": 14
+    },
+    "part2": {
+     "state": "OK",
+     "reason": null
+    },
+    "run_status": {
+     "status": "FAILED",
+     "failed_step": "Planted failure (PF-1 rehearsal)",
+     "failed_at_ist": "2026-12-24T09:22+05:30",
+     "banner_showing": false
+    },
+    "constants": {
+     "expired": [],
+     "next_end": {
+      "date": "2026-12-31",
+      "key": "nse_holidays_2026"
+     },
+     "holiday_list": "ok"
+    },
+    "demerger_flags": {
+     "state": "OK",
+     "held": []
+    },
+    "paper_ledger": {
+     "state": "OK",
+     "out_of_date_fills": 0,
+     "last_date": null
+    },
+    "quality_snapshot": {
+     "state": "OK",
+     "pending_review": null,
+     "unreviewed": false
+    },
+    "strategy_streaks": {
+     "state": "OK",
+     "alarms": []
+    },
+    "own_prices": {
+     "state": "OK",
+     "closes_asof": "2026-12-31",
+     "closes_behind": 1,
+     "navs_asof": "2026-12-31",
+     "navs_behind": 1
+    },
+    "timer_slots": {
+     "state": "AMBER",
+     "slots": [
+      {
+       "slot": "market_data_main",
+       "workflow": "market_data.yml",
+       "date": "2027-01-01",
+       "window_ist": "18:45-19:25",
+       "state": "OK",
+       "run_id": 53145269058
+      },
+      {
+       "slot": "market_data_retry",
+       "workflow": "market_data.yml",
+       "date": "2027-01-01",
+       "window_ist": "21:45-22:25",
+       "state": "OK",
+       "run_id": 53166584590
+      },
+      {
+       "slot": "market_data_early",
+       "workflow": "market_data.yml",
+       "date": "2027-01-01",
+       "window_ist": "06:10-06:50",
+       "state": "OK",
+       "run_id": 53066260586
+      },
+      {
+       "slot": "morning_backup",
+       "workflow": "daily_run.yml",
+       "date": "2027-01-01",
+       "window_ist": "08:48-09:10",
+       "state": "MISSING",
+       "run_id": null
+      },
+      {
+       "slot": "weekly_saturday",
+       "workflow": "daily_run.yml",
+       "date": "2026-12-26",
+       "window_ist": "08:45-09:25",
+       "state": "NOT_RECENT",
+       "run_id": null
+      },
+      {
+       "slot": "health_check",
+       "workflow": "health_check.yml",
+       "date": "2027-01-01",
+       "window_ist": "09:43-10:05",
+       "state": "OK",
+       "run_id": 53087187320
+      },
+      {
+       "slot": "reader_alert",
+       "workflow": "health_check.yml",
+       "date": "2027-01-01",
+       "window_ist": "08:53-09:15",
+       "state": "MISSING",
+       "run_id": null
+      },
+      {
+       "slot": "filings_night",
+       "workflow": "filings_fetch.yml",
+       "date": "2027-01-01",
+       "window_ist": "21:10-21:50",
+       "state": "OK",
+       "run_id": 53162183297
+      },
+      {
+       "slot": "filings_late",
+       "workflow": "filings_fetch.yml",
+       "date": "2027-01-01",
+       "window_ist": "22:55-23:35",
+       "state": "OK",
+       "run_id": 53175054164
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "notes": [
+    "GitHub Actions: 412 minutes this month; public repo - standard runners are free (D87)",
+    "timer slot morning_backup (2027-01-01 08:48-09:10 IST, daily_run.yml): no run titled '... mode morning trigger timer' - an older timer script may be installed; re-paste .github/scripts/outside_timer.gs into the Apps Script project 'MarketMind timer' and check its Executions page (GitHub's cron fallback still runs) (G085, G281)",
+    "timer slot reader_alert (2027-01-01 08:53-09:15 IST, health_check.yml): no run titled '... trigger timer slot reader_1030' - an older timer script may be installed; re-paste .github/scripts/outside_timer.gs into the Apps Script project 'MarketMind timer' and check its Executions page (GitHub's cron fallback still runs) (G085, G281)",
+    "2 review issue(s) open for more than 1 day in daily-log review/issues.jsonl: 2026-12-22-01 (constants_ending 2026-12-31); 2026-12-29-02 (reader_1030 2026-12-29) - Claude's next session closes each with investigate / fix (PR or commit) / verify (run id) (G089)"
+   ],
+   "operational": 0,
+   "dev_gaps": 0,
+   "ok": true,
+   "actions_minutes": {
+    "month": "2027-01",
+    "minutes": 412,
+    "cost_usd": 2.264,
+    "budget_usd": 12.0,
+    "percent_of_budget": 18.9,
+    "runs_counted": 215,
+    "complete": true,
+    "source": "GitHub Actions jobs API, each job rounded up to a whole minute",
+    "repo_visibility": "public",
+    "budget_applies": false
+   },
+   "review": {
+    "file": "review/issues.jsonl",
+    "opened": [],
+    "open": 2,
+    "open_over_1_day": [
+     "2026-12-22-01",
+     "2026-12-29-02"
+    ]
+   },
+   "run_id": "53199606637",
+   "alerts": [],
+   "alert_mailed": false
+  }
+ ]
+}
