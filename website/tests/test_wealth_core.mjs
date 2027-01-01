@@ -221,6 +221,11 @@ test('rank exit on a liquidity-dropped row (rank null, AVOID) says why it has no
   const a = W.sellAlerts(h, row, 100, { today: '2026-12-07', rules: { hold_rank: 40 }, weeklyCheck: true });
   const ex = a.find(x => x.code === 'RANK_EXIT');
   assert.ok(ex && ex.severity === 'SELL' && ex.text.includes('dropped by the liquidity screen, LIQUIDITY_BOTTOM_10PCT'), JSON.stringify(a));
+  // audit 1 (P2-8): the limit in rupees (D240) has its own reason, never 'data missing'
+  const lim = Object.assign({}, row, { reasons: ['BELOW_TRADING_LIMIT'] });
+  assert.ok(W.sellAlerts(h, lim, 100, { today: '2026-12-07', rules: { hold_rank: 40 }, weeklyCheck: true })
+    .some(x => x.code === 'RANK_EXIT' && x.text.includes('dropped by the liquidity screen, BELOW_TRADING_LIMIT')));
+  assert.equal(W.stockAnswer(lim).text, 'No place in the list: too little of it is traded.');
   const daily = W.sellAlerts(h, row, 100, { today: '2026-12-07', rules: { hold_rank: 40 }, weeklyCheck: false });
   // audit 1 (P3-4): a weekly check that did not take place is said on the holding too
   const missed = W.sellAlerts(h, row, 100, { today: '2026-12-21', rules: { hold_rank: 40 }, weeklyCheck: false, weeklyMissed: '2026-12-18' });
@@ -2308,6 +2313,8 @@ test('UI-1 Check a stock: one answer by zone, and it never says Buy (D193)', () 
   const a = (decision, rank, reasons) => { const x = W.stockAnswer({ decision, rank, reasons }); return (x.word + ' ' + x.text).trim(); };
   assert.equal(a('BUY', 3), 'Strong. Number 3 in the list.'); assert.equal(a('HOLD', 28), 'Fair. Number 28 in the list.'); assert.equal(a('AVOID', 287), 'Weak. Number 287 in the list.');
   assert.equal(a('HOLD', 17, ['X']), 'Fair. Number 17 in the list. One of its checks failed.'); assert.match(a('AVOID', null, ['LIQUIDITY_BOTTOM_10PCT']), /too little of it is traded/);
+  const young = (sessions) => W.stockAnswer({ decision: 'INSUFFICIENT_DATA', rank: null, missing: ['price_history_sessions'], components: { price: { sessions, required: 253 } } }).text;
+  assert.equal(young(173), 'It has too few trading days on NSE: 173 of the 253 it needs.'); assert.equal(young(null), 'Some of its figures are missing.');      // Batch 5
   assert.match(a('INSUFFICIENT_DATA', null), /^Cannot say\./); assert.equal(W.stockAnswer(null).zone, 'NOT_LISTED');
   for (const d of ['BUY', 'HOLD', 'AVOID', 'INSUFFICIENT_DATA']) assert.doesNotMatch(a(d, 1), /buy/i);
 });
@@ -2428,6 +2435,16 @@ test('BL-2: every point that takes a Buy away has its own sentence with its numb
   assert.deepEqual(W.notGoodReasons({ not_good_enough: [point('NEGATIVE_NEWS', 1, { source: 'newspapers, not trusted today' }), point('SOMETHING_NEW', 1), null] }),
     ['Bad news in the papers, but today\'s papers could not be trusted.', 'One of the checks speaks against it.']);
   for (const r of [null, undefined, {}, { not_good_enough: 'x' }]) assert.deepEqual(W.notGoodReasons(r), []);
+});
+test('Batch 7: the own quality score in plain words', () => {
+  const c = { quality_score: 0.845689, quality_asof: '2026-03-31', quality_parts: { profit: [29.68, 88], weak: [25.92, 94], debt: [0.07, 71], years: 5, outside: 'none' } };
+  assert.deepEqual(W.qualityFacts(c), [['Quality score', '85 of 100', 'last full year to 31 Mar 2026'], ['Profit for each Rs 100 of the owners\' money', 'Rs 29.7', 'mark 88 of 100'],
+    ['In its weakest year', 'Rs 25.9', 'mark 94 of 100'], ['Debt for each Rs 100 of the owners\' money', 'Rs 7', 'mark 71 of 100']]);
+  const bank = { ...c, quality_parts: { profit: [-3.24, 10], weak: [null, 2], years: 3, outside: 'not known' } };
+  assert.deepEqual(W.qualityFacts(bank).slice(1).map((x) => x[1]), ['a loss of Rs 3.2', 'no equity left', 'not asked']);
+  assert.equal(W.qualityFacts({ ...c, quality_parts: { ...c.quality_parts, debt: [null, 1] } })[3][1], 'no equity left');
+  for (const x of [null, undefined, {}, { quality_score: 1, quality_members: ['a'] }, { quality_score: null, quality_parts: null }]) assert.deepEqual(W.qualityFacts(x), []);
+  assert.match(W.notGoodReasons({ not_good_enough: [point('MOMENTUM_ONLY', 0, { source: 'mcapital.in, 2026-12-29' })] })[0], /^Its company figures are weaker than those of half the stocks/);
 });
 test('D261: the two prices between which a Buy may be placed', () => {
   const g = W.gttNumbers(1034, null, null, 18, null, null);
@@ -2795,3 +2812,41 @@ test('P11-10: Enter opens a stock only on an exact match or a single hit', () =>
   assert.deepEqual(['zzquiet', 'M&M'].map(e), ['ZZQUIET', 'M&M'], 'nobody in the list is near: its own page');
   assert.equal(e('no such firm'), null);
 });
+
+// ---------- Batch 6 (G400, P3-3): the second part of the list, data/latest_part2.json ----------
+{
+  const P = { asof: '2026-12-31', cash_factors_applied: true, unit: 'paise', dates: ['2025-01-01', '2026-05-04', '2026-12-31'], symbols: { SYN_A: { from: '2025-01-01', last: '2026-12-31', p: [0, 50005, 1, 10005, 1, 9999] } }, skipped: {} };
+  const L = { data_asof: '2026-12-31', generated_at_ist: '2027-01-01T08:39:00+05:30' };
+  const D = { schema: 'latest-part2-1.0', data_asof: L.data_asof, generated_at_ist: L.generated_at_ist, peak_staircase: P };
+  test('G400: the second part goes with its own list only, and every other case says why', () => {
+    assert.equal(W.part2Pair(L, D, null).peaks, P);
+    const why = (l, d, e) => { const r = W.part2Pair(l, d, e); assert.equal(r.ok, false); assert.equal(r.peaks, null); assert.match(r.text, /^Highest prices not available/); return r.reason; };
+    assert.equal(why(null, D, null), 'LATEST_NOT_LOADED');
+    assert.equal(why(L, null, 'HTTP 404'), 'PART2_FILE_NOT_LOADED');
+    assert.equal(why(L, Object.assign({}, D, { schema: 'x' }), null), 'PART2_FILE_INVALID');
+    assert.equal(why(L, [], null), 'PART2_FILE_INVALID');
+    assert.equal(why(L, Object.assign({}, D, { generated_at_ist: 'x' }), null), 'PART2_OTHER_RUN');
+    assert.equal(why(L, Object.assign({}, D, { data_asof: 'x' }), null), 'PART2_OTHER_RUN');
+    assert.equal(why(L, Object.assign({}, D, { synthetic: true }), null), 'PART2_OTHER_RUN');
+    assert.equal(why(L, Object.assign({}, D, { peak_staircase: null }), null), 'PART2_NOT_BUILT');
+    assert.equal(why(Object.assign({ peak_staircase: null }, L), D, null), 'PART2_NOT_BUILT');
+    assert.equal(W.part2Pair(Object.assign({ peak_staircase: P }, L), null, 'not asked').peaks, P);        // the SAMPLE file carries its own
+  });
+  test('G400: prices in steps of paise come back exact', () => {
+    const at = d => W.highestCloseSince(null, 'SYN_A', d, undefined, P).value;
+    assert.deepEqual([at('2025-01-01'), at('2025-01-02'), at('2026-05-05'), at('2026-12-31')], [500.05, 400, 300.01, 300.01]);
+  });
+  test('G400: a broken list of points gives no highest close', () => {
+    for (const p of [[], [0], [0, 100, 1], [0.5, 100], [0, 100.5], [-1, 100], [0, 0], [0, 100, 0, 5], [0, 100, 1, 0], [0, 100, 1, 100], [9, 100], [[0, 500]], '01']) {
+      const b = Object.assign({}, P, { symbols: { SYN_A: { from: '2025-01-01', last: '2026-12-31', p } } });
+      const r = W.highestCloseSince(null, 'SYN_A', '2026-12-30', undefined, b);
+      assert.equal(r.value, null, JSON.stringify(p));
+    }
+    assert.equal(W.highestCloseSince(null, 'SYN_A', '2025-06-01', undefined, Object.assign({}, P, { unit: 'rupees' })).staircase_reason, 'PEAK_STAIRCASE_MALFORMED');
+  });
+  test('G400: a list from before Batch 6 (pairs of index and rupees) still counts', () => {
+    const old = (p, since) => { const b = Object.assign({}, P, { symbols: { SYN_A: { from: '2025-01-01', last: '2026-12-31', p } } }); delete b.unit; return W.highestCloseSince(null, 'SYN_A', since, undefined, b); };
+    assert.equal(old([[0, 500.05], [1, 400], [2, 300.01]], '2025-06-01').value, 400);
+    for (const p of [[[0, 500], [1, 500]], [[1, 500], [0, 400]], [[0, 0]], [0, 50005, 1, 10005], [[0, 'x']]]) assert.equal(old(p, '2026-12-30').value, null, JSON.stringify(p));
+  });
+}

@@ -23,6 +23,8 @@ expired = the day is after the earlier of valid_until / review_by. What blocks w
     website shows the value as missing (wealth_core.js tcv) and every number it feeds is missing.
   * holiday_list: the session check (O.3) uses the NSE MCP data alone (UNCHECKED) and HOLIDAY_LIST_MISSING_<year>.
   * benchmarks: latest21.benchmark_tri -> failed (the Performance comparison is not computed).
+  * company_figures (Batch 7, only when model.json quality_source is own_score): the day by which the next file of June or December is
+    due (manifest review_by). Its years go on counting until they are 24 months old (D237 (7)).
   * quality_lists: the S3 staleness rule (QUALITY_LISTS_STALE: no quality score, no new buys).
 Every expired row becomes an amber freshness note CONSTANT_OUT_OF_DATE_<KEY> ("out of date since <date>").
 
@@ -173,6 +175,9 @@ def report(day, config: Path = CONFIG, costs: dict | None = None) -> list[dict]:
     qm = _load(snap) if snap else None
     rel = f"engine/config/quality_lists/{snap.parent.name}/manifest.json" if snap else "engine/config/quality_lists"
     rows += quality_rows(qm, day, rel) if qm else [_row("quality_lists", "quality_list_snapshot", None, None, day, rel)]
+    if (_load(config / "model.json") or {}).get("quality_source") == "own_score":
+        end, kind = _end(_load(config / "company_figures" / "manifest.json") or {})
+        rows.append(_row("company_figures", "company_figures", end, kind, day, "engine/config/company_figures/manifest.json", "D238"))
     # P8-7: these two only when they are there (the frozen folder of the tests has neither); an unreadable file is a row without an end
     if (config / "live_guard.json").exists():
         rows += guard_rows(_load(config / "live_guard.json") or {}, day)
@@ -187,6 +192,9 @@ def note_code(row: dict) -> str:
 
 
 def note_text(row: dict) -> str:
+    if row["family"] == "company_figures":
+        return (f"company_figures ({row['source_file']}): the new file of yearly company figures is due since {row['out_of_date_since']} (README.md "
+                "5.2 part C). The saved years go on counting until they are 24 months old.")[:400]
     what = {"trading_fees": "trading cost", "tax_rates": "tax rule", "other_rates": "rate",
             "cash_yield": "idle-cash yield", "fund_charges": "index-fund charges", "holiday_list": "NSE holiday list", "benchmarks": "benchmark files",
             "quality_lists": "quality-list snapshot", "live_guard": "limits of the live-price check",

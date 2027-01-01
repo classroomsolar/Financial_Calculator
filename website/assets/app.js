@@ -6,9 +6,8 @@
  * comes from it; a section it lacks shows "not available today" with the reason, never SAMPLE text
  * (audit 9 Dec 2026, WEB-05). SAMPLE data is shown only in Sample-only mode, when no real file loads at
  * all, or for the fictional SMPL_ holdings of the "Load SAMPLE files" button (labelled).
- * latest.json (about 2 MB) is fetched asynchronously and parsed after the first paint. Since SW-3d (G082 part 2)
- * the price history is a separate file, data/price_history.json, paired with latest.json by data_asof and
- * generated_at_ist (WealthCore.priceHistoryPair); it is read only on My money and Check a stock.
+ * latest.json (about 4 MB with all companies, 0.4 MB on the line) is fetched asynchronously and parsed after the first paint. Its second
+ * part, data/latest_part2.json, the price history, data/price_history.json, and the SAMPLE file are read only when they are needed (G400).
  * Private files (holdings.csv, user_profile.json) enter only via <input type=file> + FileReader
  * and live in the closure below; no upload. Two things only, the holdings file and "Money for stocks", may also be kept in this
  * browser when Jay switches it on (D194): every read and write of that is in the one MEMORY block. Maths lives in wealth_core.js.
@@ -16,7 +15,7 @@
 (function () {
   'use strict';
   var W = window.WealthCore, G = window.GrowwFiles, HELP = window.MMHelp;
-  var S = { real: null, realErr: null, sample: null, runStatus: null, mode: 'auto', holdings: [], holdErrors: [], holdSkipped: [], holdNotRead: [], openRows: null, mfPortfolios: {}, journal: [], journalRows: {}, journalUnsaved: 0, journalNote: '', ownMoney: null, ownMoneyErr: null, terGrowth: '', profile: null, holdingsAsOf: null, backedUp: false, chartView: 'daily', box: null, boxDate: null, boxErr: '', boxTyping: false, askMoney: false, remember: false, memNote: null, kept: { file: null, money: null }, own: null, hadFile: false,
+  var S = { real: null, realErr: null, side: {}, sample: null, runStatus: null, mode: 'auto', holdings: [], holdErrors: [], holdSkipped: [], holdNotRead: [], openRows: null, mfPortfolios: {}, journal: [], journalRows: {}, journalUnsaved: 0, journalNote: '', ownMoney: null, ownMoneyErr: null, terGrowth: '', profile: null, holdingsAsOf: null, backedUp: false, chartView: 'daily', box: null, boxDate: null, boxErr: '', boxTyping: false, askMoney: false, remember: false, memNote: null, kept: { file: null, money: null }, own: null, hadFile: false,
     refreshErr: null, filesOrigin: null, profileOrigin: null, rankSort: { key: 'rank', dir: 1 }, page: 'today', stock: null, load: {}, algoMaxPositions: null };
   var PAGES = [['today', 'Today'], ['portfolio', 'My money'], ['planner', 'Planner'], ['rankings', 'Rankings'],
     ['algo', 'Algo Lab'], ['stock', 'Check a stock'], ['experts', 'Experts & Market'], ['performance', 'Performance'], ['learn', 'Learn'], ['more', 'More']];
@@ -45,11 +44,11 @@
   var CODE_TERM = { COMPLETENESS_GATE: 'completeness_gate',
     // RN-5 MF review guidance reasons (one help entry explains them all)
     NAV_NOT_IN_FILE: 'mf_guidance', NOT_ON_ENGINE_LIST: 'mf_guidance', INDEX_FUND_OUTSIDE_D66_CORE: 'mf_guidance', MF_REVIEW_NOT_PUBLISHED: 'mf_guidance', BETTER_FUND_SAME_INDEX: 'mf_guidance', TWO_FUNDS_SAME_INDEX: 'mf_guidance', PLEDGE_GATE: 'pledge_gate', QUALITY_LISTS_STALE: 'code_quality_lists_stale',
-    QUALITY_LISTS_MISSING: 'code_quality_lists_missing', SECTOR_MODEL_MISSING: 'code_sector_model_missing', PEER_GROUP_TOO_SMALL: 'code_peer_group_too_small',
+    QUALITY_LISTS_MISSING: 'code_quality_lists_missing', QUALITY_FIGURES_MISSING: 'code_quality_figures_missing', QUALITY_FIGURES_OLD: 'code_quality_figures_old', QUALITY_TOO_FEW_YEARS: 'code_quality_too_few_years', QUALITY_LENDER_NOT_KNOWN: 'code_quality_lender_not_known', SECTOR_MODEL_MISSING: 'code_sector_model_missing', PEER_GROUP_TOO_SMALL: 'code_peer_group_too_small',
     BELOW_OWN_EMA200: 'code_below_own_ema200', NEWS_VETO_REVIEW_REQUIRED: 'code_news_veto_review_required', REGIME_NO_NEW_BUYS: 'code_regime_no_new_buys',
     REGIME_UNKNOWN_NO_NEW_BUYS: 'code_regime_unknown_no_new_buys', UNIVERSE_TOO_SMALL: 'code_universe_too_small', DEMERGER_UNADJUSTED_REVIEW: 'code_demerger_unadjusted_review',
     STALE_DATA_NO_NEW_BUYS: 'code_stale_data_no_new_buys', PAUSED_NO_NEW_BUYS: 'code_paused_no_new_buys', RED_FLAG_CHECK_INCOMPLETE: 'code_red_flag_check_incomplete',
-    LEDGER_INVALID: 'code_ledger_invalid', LIQUIDITY_BOTTOM_10PCT: 'code_liquidity_bottom_10pct', LIQUIDITY_DATA_MISSING: 'code_liquidity_data_missing',
+    LEDGER_INVALID: 'code_ledger_invalid', LIQUIDITY_BOTTOM_10PCT: 'code_liquidity_bottom_10pct', BELOW_TRADING_LIMIT: 'code_below_trading_limit', LIQUIDITY_DATA_MISSING: 'code_liquidity_data_missing',
     PRICE_SOURCE_FAILED: 'code_price_source_failed', CORPORATE_ACTIONS_UNVERIFIED: 'code_corporate_actions_unverified', STALE_PRICES: 'code_stale_prices',
     PRICE_GAPS_IN_LOOKBACK: 'code_price_gaps_in_lookback', LENDER_TYPE_UNRESOLVED: 'code_lender_type_unresolved',
     NEWS_UNAVAILABLE: 'code_news_unavailable', FUNDAMENTALS_STALE: 'code_fundamentals_stale', SOURCE_SERIES_COLLISION: 'code_source_series_collision',
@@ -85,7 +84,7 @@
   // Contract C2: the six newspaper statuses of the Step 2B reader, in plain words.
   var PAPER_STATUS_WORDS = { READ: 'Read', PARTIAL: 'Partly read', MISSING: 'Not uploaded', AMBIGUOUS: 'File name unclear - not read', FAILED: 'Reading failed', NOT_RUN: 'Reader did not run' };
   // Plain names for the engine's source ids in the Data freshness table (WEB-14). An id not listed here is shown as it is.
-  var SOURCE_WORDS = { market_data_store: 'NSE prices (5-year store)', liquidity_screen: 'Liquidity screen (traded value)', quality_lists: 'NSE Indices quality lists',
+  var SOURCE_WORDS = { market_data_store: 'NSE prices (5-year store)', liquidity_screen: 'Liquidity screen (traded value)', quality_lists: 'NSE Indices quality lists', company_figures: 'Yearly company figures (mcapital.in)',
     fundamentals_file: 'Fundamentals file (not used by the ranks)', fundamentals_financials_file: 'Bank and NBFC fundamentals file (not used by the ranks)',
     newspaper_reader: 'Newspaper reader', news_feeds: 'Headline feeds', red_flags_sebi_rss: 'Red flags: SEBI', red_flags_rbi_press_releases: 'Red flags: RBI press releases',
     red_flags_ibbi_public_announcements: 'Red flags: IBBI public announcements', red_flags_nse_rss_announcements: 'Red flags: NSE announcements RSS (direct)',
@@ -194,8 +193,11 @@
     var n = (c.quality_members || []).length, d = c.quality_applicable.length;
     return { n: n, d: d, text: n + ' of ' + d + ' lists' };
   }
+  // Batch 7 (D237): our own score in place of the lists; the file says which of the two it used
+  function ownQuality() { return (sec('model').v || {}).quality_source === 'own_score'; }
   function qualityCell(c) {
     var q = qualityLists(c);
+    if (c && c.quality_parts) return isNum(c.quality_score) ? nf(c.quality_score * 100, 0) : 'n/a';
     if (!q) return '-';
     return (isNum(c.quality_score) ? nf(c.quality_score, 2) : 'n/a') + '<br><small>' + esc(q.text) + '</small>';
   }
@@ -225,15 +227,66 @@
   }
   function findRow(sym) {
     if (useReal()) {
-      var a = (S.real.watchlist || []).filter(function (w) { return w.symbol === sym; })[0];
+      if (S.rowsOf !== S.real) { S.rowsOf = S.real; S.rows = new Map((S.real.watchlist || []).slice().reverse().map(function (w) { return [w.symbol, w]; })); }
+      var a = S.rows.get(sym);
       if (a) return { w: a, o: 'REAL' };
     }
     var b = sampleRowsAllowed() && S.sample && (S.sample.watchlist || []).filter(function (w) { return w.symbol === sym; })[0];
     return b ? { w: b, o: 'SAMPLE' } : null;
   }
-  function realHist() { return S.realHist || W.priceHistoryPair(S.real, S.phDoc, S.phErr); }
+  /* ---------- the files that are read when they are needed (Batch 6, G400) ----------
+   * high = the second part of the list: the highest closes for the stop 20% below the highest close. It is read before stocks of his own
+   * are shown (start(), loadFiles()). hist = one year of closes: charts, the decision journal, and a stock whose highest close the
+   * second part cannot give. Always the whole file: no request ever names a stock he owns or looks at.
+   * S.side[k] = { p: Promise, pair: null while it is read, then {ok, reason, text, ...} }, and belongs to the list in S.real. */
+  var SIDE = { high: ['data/latest_part2.json', W.part2Pair], hist: ['data/price_history.json', W.priceHistoryPair] };
+  // -> Promise of a function: list -> its pair with this file; never rejects
+  function readSide(k) {
+    return getText(SIDE[k][0]).then(function (t) {
+      return afterPaint().then(function () { var d = JSON.parse(t); return function (list) { return SIDE[k][1](list, d, null); }; });
+    }).catch(function (e) { return function (list) { return SIDE[k][1](list, null, e.message); }; });
+  }
+  // the pair that needs no file: the list carries the part itself, or says that its run built none; else null
+  function ownSide(k, list) { var own = SIDE[k][1](list, null, 'not asked'); return own.ok || own.reason === 'PART2_NOT_BUILT' ? own : null; }
+  function otherRun(pair) { return !!pair && /_OTHER_RUN$/.test(pair.reason || ''); }
+  // once for each list: its file is already of a newer run, so the list on the screen is old: read the list again, and its files with it
+  function onceMore() {
+    if (S.again === S.real.generated_at_ist) return null;
+    S.again = S.real.generated_at_ist;
+    return loadLive();
+  }
+  function askSide(k) {
+    if (!S.real) return Promise.resolve();
+    if (S.side[k]) return S.side[k].p;
+    var s = S.side[k] = { pair: ownSide(k, S.real), p: Promise.resolve() };
+    if (!s.pair) s.p = readSide(k).then(function (f) {
+      if (S.side[k] !== s) return null;                 // a newer list came in and brought its own files
+      s.pair = f(S.real);
+      return otherRun(s.pair) ? onceMore() : null;
+    }).then(function () { if (s.draw) drawAgain(); });
+    return s.p;
+  }
+  // what a page may use now; a file that is still being read says so, and the page is drawn once more when it is in
+  function side(k) {
+    askSide(k);
+    var s = S.side[k];
+    if (s && s.pair) return s.pair;
+    if (s) s.draw = true;
+    return { ok: false, reason: 'READING', text: 'Reading the prices ...' };
+  }
+  function drawAgain() {
+    if (!S.shown) return;                               // the first load is not drawn yet
+    S.shown = screenKey();
+    var y = window.scrollY;
+    renderPage(S.page);
+    window.scrollTo(0, y);
+  }
+  function needSample() {
+    if (!S.sampleP) S.sampleP = getJson('data/sample_latest_2_1.json').then(function (j) { S.sample = j; }, function (e) { S.sampleP = null; S.sampleErr = e.message; });
+    return S.sampleP;
+  }
   function findHistory(sym) {
-    var rh = useReal() ? realHist() : null;
+    var rh = useReal() && !(sampleRowsAllowed() && /^SMPL_/.test(sym)) ? side('hist') : null;
     if (rh && rh.ok && rh.h.closes[sym]) return { h: rh.h, o: 'REAL' };
     // A real symbol never borrows a SAMPLE chart; SAMPLE history only for the SAMPLE (SMPL_) holdings of the SAMPLE button.
     if (useReal() && !(sampleRowsAllowed() && /^SMPL_/.test(sym)))
@@ -242,8 +295,7 @@
     return { h: null, o: 'NONE' };
   }
   function histMissingText(sym) {
-    var f = findHistory(sym);
-    return f.reason || (S.realHist && !S.realHist.ok && useReal() ? S.realHist.text : 'Price history not in the data for ' + sym + '.');
+    return findHistory(sym).reason || 'Price history not in the data for ' + sym + '.';
   }
   function findNav(code) {
     var lists = [];
@@ -293,8 +345,8 @@
   // Sections of schema 2.1 the pages read. The engine writes all of them (market_outlook is null with a reason
   // when no paper gave a market view); one the real file lacks is listed in the top strip as "not available today".
   var SECTIONS_21 = ['todays_list', 'stock_news', 'experts_themes', 'freshness', 'market_outlook', 'actions', 'sector_views', 'red_flags', 'newspapers', 'newspaper_views', 'scorecard', 'scorecard_rules', 'sell_rules', 'tax_constants'];
-  // SW-3d (G082 part 2): price_history is no longer a latest.json section; its own file is paired in start() and a
-  // failed pair is listed in the strip below with its reason (S.realHist).
+  // The price history and the second part of the list are files of their own (S.side); one that was read and does not fit the list
+  // is named in the strip below with its reason.
   // latest.json 2.1 actions_valid_from (additive, Step 4A; timing of 9 Dec 2026): read from the REAL file only, never
   // from SAMPLE. W.validFromView: PRE_OPEN -> nothing; MARKET_HOURS (normal) -> calm info line; AFTER_CLOSE -> amber banner.
   function validFrom() {
@@ -332,7 +384,7 @@
     el('banners').innerHTML = b.join('');
     var strip = el('sampleStripText');
     var missing = S.real ? SECTIONS_21.filter(function (k) { return S.real[k] === undefined || S.real[k] === null; }) : SECTIONS_21;
-    if (S.real && S.realHist && !S.realHist.ok) missing = missing.concat(['price_history (' + S.realHist.reason + ')']);
+    if (S.real) [['high', 'highest prices'], ['hist', 'price_history']].forEach(function (x) { var s = S.side[x[0]]; if (s && s.pair && !s.pair.ok) missing = missing.concat([x[1] + ' (' + s.pair.reason + ')']); });
     // SAMPLE is on screen only in Sample-only mode or when no real file loaded (WEB-05); never per section.
     var anySample = S.mode === 'sample' || !S.real;
     S.stripText = S.mode === 'sample' ? 'Sample only mode: every section uses fictional companies (SMPL_...). Research labels only; no orders are ever placed.'
@@ -914,7 +966,7 @@
   function renderJournalPerf() {
     var box = el('journalPerf');
     if (!S.journal.length) { box.innerHTML = empty('No decisions in this tab. Mark rows on Today, or load your decision_journal.csv there.'); return; }
-    var rh = useReal() ? realHist() : null;
+    var rh = useReal() ? side('hist') : null;
     if (!rh || !rh.ok) { box.innerHTML = empty(rh ? rh.text : 'Your decisions are compared with real closes only: switch the data mode to Auto.'); return; }
     var o = W.journalOutcome(S.journal, rh.h, function (s) { var f = findRow(s); return f && f.w; });
     var move = function (x) { return isNum(x) ? '<b class="' + sgn(x) + '">' + (x > 0 ? '+' : '') + pc(x) + '</b>' : '<small>-</small>'; };
@@ -1365,11 +1417,18 @@
       it.slabFund = W.isSlabFund(h);
       it.term = it.slabFund ? { term: null, reason: h.mf_kind === 'commodity' ? 'gold or silver fund: its own tax rule, not worked out here' : 'slab rate (debt / liquid fund)' } : W.taxTerm(h.buy_date, today, T.tax && T.tax.longTermMonths);
       if (h.type === 'STOCK') {
-        var hist = findHistory(h.id);
-        // G073: latest.json peak_staircase first (whole 5-year store, factors already applied), then price_history (G158 factors)
-        var stc = sec('peak_staircase').v;
-        it.high = it.outside ? G.outsideHigh(S.closes, h.id, h.buy_date) : hist.h || stc ? W.highestCloseSince(hist.h || null, h.id, h.buy_date, W.cashEventFactors(it.row), stc || null) : { value: null, reason: 'PRICE_HISTORY_NOT_AVAILABLE' };
-        it.histO = hist.o; it.histReason = hist.reason || null;
+        // G073: the highest closes first (whole 5-year store, factors already applied; the second part of the list, G400), then the
+        // price history (G158 factors), which is read only when the first has no answer for this stock and its buying date
+        if (it.outside) it.high = G.outsideHigh(S.closes, h.id, h.buy_date);
+        else {
+          var up = useReal() ? side('high') : { peaks: sec('peak_staircase').v }, fac = W.cashEventFactors(it.row);
+          it.high = W.highestCloseSince(null, h.id, h.buy_date, fac, up.peaks || null);
+          if (!isNum(it.high.value) && W.isDate(h.buy_date)) {
+            var hist = findHistory(h.id);
+            it.high = W.highestCloseSince(hist.h, h.id, h.buy_date, fac, up.peaks || null);
+            it.histReason = hist.reason || null;
+          }
+        }
         it.stop = W.stopDistance(it.cb.usable ? it.cb.entry * W.cashEntryFactor(h, it.row) : null, it.close,   // G158: same entry as STOP_LOSS_ENTRY
            it.cb.trail_ok ? it.high.value : null, rules.v || {});
         // an unpriced holding has only an at-cost weight: the TRIM rule is not checked on it
@@ -1893,13 +1952,13 @@
     var sel = el('rankSector'), cur = sel.value;
     sel.innerHTML = '<option value="">All sectors</option>' + Object.keys(sectors).sort().map(function (s) { return '<option' + (s === cur ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('');
     var counts = {}; wr.rows.forEach(function (r) { counts[r.w.decision] = (counts[r.w.decision] || 0) + 1; });
-    var liqDropped = wr.rows.filter(function (r) { return (r.w.reasons || []).indexOf('LIQUIDITY_BOTTOM_10PCT') >= 0; }).length;
+    var liqDropped = wr.rows.filter(function (r) { return (r.w.reasons || []).some(function (x) { return x === 'LIQUIDITY_BOTTOM_10PCT' || x === 'BELOW_TRADING_LIMIT'; }); }).length;
     var pctMode = hasPct(wr.rows);
     el('rankKpis').innerHTML = kpi('Stocks listed', 'universe', String(wr.rows.length), 'ranked by the engine: ' + esc(m.ranked_count === undefined ? 'n/a' : m.ranked_count) + (liqDropped ? ' · ' + liqDropped + ' dropped by the liquidity screen' : '') + ' ' + badge(wr.o)) +
       kpi('Buy zone', 'top_20', String(counts.BUY || 0), 'rank 1-' + esc(m.top_n || 20)) +
       kpi('Hold zone', 'hold_rank', String(counts.HOLD || 0), 'rank up to ' + esc(m.hold_rank || 40)) +
       kpi('No rank yet', 'decision_insufficient', String(counts.INSUFFICIENT_DATA || 0), 'missing inputs, never guessed') +
-      kpi('Rank method', 'rank_method', esc(m.rank_method || 'zscore'), m.quality_source === 'nse_quality_lists' ? '<span' + tm('quality_lists') + '>quality = NSE quality lists</span>' : 'quality = fundamentals (legacy)');
+      kpi('Rank method', 'rank_method', esc(m.rank_method || 'zscore'), m.quality_source === 'nse_quality_lists' ? '<span' + tm('quality_lists') + '>quality = NSE quality lists</span>' : m.quality_source === 'own_score' ? '<span' + tm('quality_own') + '>quality = our own score</span>' : 'quality = fundamentals (legacy)');
     var q = el('rankSearch').value.trim().toLowerCase(), fs = el('rankSector').value, fd = el('rankDecision').value;
     var rows = wr.rows.filter(function (r) {
       return (!q || (r.w.symbol + ' ' + (r.w.name || '')).toLowerCase().indexOf(q) >= 0) && (!fs || r.w.sector === fs) && (!fd || r.w.decision === fd);
@@ -1916,13 +1975,16 @@
       if (x === null || x === undefined) return 1; if (y === null || y === undefined) return -1;
       return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * dir;
     });
+    // G400: a phone needs seconds to draw 2,600 rows; the search and the choices above look through all of them
+    var all = rows.length;
+    if (!S.rankAll) rows = rows.slice(0, 200);
     function th(label, key, term, cls) {
       var s = S.rankSort.key === key ? (S.rankSort.dir === 1 ? 'ascending' : 'descending') : 'none';
       return '<th scope="col"' + tm(term) + ' aria-sort="' + s + '"' + (cls ? ' class="' + cls + '"' : '') + '><button type="button" class="sortbtn" data-sort="' + key + '">' + label + '</button></th>';
     }
     el('rankTable').innerHTML = rows.length ? '<div class="tablewrap"><table class="wide"><thead><tr>' + th('Rank', 'rank', 'rank', 'num') + th('Prev', 'prev_rank', 'prev_rank', 'num') + th('Stock', 'symbol', 'search_symbol') +
       th('Sector', 'sector', 'sector') + th('Zone', 'decision', 'decision') + th('Score', 'score', 'score', 'num') +
-      (pctMode ? th('Quality lists', 'qscore', 'quality_score', 'num') + th('Quality pct', 'qpct', 'quality_pct', 'num') + th('Momentum pct', 'mpct', 'momentum_pct', 'num')
+      (pctMode ? th(ownQuality() ? 'Quality score' : 'Quality lists', 'qscore', ownQuality() ? 'quality_own' : 'quality_score', 'num') + th('Quality pct', 'qpct', 'quality_pct', 'num') + th('Momentum pct', 'mpct', 'momentum_pct', 'num')
         : th('Quality z', 'quality', 'quality_z', 'num') + th('Momentum z', 'momentum', 'momentum_z', 'num')) +
       th('Close', 'close', 'close_price', 'num') + th('Vol 12m', 'vol', 'vol_12m', 'num') + '<th scope="col"' + tm('missing_inputs') + '>Missing / reasons / flags</th></tr></thead><tbody>' +
       rows.map(function (r) {
@@ -1932,11 +1994,12 @@
           td(esc(w.sector || 'n/a') + (w.industry ? '<br><small>' + esc(w.industry) + '</small>' : ''), 'sector') +
           td('<span class="pill dec-' + esc(String(w.decision).toLowerCase()) + '"' + tm(DECISION_TERM[w.decision] || 'decision') + '>' + esc(W.zoneWord(w.decision)) + '</span>', 'decision') +
           td(isNum(w.score) ? nf(w.score) : '-', 'score', 'num') +
-          (pctMode ? td(qualityCell(c), 'quality_score', 'num') + td(f2(c.quality_pct), 'quality_pct', 'num') + td(f2(c.momentum_pct), 'momentum_pct', 'num')
+          (pctMode ? td(qualityCell(c), ownQuality() ? 'quality_own' : 'quality_score', 'num') + td(f2(c.quality_pct), 'quality_pct', 'num') + td(f2(c.momentum_pct), 'momentum_pct', 'num')
             : td(isNum(c.quality_z) ? nf(c.quality_z, 3) : '-', 'quality_z', 'num') + td(isNum(c.momentum_z) ? nf(c.momentum_z, 3) : '-', 'momentum_z', 'num')) +
           td(isNum(p.close) ? nf(p.close) : '-', 'close_price', 'num') + td(isNum(p.vol_12m) ? pc(p.vol_12m * 100, 1) : '-', 'vol_12m', 'num') +
           td(esc((w.missing || []).concat(w.reasons || [], w.flags || []).join(', ')), 'missing_inputs', 'wrap') + '</tr>';
-      }).join('') + '</tbody></table></div>' + codeLegend(rows.map(function (r) { return r.w; })) : empty('No stocks match.');
+      }).join('') + '</tbody></table></div>' + (all > rows.length ? '<p class="btnrow pad"><button type="button" class="btn ghost" id="rankAll">Show all ' + nf(all, 0) + ' stocks</button> <small>The first ' + rows.length + ' are shown.</small></p>' : '') +
+      codeLegend(rows.map(function (r) { return r.w; })) : empty('No stocks match.');
   }
 
   /* ---------- STOCK DETAIL ---------- */
@@ -1998,6 +2061,7 @@
       out.push(['Quality score', 'quality_score', (isNum(c.quality_score) ? nf(c.quality_score, 2) : 'n/a') + ' (' + esc(q.text) + ')']);
       out.push(['Quality lists', 'quality_lists', esc((c.quality_members || []).join(', ') || 'none') + '<br><small>could be in: ' + esc(c.quality_applicable.join(', ')) + (c.quality_asof ? '; lists as of ' + esc(c.quality_asof) : '') + '</small>']);
     }
+    if (c.quality_parts) W.qualityFacts(c).forEach(function (x) { out.push([x[0], 'quality_own', esc(x[1]) + (x[2] ? '<br><small>' + esc(x[2]) + '</small>' : '')]); });
     if (isNum(c.quality_pct) || isNum(c.momentum_pct)) {
       out.push(['Quality percentile', 'quality_pct', f2(c.quality_pct)]);
       out.push(['Momentum percentile', 'momentum_pct', f2(c.momentum_pct)]);
@@ -3113,7 +3177,8 @@
       '<div class="pcard">' + (mine ? '<div class="pown" id="stOwn"><span class="pname">You own it</span>' + plainChip(mine.verdict) + '<span class="preason">' + profitWords(mine.money) + '. ' + esc(mine.reason) + '</span></div>' : notOwnedHtml(sym, name)) +
       '<p class="ptest bn-' + esc(bad.level.toLowerCase()) + '" id="stNews">' + esc(bad.text) + '</p>' +
       (row ? plainLine('stWhy', isNum(row.rank) ? 'Why number ' + esc(row.rank) + '?' : 'Why no number?', plainFacts(W.strengthText(c.quality_pct, c.momentum_pct).map(esc).concat([
-        'The list is half quality (how many of NSE\'s own quality lists the stock is in) and half price rise.'])) +
+        ownQuality() ? 'The list is half quality (our own score from profit, a weak year and debt) and half price rise.' : 'The list is half quality (how many of NSE\'s own quality lists the stock is in) and half price rise.'],
+        W.qualityFacts(c).slice(1).map(function (x) { return esc(x[0] + ': ' + x[1] + (x[2] ? ' (' + x[2] + ')' : '') + '.'); }))) +
         ((row.reasons || []).length ? '<p><b' + tm('decision') + '>Checks that failed</b>: ' + codeChips(row.reasons) + '</p>' : '')) : '') +
       (row ? plainLine('stChart', 'Price chart', chartHtml(hist.h, sym, (c.price || {}).ema200)) : '') + '</div>');
   }
@@ -3168,6 +3233,7 @@
   function renderPage(page) {
     try {
       renderBanners();
+      document.querySelectorAll('[data-quality]').forEach(function (x) { x.hidden = (x.getAttribute('data-quality') === 'own_score') !== ownQuality(); });      // Batch 7: the help speaks of the quality half in use
       ({ today: renderToday, portfolio: renderPortfolio, planner: renderPlanner, rankings: renderRankings, algo: renderAlgo, stock: renderStock,
         experts: renderExperts, performance: renderPerformance, learn: renderGlossary, more: renderMore })[page]();
       renderAsOf();
@@ -3376,9 +3442,9 @@
   function loadFiles(list) {
     var box = el('brokerImport'), files = Array.prototype.slice.call(list || []);
     if (!files.length) return Promise.resolve();
-    var turn = S.filesAsked = fileTurn(), before = S.filesP;
+    var turn = S.filesAsked = fileTurn(), before = S.filesP, high = askSide('high');       // G400: no answer on his stocks without their highest prices
     box.innerHTML = READING;                         // P11-6
-    S.filesP = Promise.all(files.map(readAnyFile)).then(function (xs) {
+    S.filesP = Promise.all(files.map(readAnyFile)).then(function (xs) { return high.then(function () { return xs; }); }).then(function (xs) {
       if (!inTurn(turn)) return null;
       if (xs.length === 1 && !xs[0].error && isHoldingsCsv(xs[0])) { S.filesFrom = turn; setHoldings(xs[0].text, 'USER'); ownFileLoaded(xs[0].text, xs[0].name); renderPage(S.page); return null; }
       askOwnPricesAgain();
@@ -3550,7 +3616,7 @@
   function loadSampleFiles() {
     // Public, fictional files only. Your own files are never fetched: they enter only by the file picker.
     var turn = fileTurn();
-    S.filesP = Promise.all([getText('data/sample_holdings_SYNTHETIC.csv'), getText('data/sample_profile_SYNTHETIC.json')]).then(function (x) {
+    S.filesP = Promise.all([getText('data/sample_holdings_SYNTHETIC.csv'), getText('data/sample_profile_SYNTHETIC.json'), needSample()]).then(function (x) {
       if (!inTurn(turn)) return;
       S.filesFrom = turn; setHoldings(x[0], 'SAMPLE'); setProfile(x[1], 'SAMPLE'); renderPage(S.page);
     }).catch(function (e) { status('Could not load the SAMPLE files: ' + e.message, true); });
@@ -3610,7 +3676,7 @@
 
   function bind() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.addEventListener('click', function () { go(b.getAttribute('data-go')); }); });
-    el('dataMode').addEventListener('change', function () { S.mode = el('dataMode').value; S.stock = null; renderPage(S.page); });
+    el('dataMode').addEventListener('change', function () { (el('dataMode').value === 'sample' ? needSample() : Promise.resolve()).then(function () { S.mode = el('dataMode').value; S.stock = null; renderPage(S.page); }); });
     ['holdingsFile', 'brokerFile'].forEach(function (id) { el(id).addEventListener('change', function (e) { var fs = Array.prototype.slice.call(e.target.files || []); e.target.value = ''; loadFiles(fs); }); });   // PF-2 (G080), D212
     el('brokerImport').addEventListener('click', function (e) {
       var t = e.target; if (!t) return;
@@ -3678,6 +3744,7 @@
     });
     ['rankSearch', 'rankSector', 'rankDecision'].forEach(function (id) { el(id).addEventListener(id === 'rankSearch' ? 'input' : 'change', renderRankings); });
     el('rankTable').addEventListener('click', function (e) {
+      if (e.target.id === 'rankAll') { S.rankAll = true; renderRankings(); return; }
       var b = e.target.closest && e.target.closest('.sortbtn'); if (!b) return;
       var k = b.getAttribute('data-sort');
       S.rankSort = { key: k, dir: S.rankSort.key === k ? -S.rankSort.dir : 1 };
@@ -3719,9 +3786,9 @@
     window.MMTools.init();
     el('banners').innerHTML = '<div class="banner violet" role="status" id="loadingBanner">Loading today\'s data (latest.json)...</div>';
     var help = HELP.init(getJson), t0 = now();
-    var live = loadLive(t0);
-    var sample = getJson('data/sample_latest_2_1.json').then(function (j) { S.sample = j; }).catch(function (e) { S.sampleErr = e.message; });
-    Promise.all([help, live, sample]).then(function () {
+    // G400: with a remembered holdings file its answers need the second part of the list, so both are fetched at once
+    var live = loadLive(t0, KEEP.read('file').raw ? { high: readSide('high') } : {}).then(function () { return S.real ? null : needSample(); });
+    Promise.all([help, live]).then(function () {
       S.load.ready_ms = Math.round(now() - t0);
       afterLoad();
       restoreKept();
@@ -3732,17 +3799,13 @@
     window.addEventListener('pageshow', refreshData);
     setInterval(refreshData, REFRESH_CHECK_MS);
   }
-  // The three live files, read together. Nothing on screen changes until all three are in, and a failed latest.json
-  // keeps the list already loaded (its age is worked out again by freshness()) - never a blank page.
-  function loadLive(t0) {
+  // The live files, read together: the list, the failed-run status, and of S.side what is in use (early = already being fetched).
+  // Nothing on screen changes until all are in, and a failed latest.json keeps the list already loaded (its age is worked out again
+  // by freshness()) - never a blank page.
+  function loadLive(t0, early) {
     S.busy = true; S.triedAt = Date.now(); S.triedDay = todayIst();
-    var id = S.loadId = (S.loadId || 0) + 1, ph = null, phErr = null, rs = null, rsOk = false, err = null;
-    // SW-3d (G082 part 2): the price history comes from its own file, fetched beside latest.json and paired with it
-    // after both are in (WealthCore.priceHistoryPair: same data_asof and generated_at_ist, else not available + reason).
-    var phist = getText('data/price_history.json').then(function (t) {
-      return afterPaint().then(function () { ph = JSON.parse(t); });
-    }).catch(function (e) { phErr = e.message; });
-    // latest.json is about 2 MB (contract x-size-budget): fetch it as text without blocking, let
+    var id = S.loadId = (S.loadId || 0) + 1, rs = null, rsOk = false, err = null;
+    // latest.json is about 4 MB with all companies (contract x-size-budget): fetch it as text without blocking, let
     // the page shell paint, then parse in a later task so the first paint never waits for the parse.
     var real = getText('data/latest.json').then(function (t) {
       if (t0 !== undefined) { S.load.fetch_ms = Math.round(now() - t0); S.load.bytes = t.length; }
@@ -3758,20 +3821,28 @@
     var rstat = getJson('data/run_status.json').then(function (j) { rs = j; rsOk = true; }).catch(function () { /* kept as it was */ });
     // D215: the clock times in force (one switch for the whole morning chain). Missing = the built-in ones of wealth_core.js.
     var times = getJson('data/day_times.json').then(function (d) { S.times = d.sets[d.active]; }).catch(function () { /* kept as it was */ });
-    return Promise.all([real, phist, rstat, times]).then(function (x) {
-      if (id !== S.loadId) return;                      // a newer try is under way: this late answer is not used
-      S.busy = false; S.ownMoney = null; S.ownMoneyErr = null;      // G268: read again with the new list, when a page needs it
-      if (rsOk) S.runStatus = rs;
-      if (x[0] === null && S.real) { S.refreshErr = err; return; }
-      var same = S.real && x[0].generated_at_ist === S.real.generated_at_ist;
-      S.real = x[0]; S.realErr = err; S.refreshErr = null;
-      if (!(phErr && same && S.phDoc)) { S.phDoc = ph; S.phErr = phErr; }     // the same run's history already loaded stays in use
+    return Promise.all([real, rstat, times]).then(function (x) {
+      var list = x[0], same = !!list && !!S.real && list.generated_at_ist === S.real.generated_at_ist, next = {};
+      var use = Object.keys(SIDE).filter(function (k) { return list && ((early || {})[k] || S.side[k]); });
+      return Promise.all(use.map(function (k) {
+        if (same && S.side[k] && S.side[k].pair && S.side[k].pair.ok) { next[k] = S.side[k]; return null; }       // the same run's file already loaded stays in use
+        var own = ownSide(k, list);
+        if (own) { next[k] = { pair: own, p: Promise.resolve() }; return null; }
+        return ((early || {})[k] || readSide(k)).then(function (f) { next[k] = { pair: f(list), p: Promise.resolve() }; });
+      })).then(function () {
+        if (id !== S.loadId) return null;               // a newer try is under way: this late answer is not used
+        S.busy = false; S.ownMoney = null; S.ownMoneyErr = null;      // G268: read again with the new list, when a page needs it
+        if (rsOk) S.runStatus = rs;
+        if (list === null && S.real) { S.refreshErr = err; return null; }
+        if (same) Object.keys(S.side).forEach(function (k) { if (!next[k]) next[k] = S.side[k]; });       // asked for in the meantime
+        S.real = list; S.realErr = err; S.refreshErr = null; S.side = next;
+        return Object.keys(next).some(function (k) { return otherRun(next[k].pair); }) ? onceMore() : null;
+      });
     });
   }
   function afterLoad() {
     var by = S.times && S.times.list_by_text;
     if (by) document.querySelectorAll('[data-list-by]').forEach(function (x) { x.textContent = by; });
-    S.realHist = S.real ? W.priceHistoryPair(S.real, S.phDoc, S.phErr) : null;
     var T = sec('tax_constants'), R = sec('sell_rules');
     HELP.setContext(T.v || null, R.v || null, T.o, todayIst);
     S.shown = screenKey();
@@ -3783,18 +3854,15 @@
   // A read that hangs for 2 minutes no longer blocks the next one.
   var REFRESH_MS = 10 * 60000, REFRESH_CHECK_MS = 60000, REFRESH_HANG_MS = 2 * 60000;
   // Audit 1, P11-1: the price check of 09:20 changes the list but not generated_at_ist (the price history is paired by it), so the
-  // list's own hash, the time of its live prices and the state of the price history count too.
+  // list's own hash, the time of its live prices and the state of its other files count too.
   function screenKey() {
     var f = freshness(), r = S.real || {};
-    return JSON.stringify([todayIst(), r.generated_at_ist, (r.todays_list || {}).list_hash, (r.live_prices || {}).checked_ist, S.realHist && S.realHist.reason, S.realErr, S.refreshErr ? S.triedAt : null, S.runStatus, f.stale, f.text, f.note || '']);
+    return JSON.stringify([todayIst(), r.generated_at_ist, (r.todays_list || {}).list_hash, (r.live_prices || {}).checked_ist, Object.keys(SIDE).map(function (k) { var s = S.side[k]; return s && s.pair ? s.pair.reason || 'OK' : ''; }), S.realErr, S.refreshErr ? S.triedAt : null, S.runStatus, f.stale, f.text, f.note || '']);
   }
   function redrawIfChanged() {
     var before = S.shown;
     afterLoad();
-    if (S.shown === before) return;
-    var y = window.scrollY;
-    renderPage(S.page);
-    window.scrollTo(0, y);
+    if (S.shown !== before) drawAgain();
   }
   function refreshData() {
     var age = Math.abs(Date.now() - S.triedAt);
@@ -3804,7 +3872,8 @@
   }
 
   // Test hooks (read-only; used by the Playwright check in website/tests/).
-  window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, journal: S.journal.length, holdings_origin: S.filesOrigin, profile_origin: S.profileOrigin, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load, hist: S.realHist ? { ok: S.realHist.ok, source: S.realHist.source, reason: S.realHist.reason, text: S.realHist.text } : null }; }, computePortfolio: computePortfolio,
+  window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, journal: S.journal.length, holdings_origin: S.filesOrigin, profile_origin: S.profileOrigin, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load, 
+    side: Object.keys(S.side).reduce(function (o, k) { var q = S.side[k].pair; o[k] = q ? { ok: q.ok, reason: q.reason, text: q.text, source: q.source } : { ok: null }; return o; }, {}) }; }, computePortfolio: computePortfolio,
     perf: { evidenceHtml: perfEvidenceHtml, clockHtml: paperClockHtml, rolling5yHtml: rolling5yBlock, perRegimeHtml: perRegimeBlock, variantTableHtml: variantTableBlock,
       riskControlsHtml: riskControlsBlock, family8Html: family8Block, factorTrisHtml: factorTrisBlock },
     experts: { triRelativeHtml: function (sc, rules) { return triRelativeHtml(sc, rules); } },

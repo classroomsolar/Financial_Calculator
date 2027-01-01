@@ -51,9 +51,9 @@ CSV_COLUMNS = ["symbol", "liquidity_rank", "avg_daily_traded_value_rs", "session
 GAP_KEYS = ("series_unresolved_dates", "series_repair_pending", "source_gap_dates")
 
 
-def known_gaps(st: Path) -> dict[str, set[str]]:
-    """Per symbol, the dates the store's manifest lists as source gaps (see module docstring)."""
-    man = store.load_json(Path(st) / "manifest.json", {})
+def known_gaps(st: Path, man: dict | None = None) -> dict[str, set[str]]:
+    """Per symbol, the dates the store's manifest lists as source gaps (see module docstring). man: a manifest that was read already."""
+    man = store.load_json(Path(st) / "manifest.json", {}) if man is None else man
     out = {}
     for sym, e in (man.get("symbols") or {}).items():
         dates = set()
@@ -65,12 +65,16 @@ def known_gaps(st: Path) -> dict[str, set[str]]:
 
 
 def screen(st: Path, symbols: list[str], asof: str | None = None, months: int = WINDOW_MONTHS,
-           drop_fraction: float = DROP_FRACTION, gaps: dict[str, set[str]] | None = None, raw=None) -> dict:
-    """`gaps` = known source gaps per symbol; default = read from the store's manifest.json.
+           drop_fraction: float = DROP_FRACTION, gaps: dict[str, set[str]] | None = None, raw=None,
+           min_value_rs: float | None = None, calendar: list[str] | None = None) -> dict:
+    """min_value_rs (D240, for the list of all companies): a stock below this average in rupees is BELOW_TRADING_LIMIT and no
+    share of the list is dropped. None = today's rule for the 500, the lowest 10%.
+    `gaps` = known source gaps per symbol; default = read from the store's manifest.json.
     raw: optional reader symbol -> RAW bars (the daily engine passes its cached, damage-tolerant reader; a
-    symbol whose file it could not read has no bars here: LIQUIDITY_DATA_MISSING)."""
+    symbol whose file it could not read has no bars here: LIQUIDITY_DATA_MISSING).
+    calendar: the trading days, when the caller knows them; default = seen in the store."""
     gaps = known_gaps(st) if gaps is None else gaps
-    cal = store.trading_calendar(st, symbols, raw=raw)
+    cal = store.trading_calendar(st, symbols, raw=raw) if calendar is None else calendar
     if not cal:
         raise ValueError("no price data in the store")
     asof = asof or cal[-1]
@@ -115,18 +119,23 @@ def screen(st: Path, symbols: list[str], asof: str | None = None, months: int = 
         rows.append(row)
     ranked = sorted((r for r in rows if r["avg_daily_traded_value_rs"] is not None),
                     key=lambda r: (-r["avg_daily_traded_value_rs"], r["symbol"]))
-    n_drop = math.ceil(drop_fraction * len(ranked)) if ranked else 0
+    if min_value_rs is None:
+        n_drop, out_word = math.ceil(drop_fraction * len(ranked)) if ranked else 0, "DROP_BOTTOM_10PCT"
+    else:
+        n_drop, out_word = sum(r["avg_daily_traded_value_rs"] < min_value_rs for r in ranked), "BELOW_TRADING_LIMIT"
     for i, r in enumerate(ranked, start=1):
         r["liquidity_rank"] = i
-        r["status"] = "DROP_BOTTOM_10PCT" if i > len(ranked) - n_drop else "KEEP"
+        r["status"] = out_word if i > len(ranked) - n_drop else "KEEP"
     for r in rows:
         r.setdefault("status", "LIQUIDITY_DATA_MISSING")
     eligible = [r["symbol"] for r in ranked if r["status"] == "KEEP"]
+    rule = "bottom 10% dropped" if min_value_rs is None else f"below Rs {min_value_rs:,.0f} a day left out"
     return {"asof": asof, "window_months": months, "window_from": window[0] if window else None,
-            "window_sessions": len(window), "drop_fraction": drop_fraction, "ranked": len(ranked),
+            "window_sessions": len(window), "drop_fraction": drop_fraction if min_value_rs is None else None,
+            **({} if min_value_rs is None else {"min_value_rs": min_value_rs}), "ranked": len(ranked),
             "dropped": n_drop, "missing": sum(1 for r in rows if r["status"] == "LIQUIDITY_DATA_MISSING"),
             "eligible_count": len(eligible), "eligible": eligible,
-            "method": "6-month average daily traded value (NSE totalTradedValue, rupees); bottom 10% dropped; "
+            "method": f"6-month average daily traded value (NSE totalTradedValue, rupees); {rule}; "
                       "see engine/universe/liquidity.py docstring",
             "rows": sorted(rows, key=lambda r: (r["liquidity_rank"] is None, r["liquidity_rank"] or 0, r["symbol"]))}
 

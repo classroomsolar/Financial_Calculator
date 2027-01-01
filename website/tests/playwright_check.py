@@ -127,8 +127,8 @@ EXPECT_TEXT = {
                "stock": ["Quality percentile", "Momentum percentile", "2 of 2 lists"],
                "experts": ["AVOID (as written)", "paper: ADD", "Returns vs the NIFTY 50 TRI at 3, 6 and 12 months", "too few calls (9 of 20)"],
                "planner": ["Constituent-list snapshot", "PROXY", "SAMPLE TER (fictional)"], "performance": PERF_G266_TEXT},
-    "auto21": {"today": [AVOID_EFFECT], "rankings": [" lists", "LIQUIDITY_BOTTOM_10PCT", "Codes in this list"],
-               "stock": ["Quality percentile", "Momentum percentile", " lists"],
+    "auto21": {"today": [AVOID_EFFECT], "rankings": ["QUALITY", "LIQUIDITY_BOTTOM_10PCT", "Codes in this list"],
+               "stock": ["Quality percentile", "Momentum percentile", "QUALITY"],
                "experts": ["Returns vs the NIFTY 50 TRI at 3, 6 and 12 months"], "performance": PERF_G266_TEXT},
 }
 NO_SAMPLE_PAGES = ["today", "planner", "rankings", "algo", "stock", "experts", "performance", "more"]
@@ -294,10 +294,15 @@ def padded(ph_doc: dict | None, n: int) -> dict | None:
     return ph_doc
 
 
-def side_path(latest_path: Path) -> Path:
-    """The price_history.json engine/run_daily.py writes beside this latest.json (same rule as price_history_path)."""
-    return latest_path.with_name("price_history.json") if latest_path.name == "latest.json" else \
-        latest_path.with_name(latest_path.stem + ".price_history.json")
+def side_path(latest_path: Path, name: str = "price_history.json") -> Path:
+    """The price_history.json or latest_part2.json engine/run_daily.py writes beside this latest.json (same rule as run_daily.side_path)."""
+    return latest_path.with_name(name) if latest_path.name == "latest.json" else latest_path.with_name(f"{latest_path.stem}.{name}")
+
+
+def part2_for(latest_path: Path) -> dict | None:
+    """G400: the second part of the list written beside the served latest.json; None = no such file."""
+    p = side_path(Path(latest_path), "latest_part2.json")
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
 
 def price_history_for(latest_doc: dict, latest_path: Path) -> tuple[dict | None, str]:
@@ -333,7 +338,13 @@ def check_price_history(base: str, latest_doc: dict, problems: list) -> str:
 
 
 def serve(latest: bytes | None = None, host: str = "127.0.0.1",
-          price_history: bytes | None = None, price_history_missing: bool = False) -> tuple[http.server.ThreadingHTTPServer, str]:
+          price_history: bytes | None = None, price_history_missing: bool = False,
+          part2: bytes | None = None) -> tuple[http.server.ThreadingHTTPServer, str]:
+    if latest and part2 is None:                             # G400: the run always writes the second part too, here with what the list holds
+        d = json.loads(latest)
+        part2 = json.dumps({"schema": "latest-part2-1.0", "generated_at_ist": d.get("generated_at_ist"), "data_asof": d.get("data_asof"),
+                            "synthetic": bool(d.get("synthetic")), "peak_staircase": d.get("peak_staircase")}).encode("utf-8")
+
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
@@ -344,7 +355,7 @@ def serve(latest: bytes | None = None, host: str = "127.0.0.1",
                 self.send_error(404)                         # SW-3d scenario: the side file is not there
                 return
             body = latest if route == "/data/latest.json" else (
-                price_history if route == "/data/price_history.json" else None)
+                price_history if route == "/data/price_history.json" else part2 if route == "/data/latest_part2.json" else None)
             if body is not None:
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
@@ -563,10 +574,10 @@ def simple_screens_scenario(browser, base_doc: dict, problems: list[str]) -> lis
                 page.fill("#stockFind", "synthetik numbr 2")
                 near = page.evaluate("Array.from(document.querySelectorAll('#stockFound .fitem b')).map(b => b.innerText)")
                 want(near == ["Synthetic Number 2"] and "A similar name:" in page.inner_text("#stockFoundNote"), f"{at}: a wrong spelling brings {near}, {page.inner_text('#stockFoundNote')!r}")
-                page.fill("#stockFind", "zznone")
+                page.fill("#stockFind", "zzqqxx")
                 want("is not among the stocks this site follows" in page.inner_text("#stockFoundNote") and not re.search(r"\d", page.inner_text("#stockFoundNote")), f"{at}: a stock outside the list: {page.inner_text('#stockFoundNote')!r}")
                 page.press("#stockFind", "Enter")
-                page.wait_for_function("() => (document.querySelector('#stName') || {}).innerText === 'ZZNONE'")
+                page.wait_for_function("() => (document.querySelector('#stName') || {}).innerText === 'ZZQQXX'")
                 want("Not in the list." in page.inner_text("#stAnswer") and page.inner_text("#stSym") == "not present in our list", f"{at}: {page.inner_text('#stAnswer')!r} {page.inner_text('#stSym')!r}")
                 # UI-3 (D221, D226): no box at the bottom left, no page name at the top, no big title on My money, Check a stock and More; "All stocks"
                 for hash_, hid in (("portfolio", "h-portfolio"), ("stock", "h-stock"), ("more", "h-more"), ("rankings", None)):
@@ -619,7 +630,7 @@ def daily_buy_scenario(browser, base_doc: dict, problems: list[str], shots: Path
     d["freshness"] = dict(d.get("freshness") or {}, is_stale=False, stale_reasons=[], no_new_buys=False, no_new_buys_reasons=[], notes=[])
     d["algo"] = dict(d.get("algo") or {}, signals=[], open_signals=[], exit_not_checked=[])
     close = lambda x: ((x.get("components") or {}).get("price") or {}).get("close")      # noqa: E731
-    rows = [x for x in d["watchlist"] if isinstance(close(x), (int, float)) and 60 < close(x) < 1500][:6]
+    rows = sorted((x for x in d["watchlist"] if isinstance(close(x), (int, float)) and 60 < close(x) < 1500), key=lambda x: x["symbol"])[:6]      # by symbol: the same six with either quality half
     if len(rows) < 6:
         problems.append("daily Buy list: the served file has fewer than six prices between 60 and 1,500")
         return ["daily Buy list (BL-2): FAIL"]
@@ -644,7 +655,7 @@ def daily_buy_scenario(browser, base_doc: dict, problems: list[str], shots: Path
                             previous_list={"state": "OK", "session": day, "signal_close": before, "status": "FINAL", "symbols": sorted(sym[1:5]), "note": f"New = not on the list of {day}."})
     d["todays_list"]["counts"] = dict(sample["counts"], buy=5, buy_new=1, watch=len(off + ruled))
     d["switch_on"], d["price_history"], d["peak_staircase"] = {"status": "NOT_MET", "tests": []}, None, {
-        "schema": "peak-staircase-1", "asof": day, "cash_factors_applied": True, "dates": [day], "symbols": {s: {"from": "2026-01-01", "last": day, "p": [[0, p]]} for s, p in zip(sym, px)}}
+        "asof": day, "cash_factors_applied": True, "unit": "paise", "dates": [day], "symbols": {s: {"from": "2026-01-01", "last": day, "p": [0, round(p * 100)]} for s, p in zip(sym, px)}}
     box, pct = 300000, d["sell_rules"]["position_weight_pct"]
     full = box * pct / 100
     bought = (dt.date.fromisoformat(day) - dt.timedelta(days=20)).isoformat()
@@ -1639,7 +1650,7 @@ def audit1_step10_scenario(browser, base_doc: dict, problems: list[str]) -> list
     held_ids = lambda page: page.evaluate("window.MM.computePortfolio().items.map(i => i.h.id)")      # noqa: E731
 
     def first_load():
-        for name in ("price_history", "sample_latest_2_1", "glossary"):
+        for name in ("latest_part2", "glossary"):
             ctx, page, held, errors = tab(hang=(name,))
             page.goto(f"{base}/index.html#/today")
             run(page, 25)
@@ -1792,12 +1803,14 @@ def tab_left_open_scenario(browser, base_doc: dict, problems: list[str]) -> list
     d0["freshness"] = dict(d0.get("freshness") or {}, is_stale=False, stale_reasons=[], no_new_buys=False, no_new_buys_reasons=[])
     d0.setdefault("pipeline_status", {})["expected_session"] = asof
     d0["actions_valid_from"] = dict(d0.get("actions_valid_from") or {}, session_date=sess.isoformat(), reason="PRE_OPEN", signal_close=asof)
-    d0.pop("price_history", None)
+    d0.pop("price_history", None); d0.pop("peak_staircase", None)
     at = lambda day, h, m=0: dt.datetime.combine(day, dt.time(h, m), dt.timezone(dt.timedelta(hours=5, minutes=30)))   # noqa: E731
     srv, base = serve()
     ctx = browser.new_context(viewport={"width": 390, "height": 844})
     page = ctx.new_page()
     gets, errors, live = [], [], {"doc": d0, "fail": False}
+    peaks = {"asof": asof, "cash_factors_applied": True, "unit": "paise", "dates": ["2026-01-02"], "symbols": {
+        w["symbol"]: {"from": "2026-01-01", "last": "2026-01-02", "p": [0, 10000]} for w in d0["watchlist"]}, "skipped": {}}
     page.on("pageerror", lambda e: errors.append(str(e)))
 
     def answer(route):
@@ -1806,9 +1819,12 @@ def tab_left_open_scenario(browser, base_doc: dict, problems: list[str]) -> list
             route.abort()
         elif "latest.json" in route.request.url:
             route.fulfill(json=live["doc"])
+        elif "latest_part2.json" in route.request.url:       # G400: always of the same run as the list
+            route.fulfill(json={"schema": "latest-part2-1.0", "generated_at_ist": live["doc"]["generated_at_ist"], "data_asof": live["doc"]["data_asof"],
+                                "synthetic": bool(live["doc"].get("synthetic")), "peak_staircase": peaks})
         else:
             route.fulfill(status=404, body="")
-    for name in ("latest.json", "price_history.json", "run_status.json"):
+    for name in ("latest.json", "latest_part2.json", "price_history.json", "run_status.json"):
         page.route(f"**/data/{name}", answer)
     page.clock.install(time=at(dt.date.fromisoformat(asof), 20, 30))
     page.goto(f"{base}/index.html#/portfolio")
@@ -1834,8 +1850,8 @@ def tab_left_open_scenario(browser, base_doc: dict, problems: list[str]) -> list
         later += dt.timedelta(days=1)
     n = len(gets)
     shown_again(at(later, 11, 0))
-    if sorted(gets[n:]) != ["latest.json", "price_history.json", "run_status.json"]:
-        bad.append(f"day changed: requests {gets[n:]}, expected one read of each live file")
+    if sorted(gets) != sorted(["latest.json", "run_status.json"] * 2 + ["latest_part2.json"]) or n != 3:
+        bad.append(f"day changed: requests {gets}, expected one read of the live files, and of the second part only for the list it goes with")
     if "Stale data - no new buys" not in banners() or str(later.day) not in page.inner_text("#todayDate"):
         bad.append("day changed, same file: no stale banner or the old day still in the heading")
     n = len(gets)
@@ -1902,7 +1918,14 @@ def prices_after_the_open_scenario(browser, base_doc: dict, problems: list[str])
     def eleven_minutes():
         for _ in range(11):
             page.clock.run_for(60000)
-            page.wait_for_timeout(40)
+            for _ in range(4):                              # files that are read one after the other get their answer before the next minute
+                page.wait_for_timeout(25)
+                page.clock.run_for(100)
+
+    def a_moment():                                         # G400: the price history is read when the stock is opened, and after the list
+        for _ in range(5):
+            page.clock.run_for(1000)
+            page.wait_for_timeout(100)
     mark = "() => document.querySelector('#tdBuy').firstElementChild.setAttribute('data-mark', '1')"
     marked = lambda: page.query_selector("#tdBuy [data-mark]") is not None      # noqa: E731
     name = row.get("name") or row["symbol"]
@@ -1917,11 +1940,12 @@ def prices_after_the_open_scenario(browser, base_doc: dict, problems: list[str])
     if marked() or name in page.inner_text("#tdBuy"):
         bad.append(f"{name} still under Buy after the price check")
     page.evaluate("s => { location.hash = '#/stock/' + s; }", row["symbol"])
-    page.clock.run_for(1000)
+    a_moment()
     if "Price history not available" not in page.evaluate("document.querySelector('#stockBody').textContent"):
         bad.append("the failed price history is not named")
     live["history"] = True
     eleven_minutes()
+    a_moment()
     if "Price history not available" in page.evaluate("document.querySelector('#stockBody').textContent"):
         bad.append("the price history has loaded and the page still says that it is not available")
     page.evaluate("location.hash = '#/today'")
@@ -2690,8 +2714,8 @@ def check_b8_pages(browser, base_doc: dict, problems: list[str]) -> list[str]:
     txt = page.inner_text("#stockBody")
     for x in ("EXIT", "series BZ", "SYNTHETIC confirmed flag", "News on this stock"):
         want(x in txt, f"AS-70: the page of a stock outside the list does not show {x!r}: {txt[:200]!r}")
-    page.evaluate("location.hash = '#/stock/ZZNONE'")
-    page.wait_for_function("() => document.querySelector('#stockSub').innerText.includes('ZZNONE')")
+    page.evaluate("location.hash = '#/stock/ZZQQXX'")
+    page.wait_for_function("() => document.querySelector('#stockSub').innerText.includes('ZZQQXX')")
     want("not mean all clear" in page.inner_text("#stockBody"), "AS-70: no 'not all clear' line for a stock outside the list without a signal")
     # AS-70: no holding has a price -> the P&L is not known, never Rs 0
     show(page, "portfolio")
@@ -3279,16 +3303,14 @@ def price_history_scenarios(browser, latest_doc: dict, ph_doc: dict | None, prob
             ("file of another run", json.dumps(other).encode("utf-8"), False, False, "PRICE_HISTORY_OTHER_RUN")):
         srv, base = serve(json.dumps(latest_doc).encode("utf-8"), price_history=ph_bytes, price_history_missing=missing)
         ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/today")
-        hist = page.evaluate("window.MM.state().hist") or {}
-        ok = bool(hist.get("ok")) is want_ok and (want_ok or hist.get("reason") == want_reason)
-        if ok and want_ok and hist.get("source") != "price_history.json":
-            ok = False
-        shown = ""
+        ok = "hist" not in page.evaluate("window.MM.state().side")      # G400: Today does not read it
+        shown, hist = "", {}
         if sym:
             page.evaluate(f"location.hash = '#/stock/{sym}'")
             page.wait_for_function("() => document.querySelector('#page-stock').classList.contains('active')")
-            page.wait_for_timeout(150)
-            shown = page.evaluate("document.querySelector('#page-stock').innerText")
+            page.wait_for_function("() => (window.MM.state().side.hist || {}).ok !== null && document.querySelector('#page-stock').innerText.indexOf('Reading the prices') < 0", timeout=20000)
+            shown, hist = page.evaluate("document.querySelector('#page-stock').innerText"), page.evaluate("window.MM.state().side.hist") or {}
+            ok = ok and bool(hist.get("ok")) is want_ok and (want_ok or hist.get("reason") == want_reason) and (not want_ok or hist.get("source") == "price_history.json")
             if not want_ok and "Price history not available" not in shown:
                 ok = False
         # the 404 of the missing file is the one console error this scenario expects
@@ -3299,6 +3321,50 @@ def price_history_scenarios(browser, latest_doc: dict, ph_doc: dict | None, prob
             problems.append(f"price history pairing: {label}: hist {hist}, errors {errs[:2]}")
         ctx.close(); srv.shutdown()
         out.append(f"price history pairing - {label}: {hist.get('source') or hist.get('reason')} {'OK' if ok else 'FAIL'}")
+    return out
+
+
+def part2_scenarios(browser, latest_doc: dict, part2: dict | None, problems: list[str]) -> list[str]:
+    """G400 / P3-3: the 20% stop with the second part of the list. A made-up stock of his fell more than 20% from a high that only the
+    second part knows: he sees Sell. The file is read before his stocks are shown, never on a page without them. Missing, or of another run
+    also after one more try: "Checked only in part", never a plain answer. A newer list on the site is read again by itself."""
+    if part2 is None or not (part2.get("peak_staircase") or {}).get("symbols"):
+        return ["second part of the list: SKIPPED (no such file beside the served latest.json)"]
+    doc, p2, out = json.loads(json.dumps(latest_doc)), json.loads(json.dumps(part2)), []
+    doc.pop("weekly_ranks", None)                           # no other rule may say Sell for it
+    row = next(w for w in doc["watchlist"] if w["symbol"] in p2["peak_staircase"]["symbols"] and not w.get("flags") and isinstance(((w.get("components") or {}).get("price") or {}).get("close"), (int, float))
+               and w.get("asof") == doc["data_asof"] and not any(f.get("symbol") == w["symbol"] for f in doc.get("red_flags") or []))
+    sym, close, peaks = row["symbol"], row["components"]["price"]["close"], p2["peak_staircase"]
+    c, n = round(close * 100), len(peaks["dates"])
+    peaks["symbols"][sym] = {"from": peaks["dates"][0], "last": peaks["dates"][-1], "p": [n - 2, 2 * c, 1, c]}       # twice the price, one session before
+    csv = f"type,id,name,quantity,avg_cost,buy_date\nSTOCK,{sym},X,1,{close},{peaks['dates'][0]}\n".encode()
+    other = dict(p2, generated_at_ist="2000-01-01T00:00:00+05:30")
+    for label, first, then, want in (("served pair", p2, p2, "SELL"), ("missing (404)", None, None, "PART"), ("of another run", other, other, "PART"),
+                                     ("a newer list came out", other, p2, "SELL")):
+        srv, base = serve(json.dumps(doc).encode("utf-8"), price_history_missing=True)
+        ctx = browser.new_context(viewport={"width": 390, "height": 844})
+        page, asked, errors = ctx.new_page(), [], []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+
+        def answer(route):
+            x = first if not asked else then
+            asked.append(1)
+            route.fulfill(json=x) if x else route.fulfill(status=404, body="")
+        page.route("**/data/latest_part2.json", answer)
+        page.goto(f"{base}/index.html?today={TODAY}#/portfolio")
+        page.wait_for_selector("body[data-ready='1']", timeout=15000)
+        early = len(asked)
+        page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": csv})
+        page.wait_for_function("() => window.MM.state().holdings === 1 && window.MM.state().side.high.ok !== null", timeout=15000)
+        page.evaluate("location.hash = '#/today'")
+        page.wait_for_function("() => document.querySelector('#page-today').classList.contains('active')")
+        page.wait_for_timeout(200)
+        need, part = page.query_selector("#tdNeed") is not None, page.query_selector("#tdPart") is not None
+        ok = early == 0 and not errors and (need and not part if want == "SELL" else part and not need) and len(asked) == (2 if first is other else 1)
+        if not ok:
+            problems.append(f"second part of the list, {label}: asked {early} then {len(asked)}, Sell {need}, in part {part}, {page.evaluate('window.MM.state().side')}, errors {errors[:2]}")
+        out.append(f"second part of the list - {label}: {'Sell' if need else 'checked in part' if part else 'neither'} {'OK' if ok else 'FAIL'}")
+        ctx.close(); srv.shutdown()
     return out
 
 
@@ -3325,7 +3391,8 @@ def main() -> int:
           f"price_history symbols {len(((ph_doc or {}).get('price_history') or {}).get('closes') or {})} ({ph_how}), full 2.1: {full_21}, "
           f"todays_list: {'yes' if has_list else 'not in this file'}")
     ph_bytes = json.dumps(ph_doc).encode("utf-8") if ph_doc is not None else None
-    srv, base = serve(latest_bytes, price_history=ph_bytes, price_history_missing=ph_doc is None)
+    part2 = part2_for(latest_path)
+    srv, base = serve(latest_bytes, price_history=ph_bytes, price_history_missing=ph_doc is None, part2=json.dumps(part2).encode("utf-8") if part2 else None)
     shots = Path(args.shots) if args.shots else None
     if shots:
         shots.mkdir(parents=True, exist_ok=True)
@@ -3364,6 +3431,8 @@ def main() -> int:
                     ok = sw <= cw and not cov["missingEntry"] and cov["uncoveredCount"] == 0
                     text = page.evaluate(f"document.querySelector('#page-{name}').innerText + ' ' + document.querySelector('#banners').innerText")
                     want = EXPECT_TEXT["sample"].get(name, []) if mode == "sample" else EXPECT_TEXT["auto21"].get(name, []) if full_21 else []
+                    own = (latest_doc.get("model") or {}).get("quality_source") == "own_score"          # Batch 7: the words of the half in use
+                    want = [{"rankings": "our own score", "stock": "In its weakest year"}[name] if own and x == "QUALITY" else " lists" if x == "QUALITY" else x for x in want]
                     if mode == "auto" and name == "today" and not avoid_shown:
                         # the "avoid new buys" wording needs a CONFIRMED flag on a stock the model does not hold: a real
                         # file without one (10 Dec 2026: one SUSPECTED flag only) cannot show it
@@ -3451,13 +3520,16 @@ def main() -> int:
                   f"JS tests in the page {vec['tests']}, vector groups {vec['groups']}, failures {len(vec['failures'])}")
             print(f"  requests: {local}")
             ctx.close()
-        scenario_lines = simple_screens_scenario(browser, latest_doc, problems)
-        scenario_lines += remember_scenario(browser, latest_doc, problems)
-        scenario_lines += daily_buy_scenario(browser, latest_doc, problems, shots)
-        scenario_lines += extra_scenarios(browser, latest_doc, problems)
-        scenario_lines += check_b8_core(browser, latest_doc, problems)
+        # G400: these serve a list of their own, so it carries the highest closes itself (the page then asks for no second part)
+        whole = dict(latest_doc, peak_staircase=(part2 or {}).get("peak_staircase"))
+        scenario_lines = simple_screens_scenario(browser, whole, problems)
+        scenario_lines += remember_scenario(browser, whole, problems)
+        scenario_lines += daily_buy_scenario(browser, whole, problems, shots)
+        scenario_lines += extra_scenarios(browser, whole, problems)
+        scenario_lines += check_b8_core(browser, whole, problems)
         scenario_lines.append(check_price_history(base, latest_doc, problems) + f" [{ph_how}]")
         scenario_lines += price_history_scenarios(browser, latest_doc, ph_doc, problems)
+        scenario_lines += part2_scenarios(browser, latest_doc, part2, problems)
         browser.close()
     srv.shutdown()
     for r in results:

@@ -41,7 +41,7 @@ def crons(text):
 # ---------------------------------------------------------------- 1. mode per trigger
 @pytest.mark.parametrize("event,schedule,inp,mode", [
     ("workflow_run", "", "", "evening"),                 # market-data completed -> evening
-    ("schedule", "21 3 * * 1-5", "", "morning"),         # 08:51 IST fallback of the timer's backup (batch O, D215)
+    ("schedule", "25 3 * * 1-5", "", "morning"),         # 08:55 IST fallback of the timer's backup (batch O, D215)
     ("schedule", "23,37 5 * * 1-5", "", "morning"),      # 10:53, 11:07 IST
     ("schedule", "57 3 * * 6", "", "weekly"),            # Saturday 09:27 IST fallback of the timer's 09:05
     ("workflow_dispatch", "", "morning", "morning"),     # the 09:30 reader's dispatch
@@ -349,8 +349,8 @@ def test_cli_emits_github_output_lines(tmp_path, capsys):
 def test_daily_run_triggers():
     on = DAILY.split("\non:\n")[1].split("\npermissions:")[0]
     assert "workflow_run:\n    workflows: [market-data]\n    types: [completed]\n    branches: [main]" in on
-    # 03:21 UTC = 08:51 IST weekdays; Sat 09:27 IST; the other morning fallbacks: audit finding 08-1
-    assert sorted(crons(on)) == sorted(["21 3 * * 1-5", "57 3 * * 6", "23,37 5 * * 1-5", "7,37,57 6 * * 1-5",
+    # 03:25 UTC = 08:55 IST weekdays; Sat 09:27 IST; the other morning fallbacks: audit finding 08-1
+    assert sorted(crons(on)) == sorted(["25 3 * * 1-5", "57 3 * * 6", "23,37 5 * * 1-5", "7,37,57 6 * * 1-5",
                                         "27 2 * * 1-5", "27 8,11,14,17,20,23 * * 0-4"])
     assert "0 2 * * 1-5" not in crons(DAILY) and "0 18 * * 1-5" not in crons(DAILY)
     assert "workflow_dispatch:" in on and "options: [morning, evening, weekly]" in on

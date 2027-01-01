@@ -1,6 +1,6 @@
 # Daily engine run: market-data store + newspaper facts + official red flags + paper ledger
 # -> engine/run_daily.py (decision engine, latest.json schema 2.1) -> validator --require 2.1
-# -> commit ONLY website/data/latest.json (+ its price_history.json, SW-2, and own_money.json, G268) to main (Vercel deploys it).
+# -> commit ONLY website/data/latest.json (+ its latest_part2.json, G400, price_history.json, SW-2, and own_money.json, G268) to main (Vercel deploys it).
 #
 # Triggers (timeline decided by Jay, 9 Dec 2026, and D215, 28 Dec 2026: the list on the site by 09:00 IST; W2 reliable
 # scheduling; GitHub cron is UTC, IST = UTC + 05:30). backup, morning_from, cron_from and watch are clock times of
@@ -18,7 +18,7 @@
 #                        weekly; gated exactly like the GitHub cron of the same slot.
 #                      * trigger retry: the automatic retry of a failed morning run (job on-failure below; O.2), gated
 #                        like the morning backup; attempt 2 is never retried again.
-#   "21 3 * * 1-5"     08:51 IST Mon-Fri BACKUP morning run (fallback for the timer's): skips itself when a morning run
+#   "25 3 * * 1-5"     08:55 IST Mon-Fri BACKUP morning run (fallback for the timer's): skips itself when a morning run
 #                      already succeeded today (IST, created at or after morning_from) or when it starts outside
 #                      cron_from-15:30 IST Mon-Fri (an early or late slot).
 #   more morning crons (audit finding 08-1): 10:53, 11:07, 11:37, 12:07 and 12:27 IST, and every 3 hours from 13:57 IST
@@ -59,14 +59,14 @@
 # The run log is also written to the 'daily-log' branch (appended: logs/<IST date>_<run id>.txt, newest 60 kept;
 # daily_log.txt = the latest run; a failed log push is a warning, never a red run - OPS-09).
 name: daily-run
-run-name: "daily-run mode ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'workflow_run' && 'evening' || github.event.schedule == '57 3 * * 6' && 'weekly' || github.event.schedule == '21 3 * * 1-5' && 'morning' || github.event.schedule == '23,37 5 * * 1-5' && 'morning' || github.event.schedule == '7,37,57 6 * * 1-5' && 'morning' || github.event.schedule == '27 2 * * 1-5' && 'morning' || github.event.schedule == '27 8,11,14,17,20,23 * * 0-4' && 'morning' || 'unknown' }} trigger ${{ github.event_name == 'workflow_dispatch' && inputs.trigger || github.event_name }} attempt ${{ github.event_name == 'workflow_dispatch' && inputs.attempt || '1' }}"
+run-name: "daily-run mode ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'workflow_run' && 'evening' || github.event.schedule == '57 3 * * 6' && 'weekly' || github.event.schedule == '25 3 * * 1-5' && 'morning' || github.event.schedule == '23,37 5 * * 1-5' && 'morning' || github.event.schedule == '7,37,57 6 * * 1-5' && 'morning' || github.event.schedule == '27 2 * * 1-5' && 'morning' || github.event.schedule == '27 8,11,14,17,20,23 * * 0-4' && 'morning' || 'unknown' }} trigger ${{ github.event_name == 'workflow_dispatch' && inputs.trigger || github.event_name }} attempt ${{ github.event_name == 'workflow_dispatch' && inputs.attempt || '1' }}"
 on:
   workflow_run:
     workflows: [market-data]
     types: [completed]
     branches: [main]
   schedule:
-    - cron: "21 3 * * 1-5"     # 08:51 IST Mon-Fri  -> morning (fallback for the timer; skips if a morning run succeeded today)
+    - cron: "25 3 * * 1-5"     # 08:55 IST Mon-Fri  -> morning (fallback for the timer; skips if a morning run succeeded today)
     - cron: "23,37 5 * * 1-5"  # 10:53, 11:07 IST Mon-Fri -> morning (this and the next three: audit finding 08-1, same gate)
     - cron: "7,37,57 6 * * 1-5"  # 11:37, 12:07, 12:27 IST Mon-Fri -> morning
     - cron: "27 2 * * 1-5"     # 07:57 IST Mon-Fri  -> morning (arrives hours late; skips when it comes before cron_from)
@@ -307,7 +307,8 @@ jobs:
         run: |
           URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           mkdir -p .data
-          for b in market-data news-facts filings-facts paper-ledger news-feeds redflag-archive; do
+          MORE=""; [ "$(python engine/universe/companies.py active)" != all ] || MORE=market-data-all      # Batch 5: the companies outside the 500
+          for b in market-data news-facts filings-facts paper-ledger news-feeds redflag-archive $MORE; do
             # audit #3 C2: a branch that cannot be read after five tries stops the run (red, and the later slots try again);
             # before, it counted as "not found" and a list on yesterday's prices or without news went out in green
             st=0; bash .github/scripts/branch_state.sh "$URL" "$b" >/dev/null || st=$?
@@ -351,17 +352,18 @@ jobs:
         run: |
           URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           rm -f .data/store_check.json /tmp/store_check.txt; rm -rf /tmp/md_prev
-          python engine/ops/store_verify.py decide --head .data/market-data --out .data/store_check.json > /tmp/store_check.txt
+          ALSO=(); [ "$(python engine/universe/companies.py active)" != all ] || ALSO=(--also .data/market-data-all)
+          python engine/ops/store_verify.py decide --head .data/market-data "${ALSO[@]}" --out .data/store_check.json > /tmp/store_check.txt
           if grep -qx 'verified=false' /tmp/store_check.txt; then
             if bash .github/scripts/branch_state.sh "$URL" market-data-prev >/dev/null \
                && git clone -q --depth 1 --branch market-data-prev "$URL" /tmp/md_prev; then
-              python engine/ops/store_verify.py decide --head .data/market-data --prev /tmp/md_prev --out .data/store_check.json > /tmp/store_check.txt
+              python engine/ops/store_verify.py decide --head .data/market-data --prev /tmp/md_prev "${ALSO[@]}" --out .data/store_check.json > /tmp/store_check.txt
             fi
             if grep -qx 'use=prev' /tmp/store_check.txt; then
               rm -rf .data/market-data && mv /tmp/md_prev .data/market-data
             fi
-            echo "::warning::$(sed -n 's/^message=//p' /tmp/store_check.txt)"
           fi
+          grep -qx 'state=VERIFIED' /tmp/store_check.txt || echo "::warning::$(sed -n 's/^message=//p' /tmp/store_check.txt)"
           cat /tmp/store_check.txt
           { echo "### market-data store check (G272)"; echo '```'; cat /tmp/store_check.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       # NF-3 (G018, register D103): the NSE equity symbol master from market-data into the resolver's path (never
@@ -441,7 +443,8 @@ jobs:
           # SW-2 (G082 part 2): the separate price history travels with the latest.json it was written (and validated) for.
           # AR-W18 (Check 2): run_daily deleted it when no fresh one could be written -> the script takes it off main too, so a
           # file of an older data_asof never stays beside the new latest.json
-          FILES="website/data/latest.json website/data/price_history.json"
+          # G400 (Batch 6): so does the second part of the list, latest_part2.json
+          FILES="website/data/latest.json website/data/latest_part2.json website/data/price_history.json"
           # G268 / G269 (D178): the TRI values and fund TERs for My Portfolio and the Planner (changes about once a week)
           if [ -f website/data/own_money.json ]; then FILES="$FILES website/data/own_money.json"; fi
           # audit 1 (P3-2): every try starts from the newest main and puts these files on top; never a rebase of one-line JSON

@@ -89,8 +89,8 @@ def test_daily_start_is_early_enough_for_either_set():
 
 
 def test_late_upload_cutoff_and_hard_stop():
-    assert const("NO_NEW_PAPER_CUTOFF") == "'08:35'"
-    assert const("HARD_STOP") == "'09:00'"        # last_reading, D236
+    assert const("NO_NEW_PAPER_CUTOFF") == "'08:40'"
+    assert const("HARD_STOP") == "'09:05'"        # last_reading, D236, D263
 
 
 def test_daily_request_budget_default_18_and_used_in_stop_check():
@@ -948,7 +948,7 @@ return env.triggers;
     handlers = sorted(t["handler"] for t in r)
     assert handlers == ["scheduleReminder", "someOtherProjectFunction", "startDailyRead"]
     rem = next(t for t in r if t["handler"] == "scheduleReminder")
-    assert rem["hour"] == 7 and rem["minute"] == 15        # before 07:40, the e-mail of the early set
+    assert rem["hour"] == 7 and rem["minute"] == 15        # before 08:30, the e-mail of the early set
 
 
 def test_g005_schedule_sets_a_one_off_trigger_at_0915_ist(tmp_path):
@@ -1017,7 +1017,7 @@ def test_g005_holidays_equal_the_engine_config():
 
 def test_ru1_setup_steps_name_the_new_permission_and_the_reinstall():
     head = GS[:9000]
-    assert "Send email as you" in head and "installDailyTrigger" in head and "07:40 IST" in head
+    assert "Send email as you" in head and "installDailyTrigger" in head and "08:30 IST" in head
 
 
 RU1_HARNESS = r"""

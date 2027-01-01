@@ -330,7 +330,7 @@ def test_reader_slot_1030_red_when_no_line():
     c = rec["checks"]["reader_1030"]
     assert c["state"] == "PROBLEM" and c["date"] == "2026-12-11" and c["last_status"] is None
     text = rec["problems"][0]["text"]
-    assert "no news facts by 08:50" in text and "(D64)" in text
+    assert "no news facts by 08:55" in text and "(D64)" in text
     assert "the reader may still be reading" in text and "again when they come" in text
     assert set(rec["checks"]) == {"reader_1030"}              # slot mode checks only the reader line
 
@@ -390,8 +390,8 @@ def trun(i, path, title, ist_day, h, m):
             "created_at": created.strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
-TIMER_DAY = [trun(1, "daily_run.yml", "daily-run mode morning trigger timer attempt 1", 11, 8, 46),
-             trun(2, "health_check.yml", "health-check trigger timer slot reader_1030", 11, 8, 50),
+TIMER_DAY = [trun(1, "daily_run.yml", "daily-run mode morning trigger timer attempt 1", 11, 8, 50),
+             trun(2, "health_check.yml", "health-check trigger timer slot reader_1030", 11, 8, 55),
              trun(3, "health_check.yml", "health-check trigger timer slot daily", 11, 9, 45),
              trun(4, "market_data.yml", "market-data trigger timer", 10, 19, 9),
              trun(5, "market_data.yml", "market-data trigger timer", 10, 22, 1),

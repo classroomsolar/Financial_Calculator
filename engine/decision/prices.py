@@ -34,6 +34,9 @@ Rules (Step 3, PROJECT_MASTER section 7; D12, D15, D16):
     ranked, but no BUY (the pipeline turns a BUY label into HOLD with the reason SURVEILLANCE_SERIES).
   * more than model.json max_price_gap_sessions_12m store sessions without a bar in the last
     lookback_sessions -> INSUFFICIENT_DATA, PRICE_GAPS_IN_LOOKBACK.
+  * a pause of more than model.json max_pause_sessions sessions without any trade inside the last lookback_sessions BARS (D257): the
+    history begins again after it, as for a newly listed company (missing price_history_sessions until 253 bars are there). The
+    not-traded rule proves only that no bar was lost; a 12-month return that starts on a price of 2023 is still none.
   * a stock whose last bar is before the data date -> INSUFFICIENT_DATA, STALE_PRICES.
   * store coverage (audit 9 Dec 2026, CODE-01): store_coverage() counts the universe symbols that have a RAW bar
     on the data date; the pipeline marks the data stale (STORE_INCOMPLETE, no new buys) when the share is below
@@ -90,6 +93,8 @@ def load_universe(path) -> list[dict]:
                         "sector": (r.get("sector") or "").strip() or None,
                         "industry": (r.get("industry") or "").strip() or None,
                         "macro_sector": (r.get("macro_sector") or "").strip() or None,
+                        "in_nifty500": (r.get("in_nifty500") or "yes").strip().lower() == "yes",      # the list of the 500 has no such column
+                        "lender_or_insurer": r.get("lender_or_insurer"),                     # None: the list of the 500 has no such column
                         "is_financial": fin,
                         "financial_type": (r.get("financial_type") or "").strip() if fin else "none"})
     return out
@@ -112,25 +117,60 @@ def cleared_residuals(path=None) -> set[tuple[str, str]]:
     return {(r["symbol"], r["date"]) for r in mine} - keep
 
 
-class PriceStore:
-    """Read-only view of a market-data checkout, cached per symbol."""
+def _read_manifest(root: Path) -> dict:
+    mf = root / "manifest.json"
+    if not mf.exists():
+        raise StoreError(f"no market-data store at {root} (manifest.json missing)")
+    try:
+        man = store.load_json(mf, {})
+    except ValueError as e:
+        raise StoreError(f"unreadable manifest.json: {e}") from e
+    if not isinstance(man, dict):
+        raise StoreError("unreadable manifest.json: not a JSON object")
+    return man
 
-    def __init__(self, root):
+
+class PriceStore:
+    """Read-only view of a market-data checkout, cached per symbol.
+
+    more (Batch 5, D217): further stores, for the list of all companies the one of branch market-data-all. `root`, the indices, the
+    trading days and the data date stay those of the first store: when the second one was not brought up to date, its stocks have no
+    price of the day (STALE_PRICES, no new buys through min_store_coverage) and the 500 keep their sell rules. A stock that stands in
+    both (it joined or left the 500) is read where its last price is newer. A further store that cannot be read is empty (`bad_stores`)."""
+
+    def __init__(self, root, more=()):
         self._cleared = cleared_residuals()
         self.root = Path(root)
-        mf = self.root / "manifest.json"
-        if not mf.exists():
-            raise StoreError(f"no market-data store at {self.root} (manifest.json missing)")
-        try:
-            self.manifest = store.load_json(mf, {})
-        except ValueError as e:
-            raise StoreError(f"unreadable manifest.json: {e}") from e
-        if not isinstance(self.manifest, dict):
-            raise StoreError("unreadable manifest.json: not a JSON object")
+        self.manifest = _read_manifest(self.root)
+        self.bad_stores: dict[str, str] = {}
+        self._elsewhere: dict[str, Path] = {}      # symbols read from another store than the first
+        if more:
+            self._join([Path(r) for r in more])
         self._drop_cleared_moves()
         self._raw, self._adj, self._idx = {}, {}, {}
         self._cal = None
         self.unreadable: dict[str, str] = {}       # "raw/SYM" | "adj/SYM" | "index/NAME" -> "ErrorType: text"
+
+    def _join(self, roots: list[Path]) -> None:
+        man = self.manifest = {**self.manifest, "symbols": dict(self.manifest.get("symbols") or {})}
+        self._first_symbols = set(man["symbols"])
+        for key in ("pending", "no_bar_for_target"):
+            man[key] = list(man.get(key) or [])
+        for root in roots:
+            try:
+                other = _read_manifest(root)
+            except StoreError as e:
+                self.bad_stores[root.name] = str(e).replace(str(root), root.name)
+                continue
+            for sym, e in (other.get("symbols") or {}).items():
+                have = man["symbols"].get(sym)
+                if have is None or str(e.get("last_date") or "") > str(have.get("last_date") or ""):
+                    man["symbols"][sym], self._elsewhere[sym] = e, root
+            for key in ("pending", "no_bar_for_target"):
+                man[key] += [s for s in other.get(key) or [] if s not in man[key]]
+
+    def root_of(self, sym) -> Path:
+        return self._elsewhere.get(sym, self.root)
 
     def _drop_cleared_moves(self) -> None:
         """07-2: a reviewed (CLEARED) UNEXPLAINED_MOVE is a real move: its flag is not seen by any reader of the store."""
@@ -154,12 +194,12 @@ class PriceStore:
 
     def raw(self, sym) -> list[dict]:
         if sym not in self._raw:
-            self._raw[sym] = self._read("raw", sym, store.raw_path(self.root, sym))
+            self._raw[sym] = self._read("raw", sym, store.raw_path(self.root_of(sym), sym))
         return self._raw[sym]
 
     def adj(self, sym) -> list[dict]:
         if sym not in self._adj:
-            self._adj[sym] = self._read("adj", sym, store.adj_path(self.root, sym))
+            self._adj[sym] = self._read("adj", sym, store.adj_path(self.root_of(sym), sym))
         return self._adj[sym]
 
     def index(self, name) -> list[dict]:
@@ -175,9 +215,12 @@ class PriceStore:
         return "; ".join(errs) or None
 
     def calendar(self, symbols) -> list[str]:
-        """NSE sessions seen in the store (store.trading_calendar), cached for the run."""
+        """NSE sessions seen in the (first) store (store.trading_calendar), cached for the run."""
         if self._cal is None:
-            self._cal = store.trading_calendar(self.root, list(symbols), raw=self.raw)
+            symbols = list(symbols)
+            if self._elsewhere or self.bad_stores:
+                symbols = [s for s in symbols if s in self._first_symbols and s not in self._elsewhere] or symbols
+            self._cal = store.trading_calendar(self.root, symbols, raw=self.raw)
         return self._cal
 
     def target_session(self) -> str | None:
@@ -447,6 +490,15 @@ def _event_flags(ps, sym: str, e: dict, adj: list[dict], asof: str, window: list
     return dem, res
 
 
+def after_last_pause(dates: list[str], calendar: list[str], n: int, limit: int) -> int:
+    """Index in `dates` (the days with a bar, oldest first) of the first bar after the latest pause of more than `limit` store
+    sessions inside the last n bars; 0 = no such pause. A pause that lies further back does not touch any number of the rank."""
+    for i in range(len(dates) - 1, max(0, len(dates) - n), -1):
+        if bisect.bisect_left(calendar, dates[i]) - bisect.bisect_right(calendar, dates[i - 1]) > limit:
+            return i
+    return 0
+
+
 def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg: dict) -> dict:
     """-> {"ok": bool, "closes", "reasons", "missing", "flags", "last", "last_close", "gaps"} for one symbol.
 
@@ -510,7 +562,8 @@ def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg:
         # percentile pool (no BUY), the close kept, until a reviewed override row clears it in the store
         out.update(reasons=["CA_RESIDUAL_REVIEW"], missing=["reviewed_corporate_action_row"])
         return out
-    out.update(ok=True, closes=[b["close"] for b in adj])
+    start = after_last_pause([b["date"] for b in adj], upto, n, int(cfg.get("max_pause_sessions", 20)))
+    out.update(ok=True, closes=[b["close"] for b in adj[start:]])
     return out
 
 
@@ -568,9 +621,11 @@ def regime(ps: PriceStore, asof: str, ema_span: int, label: str, calendar: list[
     return r
 
 
-def liquidity_screen(ps: PriceStore, symbols: list[str], asof: str) -> dict:
-    """engine/universe/liquidity.screen on the store's RAW series -> {symbol: status}, summary."""
-    res = liquidity.screen(ps.root, symbols, asof, raw=ps.raw)
+def liquidity_screen(ps: PriceStore, symbols: list[str], asof: str, min_value_rs: float | None = None) -> dict:
+    """engine/universe/liquidity.screen on the store's RAW series -> {symbol: status}, summary. min_value_rs: the trading limit
+    of the list of all companies (D240); None = the lowest 10% go (the 500)."""
+    res = liquidity.screen(ps.root, symbols, asof, raw=ps.raw, min_value_rs=min_value_rs, calendar=ps.calendar(symbols),
+                           gaps=liquidity.known_gaps(ps.root, ps.manifest))
     return {"by_symbol": {r["symbol"]: r for r in res["rows"]},
             "summary": {k: res[k] for k in ("asof", "window_from", "window_sessions", "ranked", "dropped",
                                             "missing", "eligible_count", "method")}}

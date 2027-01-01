@@ -212,6 +212,10 @@ def test_price_stats_stretch_and_atr_known_answer():
     assert j["stretch"]["n"] == 351                       # 400 closes - 49 warm-up sessions
     assert s["atr_n"] == 25 and s["atr_cut_pct"] is not None
     assert j["atr"]["pct"] >= s["atr_cut_pct"]            # the jump day widens JUMP's true range
+    # audit 1 (P2-4): with a trading limit the line comes from the stocks above it; the others are measured all the same
+    base = ca.price_stats(bars, asof, source="SYNTHETIC store", cut_base=set(bars) - {"JUMP"})
+    assert base["atr_n"] == 24 and base["atr_cut_pct"] == s["symbols"]["CALM00"]["atr"]["pct"] <= s["atr_cut_pct"]
+    assert base["symbols"] == s["symbols"]
     # short history and a stale last bar are skipped with a reason, never filled in
     s2 = ca.price_stats({"NEW": _bars([100.0] * 120)}, _bars([100.0] * 120)[-1]["date"], source="x")
     assert "short history" in s2["symbols"]["NEW"]["stretch"]["skip"]

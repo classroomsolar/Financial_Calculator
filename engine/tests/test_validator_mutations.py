@@ -346,7 +346,7 @@ def _(d): d["actions"].append(dict(d["actions"][0], symbol="NOSUCHCO"))
 @m("stop-loss SELL on a stock whose close is above its entry")
 def _(d): w = rk(d, 1); d["actions"].append(dict(d["actions"][0], symbol=w["symbol"], rank=1, name=w["name"], sector=w["sector"]))
 @m("peak_staircase values x10 for one stock", "peak_staircase")
-def _(d): s = next(iter(d["peak_staircase"]["symbols"].values())); s["p"] = [[i, v * 10] for i, v in s["p"]]
+def _(d): s = next(iter(d["peak_staircase"]["symbols"].values())); s["p"] = [[i, v * 10] for i, v in s["p"]] if isinstance(s["p"][0], list) else [x * 10 if k % 2 else x for k, x in enumerate(s["p"])]
 @m("news called READ although 3 of 4 papers failed", "news_basis")
 def _(d): TL(d)["news_status"]["overall"] = "READ"; rebuild(d)
 @m("newspaper edition a week old", "news_basis")

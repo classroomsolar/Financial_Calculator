@@ -1,0 +1,54 @@
+# The file of June and December for the quality score (D238; README.md 5.2 part C). Jay uploads mcapital.in's file "one row per company"
+# (name mcapital...csv, about 15 MB) through GitHub's website onto a new branch. This job takes the newer full years out of it
+# (engine/company_figures.py add-file), opens a pull request with the two small files, and deletes the upload branch, so that the big
+# file never reaches main. Refused file = red run, nothing changed.
+name: company-figures
+on:
+  push:
+    branches-ignore: [main]
+    paths: ["mcapital*.csv"]
+permissions:
+  contents: read
+concurrency:
+  group: company-figures
+  cancel-in-progress: false
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write              # the branch company-figures (cut from main) and the deletion of the upload branch, never main
+      pull-requests: write         # only to open the pull request
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UPLOAD: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+      - name: Take the newer full years out of the file
+        run: |
+          set -o pipefail
+          git fetch -q --depth 1 origin "refs/heads/$UPLOAD"
+          git ls-tree --name-only FETCH_HEAD | grep '^mcapital.*\.csv$' > /tmp/names.txt
+          [ "$(wc -l < /tmp/names.txt)" = 1 ] || { echo "::error::more than one file mcapital...csv on the branch: upload one"; exit 1; }
+          git show "FETCH_HEAD:$(cat /tmp/names.txt)" > /tmp/upload.csv
+          DAY=$(TZ=Asia/Kolkata date +%F); echo "DAY=$DAY" >> "$GITHUB_ENV"
+          mkdir -p /tmp/in && mv /tmp/upload.csv "/tmp/in/$(cat /tmp/names.txt)"
+          python engine/company_figures.py add-file --from "/tmp/in/$(cat /tmp/names.txt)" --date "$DAY" | tee -a "$GITHUB_STEP_SUMMARY" \
+            || { echo "::error::the file was refused, nothing was changed; the reason stands above"; exit 1; }
+      - name: Open the pull request
+        run: |
+          git add engine/config/company_figures
+          [ -z "$(git status --porcelain | grep -v '^[AM]  engine/config/company_figures/')" ] || { git status --short; echo "::error::another file was changed"; exit 1; }
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "data: company figures, file of $DAY (D238)"
+          git push -q origin "HEAD:refs/heads/company-figures" || { echo "::error::the branch could not be pushed: merge or close the earlier pull request first"; exit 1; }
+          gh pr create --base main --head company-figures --title "data: company figures, file of $DAY (D238)" \
+            --body "New full years for the quality score, taken out of mcapital.in's file. The checks do not start by themselves: Close pull request, then Reopen pull request, wait for the green ci check, then Merge."
+      - name: Delete the upload branch
+        if: always()
+        run: git push -q origin --delete "refs/heads/$UPLOAD" || echo "::warning::branch $UPLOAD could not be deleted; delete it by hand"

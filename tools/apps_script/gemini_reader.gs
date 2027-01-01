@@ -39,19 +39,19 @@
 //    startDailyRead (about 07:30 IST; every day, weekends too, it starts a 5-minute timer, readerTick, that stops
 //    itself; Script Property READ_WEEKENDS = no turns the weekend reading off) and
 //    scheduleReminder (about 07:15 IST; on an NSE weekday it sets the missing-paper e-mail check).
-// UPDATE OF AN OLDER COPY (R14, 1 Jan 2027; about 3 minutes, not while it reads: 07:15 to about 09:00 IST, or while papers
+// UPDATE OF AN OLDER COPY (R14, 1 Jan 2027; about 3 minutes, not while it reads: 07:15 to about 09:05 IST, or while papers
 //    are still coming in): Code.gs -> select all -> delete -> paste this file -> Save -> choose checkSetup -> Run. The log must
 //    show "script version" as below, the times and the models. Coming from R12 or R13 that is all. From an older copy: choose installDailyTrigger -> Run,
 //    once: the two daily triggers move to the early morning. No new permission or Script Property is needed. (A copy older than 18 Dec 2026 also needs "Send email as you" and
 //    "See your primary Google Account email address" approved, and installDailyTrigger run once.)
-// To read today again after it stopped (for example after an e-mail that says so): run restartToday once, before 09:00 IST. It also
-//    takes up a paper that FAILED or could not be cut (P9-1); so does a new upload of that paper, by itself, until 09:00 IST.
+// To read today again after it stopped (for example after an e-mail that says so): run restartToday once, before 09:05 IST. It also
+//    takes up a paper that FAILED or could not be cut (P9-1); so does a new upload of that paper, by itself, until 09:05 IST.
 // BAD MORNING, only when BOTH models fail (BR-1, D181): ask the saved question in AI Studio (tools/apps_script/reader_prompt_manual.md
 //    in the repo has every step), save the answer in the Drive folder as hand_ET_24-12-2026.txt (FE, ET, Mint or BS, the date of the
 //    paper) and run sendHandAnswer once. It sends nothing to Gemini. The log says TAKEN, ALREADY IN or REFUSED with the reason.
 // THE CLOCK TIMES (D215): one file in the repo, website/data/day_times.json, holds the times of the whole morning chain and
 // ONE switch between "early" (the list on the website by 09:00) and "old". This script reads it once a day.
-// Missing-paper e-mail (G005; 07:40 IST in the early set): on NSE weekdays, if BS or FE has no PDF of today in the folder,
+// Missing-paper e-mail (G005; 08:30 IST in the early set): on NSE weekdays, if BS or FE has no PDF of today in the folder,
 // ONE e-mail a day to your own address names the missing papers. No e-mail on weekends or NSE holidays. Two more, each at
 // most once a day: main papers not read when the reader stops, and facts that did not reach the engine.
 // To stop everything: Triggers page -> delete the startDailyRead and readerTick triggers (or delete the project).
@@ -79,13 +79,13 @@
 //   look at stock-call prices (05-1) takes 2-3 more, only before the first facts are sent and only when nothing else needs them.
 // - A second, short question per block asks only for red flags (G348): what the first reading missed is added to the
 //   paper's facts. It starts when every paper in the queue is read once and leaves the requests a late main paper needs.
-//   Until first_facts (08:35 IST) the facts wait for it (as for the prices), never longer; what is left is asked after they are sent (to
-//   09:00 IST at most), and when that finds a missed flag the facts are sent once more at its end. At most two tries per block.
-// - A paper is read as soon as it is in the folder. Reading stops when every block is read (after 08:35 IST, or as soon as BS
-//   and FE are read; ET and Mint are read when they come), at the budget, at 09:00 IST (last_reading), or at the runtime cap. The facts are
-//   then sent. At 08:35 IST what is read so far is sent even when a paper is not finished (D215); the rest follows, when anything new was read (P9-10). With a main paper still missing the timer goes on looking for it until 09:00 IST, every day (no
-//   Gemini request); a paper that comes before is read and the facts are sent again (05-16). NO REQUEST GOES TO GEMINI FROM 09:00 IST ON
-//   (Jay, 29 Dec 2026, D236), so that the final list is on the website by 09:30. If GitHub refuses the facts,
+//   Until first_facts (08:40 IST) the facts wait for it (as for the prices), never longer; what is left is asked after they are sent (to
+//   09:05 IST at most), and when that finds a missed flag the facts are sent once more at its end. At most two tries per block.
+// - A paper is read as soon as it is in the folder. Reading stops when every block is read (after 08:40 IST, or as soon as BS
+//   and FE are read; ET and Mint are read when they come), at the budget, at 09:05 IST (last_reading), or at the runtime cap. The facts are
+//   then sent. At 08:40 IST what is read so far is sent even when a paper is not finished (D215); the rest follows, when anything new was read (P9-10). With a main paper still missing the timer goes on looking for it until 09:05 IST, every day (no
+//   Gemini request); a paper that comes before is read and the facts are sent again (05-16). NO REQUEST GOES TO GEMINI FROM 09:05 IST ON
+//   (Jay, D236; 09:05 since 1 Jan 2027, D263), so that the final list is on the website by 09:30. If GitHub refuses the facts,
 //   every tick tries again until 13:00 IST, then one e-mail says so (05-6). The summary is also the resume state.
 // - A busy Gemini server (HTTP 500/502/503/504, "high demand", "overloaded", "UNAVAILABLE", a timeout; G258) is not
 //   a reading fault: the block keeps its attempts, the next model is asked, and a later tick tries again: in the early set of
@@ -103,17 +103,18 @@ var SCRIPT_VERSION = 'R14 2027-01-01';     // shown by checkSetup and in every r
 var TZ = 'Asia/Kolkata';
 // The clock times of the morning come from ONE file in the repo, website/data/day_times.json (Batch 1, D215): "active" there
 // is the switch between "early" (the list by 09:00) and "old". setTimes_ reads it once a day and sets the variables below;
-// the values here are the early set, used only when the file has never been read (a test keeps both equal).
+// the values here are the early set, used only when the file has never been read (a test keeps both equal). They changed on
+// 1 Jan 2027 (D263) without a new script version: a pasted R14 takes the new times from the file, so nothing has to be pasted.
 var DAY_TIMES_URL = 'https://raw.githubusercontent.com/classroomsolar/Financial_Calculator/main/website/data/day_times.json';
 var START_HHMM = '07:30';                 // reader_start
-var NO_NEW_PAPER_CUTOFF = '08:35';        // first_facts: the facts read so far go to the engine at the latest now
+var NO_NEW_PAPER_CUTOFF = '08:40';        // first_facts: the facts read so far go to the engine at the latest now
 var SEND_UNFINISHED = true;               // send_unfinished: also when a paper is not finished; the rest follows
 var WAIT_FOR = ['BS', 'FE'];              // wait_for: the papers the first list waits for (D213)
-var REMINDER_HHMM = '07:40';              // reminder: the missing-paper e-mail
+var REMINDER_HHMM = '08:30';              // reminder: the missing-paper e-mail
 var PAPERS_BY = '08:00';                  // papers_by_text
 var LIST_BY = 'by 09:00 IST';             // list_by_text
 var RESERVE_UNTIL = '10:20';              // old set only: until now each main paper not uploaded yet keeps its requests (in the early set to the end)
-var HARD_STOP = '09:00';                  // last_reading (D236): from now on no page is read; the facts go to the engine at once
+var HARD_STOP = '09:05';                  // last_reading (D236): from now on no page is read; the facts go to the engine at once
 var FINAL_BY = '09:30';                   // final_list: the list made from them is on the website by now
 var SEND_UNTIL = '13:00';                 // 05-6: the last try to send the facts (the import starts the morning run until 13:30)
 var PAGES_PER_BLOCK = 12;

@@ -154,7 +154,7 @@ def test_the_morning_plan_sets_the_four_exact_times_of_the_set_in_force(name):
 
 
 def test_a_plan_that_runs_late_sets_only_what_is_still_to_come_and_the_weekend_has_none():
-    w = world(("morningPlan", t("08:48")))
+    w = world(("morningPlan", t("08:52")))
     assert set(planned(w)) == {"readerAlert", "morningWatch", "healthCheck"}
     assert world(("morningPlan", t("07:04", "2026-12-26")))["trig"] == []
 

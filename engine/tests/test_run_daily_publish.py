@@ -265,13 +265,13 @@ def _old_price_history(tmp_path, asof="2026-12-01"):
 
 
 def test_a_bad_doc_removes_the_old_price_history_file(res, tmp_path, monkeypatch):
-    """AR-W18: before, write_price_history() with a bad doc said 'not written' and the old file (data_asof
+    """AR-W18: before, write_side() with a bad doc said 'not written' and the old file (data_asof
     2026-12-01) stayed beside the new latest.json."""
     old = _old_price_history(tmp_path)
     bad = copy.deepcopy(res["doc"])
     sym = next(iter(bad["price_history"]["closes"]))
     bad["price_history"]["closes"][sym] = bad["price_history"]["closes"][sym][:-1]   # one close short
-    line = run_daily.write_price_history(tmp_path / "latest.json", bad)
+    line = run_daily.write_side(tmp_path / "latest.json", bad, "price_history")
     assert line.startswith("WARNING price_history.json not written") and not old.exists()
     # a write fault: the same
     _old_price_history(tmp_path)
@@ -279,26 +279,26 @@ def test_a_bad_doc_removes_the_old_price_history_file(res, tmp_path, monkeypatch
     def boom(*a, **k):
         raise OSError("SYNTHETIC disk full")
     monkeypatch.setattr(run_daily, "_write_json", boom)
-    line = run_daily.write_price_history(tmp_path / "latest.json", res["doc"])
+    line = run_daily.write_side(tmp_path / "latest.json", res["doc"], "price_history")
     assert line.startswith("WARNING price_history.json not written") and not old.exists()
 
 
 def test_a_good_doc_replaces_the_old_price_history_file(res, tmp_path):
     old = _old_price_history(tmp_path)
-    run_daily.write_price_history(tmp_path / "latest.json", res["doc"])
+    run_daily.write_side(tmp_path / "latest.json", res["doc"], "price_history")
     assert json.loads(old.read_text(encoding="utf-8"))["data_asof"] == res["doc"]["data_asof"]
 
 
 def test_publish_check_removes_a_price_history_of_another_data_date(res, tmp_path):
     out = tmp_path / "latest.json"
     p = _old_price_history(tmp_path)
-    line = run_daily.check_price_history_asof(out, res["doc"])
+    line = run_daily.check_side_asof(out, res["doc"], "price_history")
     assert line.startswith("WARNING price_history.json removed") and "2026-12-01" in line and not p.exists()
     p = _old_price_history(tmp_path, asof=res["doc"]["data_asof"])
-    assert run_daily.check_price_history_asof(out, res["doc"]) is None and p.exists()
+    assert run_daily.check_side_asof(out, res["doc"], "price_history") is None and p.exists()
     p.write_text("{not json", encoding="utf-8")                                       # unreadable -> removed too
-    assert run_daily.check_price_history_asof(out, res["doc"]).startswith("WARNING") and not p.exists()
-    assert run_daily.check_price_history_asof(out, res["doc"]) is None                # no file: nothing to say
+    assert run_daily.check_side_asof(out, res["doc"], "price_history").startswith("WARNING") and not p.exists()
+    assert run_daily.check_side_asof(out, res["doc"], "price_history") is None                # no file: nothing to say
 
 
 def test_run_daily_never_publishes_beside_a_stale_price_history(res, tmp_path, monkeypatch, capsys):

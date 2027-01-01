@@ -1,6 +1,6 @@
 # CLAUDE.md - rules for Claude working in this repo
 
-**Where things stand (29 Dec 2026).** The one plan of record is `plan/Plan.md` (D91); its part **3z** is the order of work and wins over
+**Where things stand (1 Jan 2027).** The one plan of record is `plan/Plan.md` (D91); its part **3z** is the order of work and wins over
 every older part of it. `plan/Development_SoFar.md` and `plan/Future_development.md` are the detailed specs (files and tests per gap ID).
 Jay's 14-step workflow of 12 Dec 2026 (D48), the queue of 16 Dec (D104) and the order of 22 Dec (D169) are history; old names are
 mapped in `plan/Plan.md` section 5.
@@ -8,16 +8,16 @@ mapped in `plan/Plan.md` section 5.
 **Live today:** the newspapers are read only by the Gemini reader in Jay's own Apps Script and the NSE filings come from the GitHub runner,
 both since the evening of Wed 23 Dec 2026 (D93, D142, D160); the program of the old Claude reader is deleted (D230). Simple website and
 daily Buy list (D189-D198). Of Jay's 14 points (D213-D226) 1, 2, 3 and 9 to 14 are live, point 8 for the 500 (1 and 3, papers before 08:00 and site
-by 09:00, since Wed 30 Dec 2026, Batch 1, D235; the live prices follow at 09:20, tried until 10:00, D244, D261); 4 to 7 are decided, not built (all
-main-market companies, own quality score, one test on all). The rules below describe the engine as it
+by 09:00, since Wed 30 Dec 2026, Batch 1, D235; the live prices follow at 09:20, tried until 10:00, D244, D261); 4, 5 and 6 are on `main` but
+switched off (all main-market companies with the daily check for all, own quality score), 7 is decided, not built (one test on all). The rules below describe the engine as it
 runs today; each changes only when its point is live on `main`.
 
-**Order of work (Jay, 1 Jan 2027, D262; the table is `plan/Plan.md` 3z, part A0):** Audit 0, the old records, Batches 1 to 7 and Audit 1 with its fixes are done. Now: **Merge**
-(Batches 3 to 7 from branch `all-companies` to `main`, both switches off) -> **Last Audit 1** (everything from the first day, 14 parts, read in Claude chats that change nothing, D242)
+**Order of work (Jay, 1 Jan 2027, D262; the table is `plan/Plan.md` 3z, part A0):** Audit 0, the old records, Batches 1 to 7 and Audit 1 with its fixes are done and on `main`
+since 1 Jan 2027, both switches off: `companies.active` = nifty500, `quality_source` = nse_quality_lists. Now: **Last Audit 1** (everything from the first day, 14 parts, read in Claude chats that change nothing, D242)
 -> **Last Batch 1** (the 205 companies left, 2 Jan) -> **Last Batch 2** (the fixes, then the big clean-up; Jay sees the list first) -> the old Batches 8 and 9 as Last Batches 3 to 6 ->
 Last Audit 2 -> Last Batch 7; these only when Jay says so. Strictly one after the other, one fresh chat each, Jay starts each one. Every audit reads everything built from the start to that day. Every batch
 removes in the same step what it makes useless. After a batch: a short report to Jay with the line for the next chat. The three-day
-gates P5 and P10 hold nothing back any more. **Time of the site: fresh data by 09:00 IST on every NSE working day; no newspaper is read after 09:00; the updated values are on the site by 09:30** (point 3, D215, D235, D236). Every
+gates P5 and P10 hold nothing back any more. **Time of the site: fresh data by 09:00 IST on every NSE working day; no newspaper is read after 09:05; the updated values are on the site by 09:30** (point 3, D215, D235, D236, D263). Every
 clock time of the morning and the one switch back stand in `website/data/day_times.json`; never write such a time anywhere else. The quality scoring rule is D237 and the June/December data D238; both change only with Jay.
 
 **Merging:** Claude merges a pull request himself when the fresh-clone tests and the GitHub checks are green (D172), never Monday to Friday between 07:30
@@ -59,7 +59,7 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    view-only by link, downloaded only through `drive.google.com/uc?export=download&id=` by
    `engine/news/gemini_import.py` - no Drive API; and, since RU-2 (D82 #1 (a), R.1b), the runner's own fetch of the
    six NSE filings RSS feeds on `nsearchives.nseindia.com` listed in `engine/config/nse_filings_feeds.json`, by
-   `engine/news/filings_build.py` - three times a weekday (Jay, D159): at about 21:30 and 23:15 IST (`filings_fetch.yml`) and in the morning daily run, plain request, feed terms read 16 Dec 2026, G133); and, since NR-1 (D51, ST9-1), article pages of a site in `engine/config/web_sources.json`, fetched by `engine/news/web_articles.py` only while that site's terms verdict is ALLOWS (read and dated by Claude) and its robots.txt allows the path - none on 18 Dec 2026, so `web_articles.yml` is unscheduled (ST9-3) and nothing is fetched. **Decided, allowed only from QS-1 on (D218, 28 Dec 2026):** the company statements of mcapital.in: the first load read once by Claude through its connector, then a file downloaded by hand every June and December, both saved with source and date (D238); and, for the list of all companies on branch `all-companies`, its industry names and lender mark, read once by Claude (D240); no program fetches from it; today branch `data/mcapital-statements-7rj2mp` is reference only and the engine does not read it. No program that downloads from NSE's filing pages (NSE's terms). NSE only, no BSE (NSE's own hosts on `.com` and, since D80, `.in`). No yfinance, bfinance, financeindia,
+   `engine/news/filings_build.py` - three times a weekday (Jay, D159): at about 21:30 and 23:15 IST (`filings_fetch.yml`) and in the morning daily run, plain request, feed terms read 16 Dec 2026, G133); and, since NR-1 (D51, ST9-1), article pages of a site in `engine/config/web_sources.json`, fetched by `engine/news/web_articles.py` only while that site's terms verdict is ALLOWS (read and dated by Claude) and its robots.txt allows the path - none on 18 Dec 2026, so `web_articles.yml` is unscheduled (ST9-3) and nothing is fetched. **On `main`, switched off, in use from Last Batch 6 on (D218, D260):** the yearly profit, equity and debt of mcapital.in in `engine/config/company_figures/`: the first load read once by Claude through its connector, then a file downloaded by hand every June and December, both saved with source and date (D238); and, for the list of all companies, its industry names and lender mark, read once by Claude (D240). No program fetches from it. No program that downloads from NSE's filing pages (NSE's terms). NSE only, no BSE (NSE's own hosts on `.com` and, since D80, `.in`). No yfinance, bfinance, financeindia,
    nsepython, live `www.nseindia.com/api/` calls, browser impersonation or proxies.
 4. No paid API, paid data or new spending; no AI API key except the free Gemini key in Jay's Apps Script Script Properties for the newspaper reader and the one daily health e-mail (D93, D180; never in the repo or GitHub Secrets), no service account, never a key file
    in the repo. Firecrawl is never used (D34).

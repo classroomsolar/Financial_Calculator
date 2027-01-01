@@ -1044,29 +1044,36 @@
   // Highest close since a date from latest.json price_history ({dates:[...], closes:{SYM:[...]}}). G158: with
   // factors (cashEventFactors) each close on date d is multiplied by the factors with ex_date after d (up to the
   // last history date), so a dividend drop is no fall from the peak; without factors: unchanged.
-  // SW-3 (G073; D22b, AB2-7, D115 (1)-(4)): latest.json peak_staircase first. Its points are the strict suffix maxima of
+  // SW-3 (G073; D22b, AB2-7, D115 (1)-(4)): peak_staircase first (data/latest_part2.json since Batch 6, G400). Its points are the strict suffix maxima of
   // the whole 5-year store (each higher than every later close), so the highest close since ANY buy date is the value of
   // the first point dated on or after it. The values already carry the read dividend / rights factors
   // (cash_factors_applied true): never multiplied again here. A buy date before the symbol's 'from' (store start, or the
   // latest unadjusted-demerger / CA-residual date) or after its 'last', a skipped symbol or a malformed block is not
   // answered: price_history as before (partly checked when it is shorter than the holding). Closes in price_history
   // dated after the staircase's asof (none on a normal file) are still looked at, so a newer close is never missed.
+  // p = whole numbers: index into dates, paise, then for every further point: places later in dates, paise lower (exact, half the size).
   function staircaseHigh(st, symbol, sinceDate) {
     if (!st || typeof st !== 'object' || Array.isArray(st)) return { value: null, reason: 'PEAK_STAIRCASE_NOT_PUBLISHED' };
-    if (st.cash_factors_applied !== true || !Array.isArray(st.dates) || !st.symbols || typeof st.symbols !== 'object' || !isDate(st.asof))
+    if (st.cash_factors_applied !== true || (st.unit !== undefined && st.unit !== 'paise') || !Array.isArray(st.dates) || !st.symbols || typeof st.symbols !== 'object' || !isDate(st.asof))
       return { value: null, reason: 'PEAK_STAIRCASE_MALFORMED' };
     if (st.skipped && typeof st.skipped === 'object' && st.skipped[symbol] !== undefined) return { value: null, reason: 'PEAK_STAIRCASE_SKIPPED: ' + String(st.skipped[symbol]) };
     var s = st.symbols[symbol];
     if (!s || typeof s !== 'object' || !Array.isArray(s.p) || !s.p.length || !isDate(s.from) || !isDate(s.last)) return { value: null, reason: 'PEAK_STAIRCASE_NO_SYMBOL' };
     if (sinceDate < s.from) return { value: null, reason: 'PEAK_STAIRCASE_STARTS_' + s.from };
     if (sinceDate > s.last) return { value: null, reason: 'PEAK_STAIRCASE_ENDS_' + s.last };
-    var prevD = null;
-    for (var i = 0; i < s.p.length; i++) {
-      var pt = s.p[i], ix = Array.isArray(pt) && pt.length === 2 ? pt[0] : null, v = Array.isArray(pt) ? num(pt[1]) : null;
-      var d = Number.isInteger(ix) && ix >= 0 && ix < st.dates.length ? st.dates[ix] : null;
-      if (!isDate(d) || v === null || !(v > 0) || (prevD !== null && d <= prevD)) return { value: null, reason: 'PEAK_STAIRCASE_MALFORMED' };
+    var ix = 0, paise = 0, prevD = null, p = s.p;
+    if (st.unit === undefined) p = p.reduce(function (o, q, k) {         // [index, rupees] pairs: a list written before Batch 6
+      var a = Array.isArray(q) ? q : [], b = k ? s.p[k - 1] : [0, 0], y = Math.round(a[1] * 100);
+      return o.concat(a[0] - b[0], k ? Math.round(b[1] * 100) - y : y);
+    }, []);
+    for (var i = 0; i < p.length; i += 2) {
+      var step = p[i], x = p[i + 1];
+      if (!Number.isInteger(step) || !Number.isInteger(x) || step < (i ? 1 : 0) || x < 1) return { value: null, reason: 'PEAK_STAIRCASE_MALFORMED' };
+      ix += step; paise = i ? paise - x : x;
+      var d = st.dates[ix];
+      if (!isDate(d) || paise < 1 || (prevD !== null && d <= prevD)) return { value: null, reason: 'PEAK_STAIRCASE_MALFORMED' };
       prevD = d;
-      if (d >= sinceDate) return { value: v, date: d, asof: st.asof };
+      if (d >= sinceDate) return { value: paise / 100, date: d, asof: st.asof };
     }
     return { value: null, reason: 'PEAK_STAIRCASE_ENDS_' + s.last };
   }
@@ -1239,6 +1246,7 @@
   function unrankedWhy(row) {
     var rs = (row && row.reasons) || [];
     if (rs.indexOf('LIQUIDITY_BOTTOM_10PCT') >= 0) return 'dropped by the liquidity screen, LIQUIDITY_BOTTOM_10PCT';
+    if (rs.indexOf('BELOW_TRADING_LIMIT') >= 0) return 'dropped by the liquidity screen, BELOW_TRADING_LIMIT';
     return rs.length ? 'gate failed: ' + rs.join(', ') : 'gate failed';
   }
 
@@ -1949,6 +1957,7 @@
       : i.data === 'MISSING' ? pill('DATA', 'NOT_CHECKED', "Data: not in the engine's data") : pill('DATA', 'FAIL', 'Data: stale or incomplete'));
     if (SURVEILLANCE_SERIES[i.series]) out.push(pill('LIQUIDITY_SERIES', 'FAIL', 'Liquidity & series: series ' + i.series + ' (surveillance)'));
     else if (i.liquidity === 'BOTTOM_10PCT') out.push(pill('LIQUIDITY_SERIES', 'FAIL', 'Liquidity & series: bottom 10% by traded value'));
+    else if (i.liquidity === 'BELOW_LIMIT') out.push(pill('LIQUIDITY_SERIES', 'FAIL', 'Liquidity & series: below the daily trading limit'));
     else if (i.liquidity === 'OK') out.push(pill('LIQUIDITY_SERIES', 'PASS', 'Liquidity & series: OK'));
     else out.push(pill('LIQUIDITY_SERIES', 'NOT_CHECKED', 'Liquidity & series: not checked'));
     var lp = i.live_price, lw = typeof i.live_why === 'string' && i.live_why ? i.live_why : null;
@@ -2013,7 +2022,7 @@
         || ((w.triage_inputs || {}).red_flags || []).length || reasons.indexOf('NEWS_VETO_REVIEW_REQUIRED') >= 0)) lvl = 'SUSPECTED';
     var stale = fr.is_stale === true || storeBlocked(d) || nnb.indexOf('STORE_INCOMPLETE') >= 0 ||
       reasons.some(function (r) { return STALE_DATA_GATES[r]; });
-    var liq = !w ? null : reasons.indexOf('LIQUIDITY_BOTTOM_10PCT') >= 0 ? 'BOTTOM_10PCT' : reasons.indexOf('LIQUIDITY_DATA_MISSING') >= 0 ? 'MISSING' : 'OK';
+    var liq = !w ? null : reasons.indexOf('LIQUIDITY_BOTTOM_10PCT') >= 0 ? 'BOTTOM_10PCT' : reasons.indexOf('BELOW_TRADING_LIMIT') >= 0 ? 'BELOW_LIMIT' : reasons.indexOf('LIQUIDITY_DATA_MISSING') >= 0 ? 'MISSING' : 'OK';
     var ns = (d.todays_list && typeof d.todays_list === 'object') ? d.todays_list.news_status : null;
     var papers = ns ? newsEffective(ns) : 'MISSING';
     var sn = ((d.stock_news || {}).symbols || {})[symbol], lq = liveQuoteOf(d, symbol);
@@ -2552,6 +2561,22 @@
     if (phDoc.price_history === null || phDoc.price_history === undefined) return no('PRICE_HISTORY_NOT_BUILT', 'Price history not available: this run built none.');
     if (!shapeOk(phDoc.price_history)) return no('PRICE_HISTORY_INVALID', 'Price history not available: data/price_history.json is malformed.');
     return { ok: true, h: phDoc.price_history, source: 'price_history.json', reason: null, text: 'Price history from data/price_history.json (same run as this list, ' + String(latest.data_asof) + ').' };
+  }
+  // Batch 6 (G400, P3-3): the second part of the list, data/latest_part2.json, holds the highest closes (peak_staircase) for the 20%
+  // stop. Paired as the price history: a missing file or one of another run gives none, with the reason, never an older one. A list
+  // that carries the block itself (the SAMPLE file) uses its own; null = that run built none.
+  var PART2_SCHEMA = 'latest-part2-1.0';
+  function part2Pair(latest, doc, loadErr) {
+    var no = function (code, text) { return { ok: false, peaks: null, reason: code, text: 'Highest prices not available: ' + text }; };
+    if (!latest || typeof latest !== 'object') return no('LATEST_NOT_LOADED', 'latest.json is not loaded.');
+    if (latest.peak_staircase) return { ok: true, peaks: latest.peak_staircase, reason: null, text: 'Highest prices from the list itself.' };
+    if (latest.peak_staircase === null) return no('PART2_NOT_BUILT', 'this run built none.');
+    if (loadErr) return no('PART2_FILE_NOT_LOADED', 'data/latest_part2.json was not loaded (' + String(loadErr).slice(0, 80) + ').');
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc) || doc.schema !== PART2_SCHEMA) return no('PART2_FILE_INVALID', 'data/latest_part2.json is not a ' + PART2_SCHEMA + ' file.');
+    if (doc.data_asof !== latest.data_asof || doc.generated_at_ist !== latest.generated_at_ist || !!doc.synthetic !== !!latest.synthetic)
+      return no('PART2_OTHER_RUN', 'data/latest_part2.json is from another run (written ' + String(doc.generated_at_ist) + '; this list: ' + String(latest.generated_at_ist) + '). Reload the page in a minute.');
+    if (!doc.peak_staircase) return no('PART2_NOT_BUILT', 'this run built none.');
+    return { ok: true, peaks: doc.peak_staircase, reason: null, text: 'Highest prices from data/latest_part2.json (same run as this list, ' + String(latest.data_asof) + ').' };
   }
   function nseQuoteUrl(symbol) {
     if (typeof symbol !== 'string' || !symbol || symbol.indexOf('SMPL_') === 0) return null;
@@ -3736,14 +3761,14 @@
         case 'HIGH_VOLATILITY': return 'Its price swings more than most' + (p === null ? '.' : ': about ' + p + ' a day.');
         case 'NEGATIVE_NEWS': return /not trusted/.test(String(x.source || '')) ? 'Bad news in the papers, but today\'s papers could not be trusted.' : 'Bad news in the papers.';
         case 'SECTOR_AGAINST': return 'Its sector is falling.';
-        case 'MOMENTUM_ONLY': return 'It is in none of NSE\'s quality lists: only its price rise put it here.';
+        case 'MOMENTUM_ONLY': return /mcapital|company figures/.test(String(x.source)) ? 'Its company figures are weaker than those of half the stocks: only its price rise put it here.' : 'It is in none of NSE\'s quality lists: only its price rise put it here.';
         default: return 'One of the checks speaks against it.';
       }
     });
   }
   // D198 (3): a check that could not be made does not take a Buy away; it is named when the stock is opened. '' = every check was made.
   var CHECK_WORDS = { EXPERT_SELL: 'if an expert says sell', RESULTS_SOON: 'if results or a board meeting come soon', STRETCHED: 'if its price has run far ahead', HIGH_VOLATILITY: 'if its price swings more than most',
-    REGIME_NEAR: 'if the market is near its line', NEGATIVE_NEWS: 'if the papers have bad news on it', SECTOR_AGAINST: 'if its sector is falling', SECTOR_CROWDED: 'if many Buy names are in its sector', MOMENTUM_ONLY: 'if it is in NSE\'s quality lists',
+    REGIME_NEAR: 'if the market is near its line', NEGATIVE_NEWS: 'if the papers have bad news on it', SECTOR_AGAINST: 'if its sector is falling', SECTOR_CROWDED: 'if many Buy names are in its sector', MOMENTUM_ONLY: 'if its quality is good enough',
     ALGO_EXIT: 'if a trading rule says sell' };
   function notCheckedText(skipped) {
     var w = (Array.isArray(skipped) ? skipped : []).filter(function (k) { return k && k.code; }).map(function (k) { return CHECK_WORDS[k.code] || 'one more check'; });
@@ -3758,7 +3783,7 @@
   // Why a candidate waits: the first code with plain words.
   var WAIT_WORDS = [['RED_FLAG_CONFIRMED', 'Bad news, confirmed.'], ['RED_FLAG_SUSPECTED', 'Possible bad news, not proven.'], ['NEWS_VETO_REVIEW_REQUIRED', 'Possible bad news, not proven.'],
     ['ALGO_EXIT_ACTIVE', 'An exit signal is on it.'], ['SURVEILLANCE_SERIES', 'NSE keeps it under special watch.'], ['PRICE_MOVED_TOO_FAR', 'Its price has moved too far since the list was made.'],
-    ['LIQUIDITY_BOTTOM_10PCT', 'Too little of it is traded.'], ['LIQUIDITY_DATA_MISSING', 'How much of it is traded is not known.'], ['BELOW_OWN_EMA200', 'Its price is below its own 200-day average.'],
+    ['LIQUIDITY_BOTTOM_10PCT', 'Too little of it is traded.'], ['BELOW_TRADING_LIMIT', 'Too little of it is traded.'], ['LIQUIDITY_DATA_MISSING', 'How much of it is traded is not known.'], ['BELOW_OWN_EMA200', 'Its price is below its own 200-day average.'],
     ['DEMERGER_UNADJUSTED_REVIEW', 'The company was split up, so its old prices do not compare.'], ['CA_RESIDUAL_REVIEW', 'Its price history has a jump that is not explained.'], ['UNIVERSE_REMOVED_PENDING_REVIEW', 'It has left the Nifty 500.'],
     ['NOT_IN_UNIVERSE', 'It is not in the list of stocks this site follows.'], ['INSUFFICIENT_DATA', 'Some of its figures are missing.'], ['PLEDGE_GATE', 'The owners pledged more of their shares.'], ['QUANT_NOT_BUY', 'Not strong enough for the buy zone.'],
     ['STALE_DATA', 'This list is old.'], ['PAUSED', 'Buying is paused.'], ['REGIME_RISK_OFF', 'The market light is red.'], ['REGIME_UNKNOWN', 'The market light is not known.'], ['RED_FLAG_CHECK_INCOMPLETE', 'The bad-news check is not complete.']];
@@ -3778,6 +3803,19 @@
   function strengthText(q, m) {
     var a = betterThan(q), b = betterThan(m);
     return [a ? 'Quality: better than ' + a + '.' : 'Quality: not in the data.', b ? 'Price rise: stronger than ' + b + '.' : 'Price rise: not in the data.'];
+  }
+  // Batch 7 (D237): the own quality score in plain words, [name, value, its place among all companies]. [] = the file has no such score.
+  function qualityFacts(c) {
+    var p = c && c.quality_parts;
+    if (!p || num(c.quality_score) === null) return [];
+    function place(a) { return Array.isArray(a) && num(a[1]) !== null ? 'mark ' + num(a[1]) + ' of 100' : ''; }
+    function rupees(a) { var v = num(a && a[0]); return v === null ? 'no equity left' : v < 0 ? 'a loss of Rs ' + (-v).toFixed(1) : 'Rs ' + v.toFixed(1); }
+    var out = [['Quality score', Math.round(num(c.quality_score) * 100) + ' of 100', isDate(c.quality_asof) ? 'last full year to ' + plainDate(c.quality_asof) : ''],
+      ['Profit for each Rs 100 of the owners\' money', rupees(p.profit), place(p.profit)],
+      ['In its weakest year', rupees(p.weak), place(p.weak)]];
+    if (p.debt) out.push(['Debt for each Rs 100 of the owners\' money', num(p.debt[0]) === null ? 'no equity left' : 'Rs ' + Math.round(num(p.debt[0]) * 100), place(p.debt)]);
+    else out.push(['Debt', 'not asked', 'a bank, lender or insurer lives on other people\'s money']);
+    return out;
   }
   function papersPlain(papers) {
     var p = papersSummary(papers);
@@ -3808,8 +3846,12 @@
     var rank = num(row.rank), place = rank === null ? '' : 'Number ' + rank + ' in the list.', held = (row.reasons || []).length > 0;
     if (row.decision === 'BUY') return { zone: 'BUY', word: 'Strong.', text: place };
     if (row.decision === 'HOLD') return { zone: 'HOLD', word: 'Fair.', text: place + (held ? ' One of its checks failed.' : '') };
-    if (row.decision === 'INSUFFICIENT_DATA') return { zone: 'INSUFFICIENT_DATA', word: 'Cannot say.', text: 'Some of its figures are missing.' };
-    if (rank === null) return { zone: 'AVOID', word: 'Weak.', text: (row.reasons || []).indexOf('LIQUIDITY_BOTTOM_10PCT') >= 0 ? 'No place in the list: too little of it is traded.' : 'No place in the list: one of its checks failed.' };
+    if (row.decision === 'INSUFFICIENT_DATA') {
+      var p = (row.components || {}).price || {}, days = num(p.sessions), need = num(p.required);          // D217: a new company waits for a year of prices
+      return { zone: 'INSUFFICIENT_DATA', word: 'Cannot say.', text: (row.missing || []).indexOf('price_history_sessions') >= 0 && days !== null && need !== null && days < need ?
+        'It has too few trading days on NSE: ' + days + ' of the ' + need + ' it needs.' : 'Some of its figures are missing.' };
+    }
+    if (rank === null) return { zone: 'AVOID', word: 'Weak.', text: (row.reasons || []).some(function (r) { return r === 'LIQUIDITY_BOTTOM_10PCT' || r === 'BELOW_TRADING_LIMIT'; }) ? 'No place in the list: too little of it is traded.' : 'No place in the list: one of its checks failed.' };
     return { zone: 'AVOID', word: 'Weak.', text: place };
   }
   // The bad-news line of Check a stock: flags = latest.json red_flags[] of this stock, inp = checkInputs(latest, symbol).
@@ -4029,7 +4071,7 @@
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict, shownAlerts: shownAlerts,
     algoPositionAlerts: algoPositionAlerts, algoNotCheckedAlerts: algoNotCheckedAlerts, newsPositionAlerts: newsPositionAlerts, surveillancePositionAlerts: surveillancePositionAlerts, demergerAlert: demergerAlert, priceJumpAlert: priceJumpAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, blockBuyRows: blockBuyRows, runStatusView: runStatusView, buyRange: buyRange, safeLimit: safeLimit, trimQuantity: trimQuantity, trimTooSmall: trimTooSmall, orderTicket: orderTicket,
-    nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
+    nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, part2Pair: part2Pair, PART2_SCHEMA: PART2_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     monthEndView: monthEndView, filingMatchView: filingMatchView, caseAgainstFaultView: caseAgainstFaultView, sectorTrendView: sectorTrendView, cashIncomeView: cashIncomeView,
     setupGradeView: setupGradeView, gradeStep: gradeStep, gradeSplitView: gradeSplitView,
     profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, heldStockCost: heldStockCost, skippedHoldings: skippedHoldings, unreadHoldings: unreadHoldings, basisAlerts: basisAlerts, liveSellQuote: liveSellQuote, buyQuote: buyQuote, quoteDay: quoteDay, staircaseHigh: staircaseHigh, SATELLITE_UNTIL_MET: SATELLITE_UNTIL_MET, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,
@@ -4039,7 +4081,7 @@
     journalKey: journalKey, journalReason: journalReason, journalCsv: journalCsv, parseJournalCsv: parseJournalCsv, mergeJournal: mergeJournal, journalOutcome: journalOutcome, JOURNAL_REASON_MAX: JOURNAL_REASON_MAX, JOURNAL_DECISIONS: JOURNAL_DECISIONS,
     verdictWord: verdictWord, zoneWord: zoneWord, signalWord: signalWord, flagWords: flagWords, plainDate: plainDate, plainPct: plainPct, plainPart: plainPart, plainLead: plainLead, plainReason: plainReason,
     uncheckedState: uncheckedState, groupHoldings: groupHoldings, todaySentence: todaySentence, marketLight: marketLight, modelTestLine: modelTestLine, practiceText: practiceText, waitReason: waitReason, waitGroup: waitGroup,
-    betterThan: betterThan, strengthText: strengthText, papersPlain: papersPlain, earnLine: earnLine, goalLine: goalLine, stockAnswer: stockAnswer, similarStocks: similarStocks, enterStock: enterStock, priceDateLine: priceDateLine, symbolText: symbolText, staleLineOn: staleLineOn, todayHoldings: todayHoldings, todayStocks: todayStocks, badNewsLine: badNewsLine, findStocks: findStocks, PLAIN_ORDER: PLAIN_ORDER,
+    betterThan: betterThan, strengthText: strengthText, qualityFacts: qualityFacts, papersPlain: papersPlain, earnLine: earnLine, goalLine: goalLine, stockAnswer: stockAnswer, similarStocks: similarStocks, enterStock: enterStock, priceDateLine: priceDateLine, symbolText: symbolText, staleLineOn: staleLineOn, todayHoldings: todayHoldings, todayStocks: todayStocks, badNewsLine: badNewsLine, findStocks: findStocks, PLAIN_ORDER: PLAIN_ORDER,
     parseMoney: parseMoney, stockCapital: stockCapital, moneyLeft: moneyLeft, cashForBase: cashForBase, weightWords: weightWords, shareForOne: shareForOne, paidForStock: paidForStock, roomInStock: roomInStock, buyForLots: buyForLots, toBuyList: toBuyList,
     isNewRow: isNewRow, newMarkNote: newMarkNote, notGoodReasons: notGoodReasons, notCheckedText: notCheckedText, keepMoney: keepMoney, readMoney: readMoney, keepFile: keepFile, readFileEntry: readFileEntry, STOCK_SHARE_PCT: STOCK_SHARE_PCT, MONEY_RANGE: MONEY_RANGE,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, profitReview: profitReview, trimLots: trimLots, gainsSetOff: gainsSetOff, taxLots: taxLots, fifoSale: fifoSale, harvestPreview: harvestPreview, idleCashCompare: idleCashCompare, HARVEST_NOTES: HARVEST_NOTES, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };

@@ -31,6 +31,7 @@ import json
 import tempfile
 from pathlib import Path
 
+import company_figures
 import fundamentals as fund_mod
 import loaders
 import quality_lists
@@ -40,11 +41,14 @@ from decision import todays_list as tl
 from ops import expiry
 from news import feeds as news_feeds
 from scoring import rank_universe
+from universe import companies as companies_mod
 from sources import mf_nav, mf_tracking
 from sources.nse_mcp import IST, check_session
 
 SCHEMA_VERSION = "2.1"
 MODES = ("morning", "evening", "weekly")
+OUT_BY_TRADING = {"DROP_BOTTOM_10PCT": "LIQUIDITY_BOTTOM_10PCT",      # too little traded: AVOID, no rank (D12)
+                  "BELOW_TRADING_LIMIT": "BELOW_TRADING_LIMIT"}       # the limit in rupees (D240), from Batch 9 on
 GATE_REASONS = {"BELOW_OWN_EMA200", "NEWS_VETO_REVIEW_REQUIRED", "REGIME_NO_NEW_BUYS", "REGIME_UNKNOWN_NO_NEW_BUYS"}
 
 
@@ -359,14 +363,20 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         news_feeds_dir=None, news_feeds_cfg: dict | None = None, benchmarks_dir=None,
         redflag_archive_dir="default", filings_dir="default", verdict_file=None, evidence_file=None,
         market_context_call="default", store_check: dict | None = None, prev_doc: dict | None = None,
-        leave_out: tuple = ()) -> dict:
+        leave_out: tuple = (), companies: dict | None = None) -> dict:
     """-> {"doc", "ledger_events", "side_files": {relative path: obj}, "notes": [...]}
+
+    companies (Batch 5; universe/companies.choice): the list of all companies - further price stores, the trading limit in rupees in
+    place of the lowest 10%, the state of the list. None = the 500. Three things stay on the 500 or on the well traded part of the list:
+    the algo strategies (their edge is measured on the 500 only, D256 (3)), the average that stands in for a sector without an NSE index
+    (D256 (4)), and the line for high volatility (above the trading limit, D244 (1)). Leaving the Nifty 500 is then no reason against a Buy.
 
     leave_out (audit 1, P3-9, P3-11): parts the publish gate refused, "papers" (today's reading record) or "scorecard". The list is
     then worked out from the start as if they were not there, so nothing in it still rests on them.
 
     quality_scores: {symbol: engine/quality_lists.score() entry}; default = the newest committed NSE Indices
-    quality-list snapshot (quality_lists.score_universe). Used when model quality_source = nse_quality_lists
+    quality-list snapshot (quality_lists.score_universe). With quality_source = own_score (D218, Batch 7):
+    company_figures.score_universe() entries, default = the committed yearly figures. Used when model quality_source = nse_quality_lists
     (Jay, 8 Dec 2026): a stale or missing snapshot -> every stock INSUFFICIENT_DATA, no new buys.
     clock: optional () -> aware datetime, read once before the paper-ledger step; that time is the recording time
     of this run's paper orders (they fill at the next open after it) and actions_valid_from.run_finished_ist
@@ -417,7 +427,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     # ---------- 1. universe + store ----------
     universe = prices.load_universe(universe_csv)
     meta = {u["symbol"]: {"name": u["name"], "sector": u["sector"], "industry": u["industry"]} for u in universe}
-    ps = prices.PriceStore(store_dir)                                  # StoreError -> caller (exit 3)
+    every = companies if companies and companies["name"] == "all" else None
+    ps = prices.PriceStore(store_dir, more=every["more_stores"] if every else ())      # StoreError -> caller (exit 3)
     syms = [u["symbol"] for u in universe]
     calendar = ps.calendar(syms)
     upto = [d for d in calendar if d <= expected.isoformat()]
@@ -450,6 +461,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         store_state = "stale"
     pending = ps.manifest.get("pending")
     bad_files = dict(sorted(ps.unreadable.items()))          # CODE-10: damaged store files seen so far (raw, adj)
+    if ps.bad_stores:
+        cov_msg = "; ".join(x for x in (cov_msg, "second price store not readable: " + "; ".join(ps.bad_stores.values())) if x)
     bad_msg = (f"{len(bad_files)} store file(s) unreadable, their symbols are left out: "
                + ", ".join(f"{k} ({v.split(':')[0]})" for k, v in list(bad_files.items())[:5])) if bad_files else None
     status["market_data_store"] = {"status": store_state,
@@ -465,12 +478,14 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                    "coverage_share": round(cov["share"], 4), "min_coverage_share": min_cov,
                                    "pending": len(pending) if isinstance(pending, (list, dict)) else None}
     status["universe_list"] = prices.universe_status_entry(ps.manifest.get("universe"))     # DATA-06: a warning only
+    if every:
+        status["company_list"] = dict(every["status"])
     execute_at = cal.next_session(asof, holidays).isoformat()
     weekly = cal.is_week_end_session(asof, holidays)
     sr = model["sell_rules"]
 
     # ---------- 2. liquidity + per-symbol prices ----------
-    liq = prices.liquidity_screen(ps, syms, asof)
+    liq = prices.liquidity_screen(ps, syms, asof, every["min_value_rs"] if every else None)
     status["liquidity_screen"] = {"status": "ok", "error": None, "asof": asof,
                                   **{k: liq["summary"][k] for k in ("ranked", "dropped", "missing", "eligible_count")}}
     liq_rank = {s: r.get("liquidity_rank") for s, r in liq["by_symbol"].items()}
@@ -503,6 +518,10 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             notes.append(f"QUALITY_MEMBER_WITHOUT_ROW: {', '.join(any_q['members_without_row'])} - on a quality list, but in no row "
                          "of the company file: gone from the Nifty 500, or a new symbol without a row in symbol_renames.json")
         q_note = any_q.get("note") if isinstance(any_q.get("note"), dict) else None
+    elif quality_source == "own_score":
+        qsc = quality_scores if quality_scores is not None else company_figures.score_universe(
+            syms, today=now.date(), lenders=company_figures.lender_marks(universe), renamed=led.rename_map())
+        status["company_figures"] = company_figures.state(qsc)
     for res in fres:
         status[fund_mod.KINDS[res["kind"]]["status_key"]] = fund_mod.status_entry(
             res, [{"symbol": u["symbol"], "is_financial": u["is_financial"]} for u in universe])
@@ -603,9 +622,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         if lc is not None:
             history_syms.add(sym)          # price_history also for unranked rows with a usable close (D22b trail)
         src = f"{label} get_stock_history (market-data store, split/bonus adjusted)"
-        if lr.get("status") == "DROP_BOTTOM_10PCT":
+        if lr.get("status") in OUT_BY_TRADING:
             # G157 (AR-E16): every excluded row keeps the price flags (demerger, cash event...) the browser reads
-            excluded.append(_excluded(sym, m, ["LIQUIDITY_BOTTOM_10PCT"], [], src, p["last"], "AVOID",
+            excluded.append(_excluded(sym, m, [OUT_BY_TRADING[lr["status"]]], [], src, p["last"], "AVOID",
                                       [f"LIQUIDITY_RANK_{lr.get('liquidity_rank')}"] + p["flags"], close=lc))
             continue
         if lr.get("status") != "KEEP":
@@ -621,7 +640,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             continue
         f = fund_rows.get(sym, {})
         scored.append({"symbol": sym, "is_financial": u["is_financial"],
-                       "quality": qsc.get(sym) or {"score": None, "status": "QUALITY_LISTS_MISSING"},
+                       "quality": qsc.get(sym) or {"score": None, "status": None},
                        "fundamentals": {k: f.get(k) for k in loaders.ALL_FUND_FIELDS}, "closes": p["closes"],
                        "news": {"feed_available": feed_ok, "events": red_events.get(sym, [])}})
     cfg = {"top_n": int(model["top_n"]), "hold_rank": int(model["hold_rank"]), "ema_span": int(model.get("ema_span", 200)),
@@ -665,6 +684,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         nnb.append("SESSION_MISMATCH")
     if quality_source == "nse_quality_lists" and status["quality_lists"]["status"] != "ok":
         nnb.append("QUALITY_LISTS_STALE" if status["quality_lists"]["status"] == "stale" else "QUALITY_LISTS_MISSING")
+    if quality_source == "own_score" and status["company_figures"]["status"] != "ok":
+        nnb.append("QUALITY_FIGURES_MISSING")
     try:
         ledger = led.Ledger(ledger_dir, allow_synthetic=synthetic) if ledger_dir is not None else None
         if ledger:
@@ -687,7 +708,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     n_ranked = sum(1 for r in ranked if r["rank"] is not None)
     min_u = int(model.get("min_universe_for_buy", 100))
     prev = _prev_ranks(ledger_dir, asof)
-    removed = prices.universe_removed(ps.manifest.get("universe"))      # G141 (B2-3)
+    removed = {} if every else prices.universe_removed(ps.manifest.get("universe"))      # G141 (B2-3)
     stale_buy_reason = {"PAUSED": "PAUSED_NO_NEW_BUYS", "STALE_DATA": "STALE_DATA_NO_NEW_BUYS",
                         "RED_FLAG_CHECK_INCOMPLETE": "RED_FLAG_CHECK_INCOMPLETE", "LEDGER_INVALID": "LEDGER_INVALID",
                         "STORE_NOT_VERIFIED": "STORE_NOT_VERIFIED"}
@@ -906,8 +927,13 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                      f"actions valid from the {valid['session_date']} open")
 
     # ---------- 7c. W5 algo engine: today's strategy signals + open-signal tracking (fail closed) ----------
+    in_500 = [u["symbol"] for u in universe if u["in_nifty500"]]
+    algo_scored = scored
+    if every:                                         # the algo part as with the 500: its own screen too (the lowest 10% of them go)
+        kept = {s for s, r in prices.liquidity_screen(ps, in_500, asof)["by_symbol"].items() if r["status"] == "KEEP"}
+        algo_scored = [r for r in scored if r["symbol"] in kept]
     algo_sec, algo_side, status["algo_engine"] = _algo_section(
-        ps=ps, asof=asof, scored=scored, universe=syms, meta=meta, model=model, regime_state=reg["state"],
+        ps=ps, asof=asof, scored=algo_scored, universe=in_500, meta=meta, model=model, regime_state=reg["state"],
         nnb=nnb, paused=paused, flags_by=flags_by, price_flags=price_flags, ledger_dir=ledger_dir, mode=mode,
         persist=persist, label=label, stats_file=algo_stats_file, data_gate=data_gate, removed=removed)
     notes += [f"ALGO_FILE_DAMAGED: {why}; it is not written over (README section 5)" for why in status["algo_engine"].get("damaged_files") or []]
@@ -1063,11 +1089,22 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         perf["paper_clock"] = clock_block
     if benchmarks_dir is not None:
         status["benchmark_tri"] = latest21.benchmark_status(bench, perf)
+    if every:
+        need = int(model.get("lookback_sessions", 253))
+        status["company_list"].update(
+            ranked=n_ranked, below_trading_limit=sum(1 for r in excluded if r["reasons"] == ["BELOW_TRADING_LIMIT"]),
+            waiting_for_history=sum(1 for r in watch if "price_history_sessions" in r["missing"]), sessions_needed=need)
+        text = companies_mod.rename_note(every["status"])
+        if text:
+            fresh_notes.append({"code": "RENAME_TO_REVIEW", "text": text})
+            notes.append(f"RENAME_TO_REVIEW: {text}")
+        if every["status"]["error"]:
+            notes.append(f"COMPANY_LIST: {every['status']['error']}")
     doc = {
         "schema_version": SCHEMA_VERSION,
         "model": {k: model[k] for k in ("name", "weights", "top_n", "hold_rank", "min_universe_for_buy", "universe",
                                          "ema_span", "quality_source", "rank_method", "financials_model", "min_peer_group") if k in model}
-                 | {"ranked_count": n_ranked},
+                 | {"ranked_count": n_ranked} | ({"universe": every["text"]} if every else {}),
         "generated_at_ist": now.isoformat(timespec="seconds"),
         "data_asof": asof,
         "paused": paused,
@@ -1129,7 +1166,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                  case_stats=_case_stats(ps, doc.get("watchlist") or [], asof, status),
                  case_events=_case_events(rf_summary.get("filings_root"), now, holidays, status),
                  case_sessions=_case_sessions(asof, holidays),
-                 sector_trends=_sector_trends(ps, meta, asof, status, universe_csv=universe_csv),
+                 sector_trends=_sector_trends(ps, meta, asof, status, universe_csv=universe_csv, average_of=None if not every else
+                                              (set(in_500), {s for s, r in liq["by_symbol"].items() if r.get("status") == "KEEP"})),
                  order_data=_order_data(ps, doc, asof, holidays, costs, status),
                  weekly_runs=(ledger.anchor or {}).get("runs") if ledger is not None else None,    # 10-6: a missed weekly check
                  prev_doc=prev_doc)                       # D195: the New marks
@@ -1184,12 +1222,9 @@ def _sw2_blocks(doc, *, ps, symbols, asof, status, evidence_file, notes):
     try:
         st = prices.peak_staircases(ps, symbols, asof)
         block = latest21.peak_staircase_block(st, asof)
-        size = latest21.compact_size(block)
-        if size > latest21.PEAK_STAIRCASE_MAX_BYTES:
-            raise ValueError(f"block is {size} bytes, over the cap {latest21.PEAK_STAIRCASE_MAX_BYTES}")
-        doc["peak_staircase"] = block
+        doc["peak_staircase"] = block          # run_daily.py moves it into latest_part2.json (G400); no size leaves it out (P3-3)
         status["peak_staircase"] = {"status": "ok", "error": None, "asof": asof, "symbols": len(block["symbols"]),
-                                    "skipped": len(block["skipped"]), "bytes": size}
+                                    "skipped": len(block["skipped"]), "bytes": latest21.compact_size(block)}
     except Exception as e:                           # noqa: BLE001 - a display block must never stop the list
         doc.pop("peak_staircase", None)
         status["peak_staircase"] = {"status": "failed", "asof": None,
@@ -1331,10 +1366,14 @@ def _case_stats(ps, watch, asof, status):
     from decision import case_against, prices
     try:
         syms = [w["symbol"] for w in watch if w.get("symbol")]
+        # audit 1 (P2-4): with a trading limit in rupees the line for high volatility comes from the stocks above it
+        thin = {w["symbol"] for w in watch if {"BELOW_TRADING_LIMIT", "LIQUIDITY_DATA_MISSING"} & set(w.get("reasons") or [])}
+        limit = any("BELOW_TRADING_LIMIT" in (w.get("reasons") or []) for w in watch)
         # Q1 audit (17 Dec 2026): check 4's ATR starts after an unadjusted demerger / CA residual (G001)
         st = case_against.price_stats({s: ps.adj(s) for s in syms}, asof,
                                       source="NSE official MCP get_stock_history (market-data store, split/bonus adjusted)",
-                                      cuts={s: prices.series_cut(ps.entry(s) or {}, asof) for s in syms})
+                                      cuts={s: prices.series_cut(ps.entry(s) or {}, asof) for s in syms},
+                                      cut_base=set(syms) - thin if limit else None)
         status["case_against_stats"] = {"status": "ok", "error": None, "asof": asof, "atr_n": st.get("atr_n")}
         return st
     except Exception as e:  # noqa: BLE001
@@ -1342,12 +1381,14 @@ def _case_stats(ps, watch, asof, status):
         return None
 
 
-def _sector_trends(ps, meta, asof, status, universe_csv=None):
+def _sector_trends(ps, meta, asof, status, universe_csv=None, average_of=None):
     """DH-3 (G166): the trend of every universe sector on the signal close - the mapped NSE sectoral index from the
     store's index/ folder, or the PROXY average (chained) of the industry's member stocks (engine/decision/sector_trend.py).
     Display only; never stops the run: on any fault the status says failed and the list gets no sector_trend field
     (case-against check 7 skipped with its reason). DH-3b (G181): banks follow the map's bank_sub_map by the NSE basic
-    industry in the run's own universe file; a fault reading the sub-classes or a bank index leaves the banks on the
+    industry in the run's own universe file; average_of (the list of all companies) = (the 500, the
+    stocks above the trading limit): the average that stands in for a missing NSE index is taken over the sector's members of the 500, as
+    NSE's own sector indices are, and over the well traded ones only where the 500 have fewer than three (D256 (4)); a fault reading the sub-classes or a bank index leaves the banks on the
     Financial Services view with the reason in their basis line (bank_error in the status), never a crash."""
     from decision import sector_trend as st_
     try:
@@ -1372,7 +1413,12 @@ def _sector_trends(ps, meta, asof, status, universe_csv=None):
                 except Exception as e:  # noqa: BLE001 - display only
                     bank_err = bank_err or f"{n}: {type(e).__name__}: {e}"[:200]
         proxy = [sec for sec in members if not (rows.get(sec) or {}).get("index")]
-        mb = {sym: ps.adj(sym) for sec in proxy for sym in members[sec]}
+        counted = {sec: members[sec] for sec in proxy}
+        if average_of is not None:                      # only the prices are left out: every bank still finds its own bank index
+            for sec in proxy:
+                five, traded = ([s for s in members[sec] if s in part] for part in average_of)
+                counted[sec] = five if len(five) >= st_.SETTINGS["proxy_min_members"] else traded
+        mb = {sym: ps.adj(sym) for sec in proxy for sym in counted[sec]}
         breaks = {sym: prices.break_dates(ps.entry(sym)) for sym in mb}       # audit #3 A6
         tr = st_.build(idx, members, mb, asof, m, banks=banks, breaks=breaks)
         secs = tr["sectors"]
