@@ -24,7 +24,9 @@
 //    Optional, only if you want to change the defaults:
 //      DAILY_REQUEST_BUDGET  = for EACH model: AI Studio's requests-per-day figure minus 2 (default 18; 0 = no request at all)
 //      MAX_OUTPUT_TOKENS     = default 65536
-//      GEMINI_BACKUP_MODEL   = the free model asked when GEMINI_MODEL is busy (default gemini-4-hydrogen; none = no second model)
+//      GEMINI_BACKUP_MODEL   = the free model asked when GEMINI_MODEL is busy (default gemini-4-hydrogen; none = no other model at all)
+//      GEMINI_MORE_MODELS    = free models asked after that one, in this order, with commas (default: gemini-3.8-flash,
+//                              gemini-3.6-flash, gemini-3.5-flash-lite; none = only the two above). The last one is the weakest reader.
 //      RED_FLAG_LOOK         = no turns the second look for red flags off (default: on, G348)
 //      DRIVE_FOLDER_ID       = default is the "Telegram Financial Newspapers" folder already used by the project
 //      THINKING_LEVEL        = LOW, MEDIUM, HIGH or XHIGH (default: the model's own; for gemini-helium read AI Studio's thinking table)
@@ -37,9 +39,9 @@
 //    startDailyRead (about 07:30 IST; every day, weekends too, it starts a 5-minute timer, readerTick, that stops
 //    itself; Script Property READ_WEEKENDS = no turns the weekend reading off) and
 //    scheduleReminder (about 07:15 IST; on an NSE weekday it sets the missing-paper e-mail check).
-// UPDATE OF AN OLDER COPY (R13, 31 Dec 2026; about 3 minutes, not while it reads: 07:15 to about 09:00 IST, or while papers
+// UPDATE OF AN OLDER COPY (R14, 1 Jan 2027; about 3 minutes, not while it reads: 07:15 to about 09:00 IST, or while papers
 //    are still coming in): Code.gs -> select all -> delete -> paste this file -> Save -> choose checkSetup -> Run. The log must
-//    show "script version" as below and the times. Coming from R12 that is all. From an older copy: choose installDailyTrigger -> Run,
+//    show "script version" as below, the times and the models. Coming from R12 or R13 that is all. From an older copy: choose installDailyTrigger -> Run,
 //    once: the two daily triggers move to the early morning. No new permission or Script Property is needed. (A copy older than 18 Dec 2026 also needs "Send email as you" and
 //    "See your primary Google Account email address" approved, and installDailyTrigger run once.)
 // To read today again after it stopped (for example after an e-mail that says so): run restartToday once, before 09:00 IST. It also
@@ -86,16 +88,18 @@
 //   (Jay, 29 Dec 2026, D236), so that the final list is on the website by 09:30. If GitHub refuses the facts,
 //   every tick tries again until 13:00 IST, then one e-mail says so (05-6). The summary is also the resume state.
 // - A busy Gemini server (HTTP 500/502/503/504, "high demand", "overloaded", "UNAVAILABLE", a timeout; G258) is not
-//   a reading fault: the block keeps its attempts, the run sends nothing more and a later tick tries again (next tick,
-//   then 10, then every 15 minutes while it stays busy). Every request still counts against the budget. A paper
+//   a reading fault: the block keeps its attempts, the next model is asked, and a later tick tries again: in the early set of
+//   day_times.json at every tick until last_reading (D261), in the old set at the next tick, then after 10, then every 15
+//   minutes. Every request still counts against the budget. A paper
 //   still unread at the stop is marked GEMINI_BUSY with the count of busy answers, in the summary and the facts.
-// - A busy model hands over to the other one (D171, Jay 23 Dec 2026: GEMINI_MODEL and the backup model): the next request
-//   goes to the model that was not busy - after an instant "busy" in the same run, after a timeout at the next tick - and
-//   the reader stays with the one that answers. A model whose own budget or daily limit is used up is not asked again
-//   that day; the other one goes on (G350). A backup the key may not use is left out for the day.
+// - A busy model hands over to the next one of the chain (D171, Jay 23 Dec 2026; five models since D261: GEMINI_MODEL, the
+//   backup model, GEMINI_MORE_MODELS): after an instant "busy" in the same run, each model once, after a timeout at the next
+//   tick. The reader stays with the one that answers, but with the last of the chain (the weakest) only for that run. A model
+//   whose own budget or daily limit is used up is not asked again that day (G350). A model other than the first that the key
+//   may not use is left out for the day. Each block in the facts names the model that read it.
 // - Each page's printed page number (G113) is read beside the PDF page: printed_pages in the facts file.
 
-var SCRIPT_VERSION = 'R13 2026-12-31';     // shown by checkSetup and in every run report, so a missed paste is seen
+var SCRIPT_VERSION = 'R14 2027-01-01';     // shown by checkSetup and in every run report, so a missed paste is seen
 var TZ = 'Asia/Kolkata';
 // The clock times of the morning come from ONE file in the repo, website/data/day_times.json (Batch 1, D215): "active" there
 // is the switch between "early" (the list by 09:00) and "old". setTimes_ reads it once a day and sets the variables below;
@@ -118,6 +122,7 @@ var MAX_PDF_BYTES = 50 * 1000 * 1000;
 var MAX_PART_BYTES = 40 * 1000 * 1000;    // G301: a part of a cut PDF is kept below this (memory of Apps Script)
 var DEFAULT_DAILY_REQUEST_BUDGET = 18;
 var DEFAULT_BACKUP_MODEL = 'gemini-4-hydrogen';     // D171: free, its own load; Script Property GEMINI_BACKUP_MODEL changes it
+var DEFAULT_MORE_MODELS = 'gemini-3.8-flash, gemini-3.6-flash, gemini-3.5-flash-lite';     // D261; Script Property GEMINI_MORE_MODELS changes it
 var DEFAULT_MAX_OUTPUT_TOKENS = 65536;
 var DEFAULT_DRIVE_FOLDER_ID = '1pHiIDEBo_ivhjd9d9srs8K4j0gYb-ARg';
 var RUN_LIMIT_MS = 330000;
@@ -143,9 +148,11 @@ var LIST_KEYS = ['page_notes', 'market_views', 'views', 'stock_calls', 'company_
 // request still counts against the daily budget, and a paper still unread at the stop says why (GEMINI_BUSY).
 var TRANSIENT_HTTP = [500, 502, 503, 504];
 var TRANSIENT_RE = /high demand|overloaded|\bunavailable\b|try again later/i;
-// Minutes to wait before the next request after the 1st, 2nd, 3rd and later busy answers in a row (0 = the next
-// tick). A whole busy morning of five hours (the old times) then costs about 21 requests, shared by the two models.
+// Minutes to wait before the next request after the 1st, 2nd, 3rd and later busy rounds in a row (0 = the next tick; a round =
+// every model with requests left was asked, or one timed out). Made for the five hours of the old set. In a short morning (the
+// early set, 90 minutes) the reader asks at every tick (D261): 18 ticks, so no model is asked more often than its budget of 18.
 var TRANSIENT_WAIT_MIN = [0, 10, 15];
+var SHORT_MORNING_MIN = 120;              // reader_start to last_reading up to this long = a short morning
 var TIMEOUT_SPLIT_AFTER = 2;              // a block that times out twice is read as two smaller blocks
 var SO_FAR_WORDS = 'not finished when the first list was made; reading goes on';
 var BUSY_STOP_WORDS = { HARD_STOP: 'the ' + HARD_STOP + ' IST stop', BUDGET_USED: 'the daily request budget',
@@ -442,8 +449,11 @@ function addMinutes_(hhmm, n) {
   return ('0' + Math.floor(t / 60)).slice(-2) + ':' + ('0' + (t % 60)).slice(-2);
 }
 
-// Minutes to wait after the streak-th busy answer in a row.
+function minutesOf_(hhmm) { var p = String(hhmm).split(':'); return Number(p[0]) * 60 + Number(p[1]); }
+
+// Minutes to wait after the streak-th busy round in a row.
 function transientWait_(streak) {
+  if (minutesOf_(HARD_STOP) - minutesOf_(START_HHMM) <= SHORT_MORNING_MIN) return 0;
   return TRANSIENT_WAIT_MIN[Math.max(1, Math.min(streak, TRANSIENT_WAIT_MIN.length)) - 1];
 }
 
@@ -813,6 +823,7 @@ function config_() {
   var props = PropertiesService.getScriptProperties();
   var model = String(props.getProperty('GEMINI_MODEL') || '').trim().replace(/^models\//, '');
   var backup = (String(props.getProperty('GEMINI_BACKUP_MODEL') || '').trim() || DEFAULT_BACKUP_MODEL).replace(/^models\//, '');
+  var more = /^none$/i.test(backup) ? 'none' : String(props.getProperty('GEMINI_MORE_MODELS') || '').trim() || DEFAULT_MORE_MODELS;
   var cfg = {
     key: props.getProperty('GEMINI_API_KEY'),
     model: model,
@@ -825,14 +836,24 @@ function config_() {
     thinkingLevel: thinkingLevel_(props.getProperty('THINKING_LEVEL')),
     flagLook: !/^(?:no|off|none)$/i.test(String(props.getProperty('RED_FLAG_LOOK') || '').trim())      // G348
   };
+  cfg.models = [cfg.model, cfg.backup].concat(/^none$/i.test(more) ? [] : more.split(',')).map(function (m) {
+    return String(m || '').trim().replace(/^models\//, '');
+  }).filter(function (m, i, all) { return m && all.indexOf(m) === i; });      // the chain, the best reader first
   cfg.ok = !!cfg.key && !!cfg.model;
   return cfg;
 }
 
 // G350: requests model `name` may still be asked today: its own budget minus what it was sent; 0 when it is left out.
 function modelLeft_(s, cfg, name) {
-  if (!name || (name === cfg.model ? s.main_off : s.backup_off)) return 0;
+  if (!name || (s.off || {})[name]) return 0;
   return Math.max(0, cfg.budget - ((s.used_by || {})[name] || 0));
+}
+
+// This model is not asked again today: its daily limit is reached, or the key may not use it.
+function modelOff_(s, cfg, name) {
+  s.off = s.off || {};
+  s.off[name] = true;
+  setBudget_(s, cfg);
 }
 
 // G350: s.budget = the requests sent + the requests the models have left, so every check "used < budget" stays one check.
@@ -841,7 +862,7 @@ function setBudget_(s, cfg) {
     s.used_by = {};
     if (s.requests_used) s.used_by[cfg.model] = s.requests_used;
   }
-  s.budget = s.requests_used + modelLeft_(s, cfg, cfg.model) + modelLeft_(s, cfg, cfg.backup);
+  s.budget = cfg.models.reduce(function (n, m) { return n + modelLeft_(s, cfg, m); }, s.requests_used);
 }
 
 // One request is counted, in the day's total and for its model, before it is sent.
@@ -851,15 +872,13 @@ function countRequest_(s, cfg, name) {
   s.used_by[name] = (s.used_by[name] || 0) + 1;
 }
 
-// D171: the settings for the next request: the backup model after the first one was busy, else the first one. G350: a
-// model with nothing left is not asked; the other one is.
-// audit #2 A-F11: a backup that refuses the answer schema is asked without it from then on; the first model keeps it.
 // A model that refuses the answer schema (HTTP 400) is asked without it for the rest of the day (audit #2 A-F11; audit #3 D9:
 // in the two second looks as well). -> true when that was the fault, so the caller can give the try back.
 function schemaRefused_(s, r, useSchema, onBackup, model) {
   if (!(r.code === 400 && useSchema && /schema/i.test(String(r.error)))) return false;
   if (onBackup) {
-    s.backup_schema_off = true;
+    s.no_schema = s.no_schema || {};
+    s.no_schema[model] = true;
     note_(s, 'the backup model ' + model + ' refused the answer schema: asked without it from now on today');
   } else {
     s.schema_mode = 'prompt';
@@ -868,13 +887,32 @@ function schemaRefused_(s, r, useSchema, onBackup, model) {
   return true;
 }
 
-function withSchema_(s, onBackup) { return s.schema_mode !== 'prompt' && !(onBackup && s.backup_schema_off); }
+function withSchema_(s, model) { return s.schema_mode !== 'prompt' && !(s.no_schema || {})[model]; }
 
+// D171, D261: the settings for the next request: the model the reader stands at (s.ask_model; the first one at the start of the
+// day) when it has requests left (G350), else the next one of the chain that has some. None has = the first one.
 function nextModel_(s, cfg) {
-  var backup = !!s.on_backup;
-  if (backup ? !modelLeft_(s, cfg, cfg.backup) : !modelLeft_(s, cfg, cfg.model)) backup = !backup;
-  if (!backup || !modelLeft_(s, cfg, cfg.backup)) return cfg;
-  return Object.assign({}, cfg, { model: cfg.backup });
+  var n = cfg.models.length, at = Math.max(0, cfg.models.indexOf(s.ask_model));
+  for (var i = 0; i < n; i++) {
+    var m = cfg.models[(at + i) % n];
+    if (modelLeft_(s, cfg, m)) return m === cfg.model ? cfg : Object.assign({}, cfg, { model: m });
+  }
+  return cfg;
+}
+
+// `model` did not answer: the reader goes on to the next one of the chain with requests left that did not fail in this run.
+// -> true when there is one; false = none in this run, and a later tick starts behind `model`.
+function moveOn_(s, cfg, model) {
+  RUN.vain[model] = true;
+  var n = cfg.models.length, at = cfg.models.indexOf(model), later = null;
+  for (var i = 1; i < n; i++) {
+    var m = cfg.models[(at + i) % n];
+    if (!modelLeft_(s, cfg, m)) continue;
+    if (!RUN.vain[m]) { s.ask_model = m; return true; }
+    later = later || m;
+  }
+  s.ask_model = later || model;
+  return false;
 }
 
 // AS-7: 0 is a budget (no request at all); only a missing, empty or unreadable value is the default.
@@ -1286,13 +1324,17 @@ function readBlock_(folder, s, paper, w, cfg, t0) {
   var timeoutS = Math.max(30, Math.min(175, remaining - 10));
   block.attempts = (block.attempts || 0) + 1;
   block.at = stamp_();
-  var ask = nextModel_(s, cfg), onBackup = ask.model !== cfg.model, useSchema = withSchema_(s, onBackup);
+  var ask = nextModel_(s, cfg), onBackup = ask.model !== cfg.model, useSchema = withSchema_(s, ask.model);
   countRequest_(s, cfg, ask.model);
   saveSummary_(folder, s);                          // the request is counted even if this run is stopped
   block.model = ask.model;
   var r = generate_(ask, part.gemini_uri, buildPrompt_(paper.code, localFirst, localLast), useSchema, timeoutS);
   var out = { perDay: false, config: false };
-  if (r.code === 200) serverAnswered_(s);
+  if (r.code === 200) {
+    serverAnswered_(s);
+    s.ask_model = ask.model;                         // it stays with the one that answers, with the weakest only for this run
+    s.from_the_top = cfg.models.length > 2 && ask.model === cfg.models[cfg.models.length - 1];
+  }
   if (r.code === 200 && r.finishReason === 'MAX_TOKENS') {
     if (block.last > block.first) {
       splitBlock_(paper, w.blockIndex);
@@ -1309,13 +1351,9 @@ function readBlock_(folder, s, paper, w, cfg, t0) {
     block.attempts -= 1;                             // the attempt is given back
     block.transient = (block.transient || 0) + 1;
     block.error = 'GEMINI_BUSY: ' + String(r.error || ('HTTP ' + r.code)).slice(0, 160);
-    markBusy_(s, paper, busyKind, r.error, true);
-    if (cfg.backup && !s.backup_off) {
-      s.on_backup = !onBackup;
-      // an instant answer leaves time for the other model in this run; a timeout has used it up
-      out.tryOther = busyKind !== 'timeout' && s.transient.streak === 1 &&
-                     modelLeft_(s, cfg, onBackup ? cfg.model : cfg.backup) > 0;
-    }
+    // an instant answer leaves time for the next model in this run; a timeout has used it up
+    out.tryOther = moveOn_(s, cfg, ask.model) && busyKind !== 'timeout';
+    markBusy_(s, paper, busyKind, ask.model + ': ' + r.error, true, out.tryOther);
     if (busyKind === 'timeout') {
       block.timeouts = (block.timeouts || 0) + 1;
       if (block.timeouts >= TIMEOUT_SPLIT_AFTER) {
@@ -1336,19 +1374,18 @@ function readBlock_(folder, s, paper, w, cfg, t0) {
   var msg = r.error || ('unreadable JSON answer (finish ' + (r.finishReason || '?') + ')');
   block.error = String(msg).slice(0, 200);
   if (onBackup) {
-    s.on_backup = false;                             // whatever it is, the first model is asked next
+    out.tryOther = moveOn_(s, cfg, ask.model);
+    if (out.tryOther && !RUN.vain[cfg.model] && modelLeft_(s, cfg, cfg.model)) s.ask_model = cfg.model;      // whatever it is, the first model is asked next
+    out.busy = true;                                 // no other model is left for this run: a later tick
     var fileGone = /file/i.test(msg) && /not exist|not found/i.test(msg);
     if (schemaRefused_(s, r, useSchema, true, ask.model)) {
       block.attempts -= 1;                           // it can still read, without the schema (withSchema_)
-      out.busy = true;
       return out;
     }
     if (r.code >= 400 && r.code < 500 && !fileGone && (r.code !== 429 || isPerDayQuota_(msg))) {
       block.attempts -= 1;                           // the backup's own fault: it costs the paper nothing
-      s.backup_off = true;
-      setBudget_(s, cfg);
+      modelOff_(s, cfg, ask.model);
       note_(s, 'the backup model ' + ask.model + ' refused (' + r.code + ', ' + String(msg).slice(0, 80) + '): not asked again today');
-      out.busy = true;
       return out;
     }
   }
@@ -1358,11 +1395,10 @@ function readBlock_(folder, s, paper, w, cfg, t0) {
     resetUpload_(part);                              // the upload expired or was refused: upload again next time
   } else if (r.code === 429) {
     if (isPerDayQuota_(msg)) {
-      s.main_off = true;                             // G350: this model's day is over; the other one may still read
-      setBudget_(s, cfg);
+      modelOff_(s, cfg, ask.model);                  // G350: this model's day is over; the others may still read
       if (s.requests_used >= s.budget) { out.perDay = true; return out; }
       block.attempts -= 1;                           // no reading fault: it costs the paper nothing
-      note_(s, ask.model + ' says its daily limit is reached: ' + cfg.backup + ' goes on');
+      note_(s, ask.model + ' says its daily limit is reached: ' + nextModel_(s, cfg).model + ' goes on');
       return out;
     }
   } else if (r.code === 401 || r.code === 403 || /api key/i.test(msg) || (r.code === 404 && /model/i.test(msg))) {
@@ -1395,7 +1431,7 @@ function recheckBlock_(folder, s, w, cfg, t0) {
   var paper = s.papers[w.paperIndex], block = paper.blocks[w.blockIndex], part = paper.parts[block.part];
   var timeoutS = Math.max(30, Math.min(120, Math.floor((RUN_LIMIT_MS - (Date.now() - t0)) / 1000) - 10));
   block.recheck = 'ASKED';
-  var ask = nextModel_(s, cfg), onBackup = ask.model !== cfg.model, useSchema = withSchema_(s, onBackup);
+  var ask = nextModel_(s, cfg), onBackup = ask.model !== cfg.model, useSchema = withSchema_(s, ask.model);
   countRequest_(s, cfg, ask.model);
   saveSummary_(folder, s);                          // counted before it is sent, as every request
   var r = generate_(ask, part.gemini_uri, recheckPrompt_(paper.code, block.first - part.offset, block.last - part.offset),
@@ -1407,11 +1443,10 @@ function recheckBlock_(folder, s, w, cfg, t0) {
     note_(s, paper.file_name + ' pages ' + block.first + '-' + block.last + ': no second reading of the stock calls (' +
              String(r.error || 'unreadable answer').slice(0, 80) + ')');
     if (r.code === 429 && isPerDayQuota_(r.error)) {          // audit #2 A-F12: this model's day is over (as in flagLook_)
-      if (onBackup) s.backup_off = true; else s.main_off = true;
-      setBudget_(s, cfg);
+      modelOff_(s, cfg, ask.model);
       return {};
     }
-    if (r.code !== 200 && modelLeft_(s, cfg, onBackup ? cfg.model : cfg.backup) > 0) s.on_backup = !onBackup;
+    if (r.code !== 200) moveOn_(s, cfg, ask.model);
     return { busy: r.code !== 200 };
   }
   var calls = [];
@@ -1455,7 +1490,7 @@ function flagLook_(folder, s, w, cfg, t0) {
   var where = paper.file_name + ' pages ' + block.first + '-' + block.last;
   var timeoutS = Math.max(30, Math.min(120, Math.floor((RUN_LIMIT_MS - (Date.now() - t0)) / 1000) - 10));
   block.flag_tries = (block.flag_tries || 0) + 1;
-  var ask = nextModel_(s, cfg), onBackup = ask.model !== cfg.model, useSchema = withSchema_(s, onBackup);
+  var ask = nextModel_(s, cfg), onBackup = ask.model !== cfg.model, useSchema = withSchema_(s, ask.model);
   countRequest_(s, cfg, ask.model);
   saveSummary_(folder, s);
   var r = generate_(ask, part.gemini_uri, flagPrompt_(paper.code, block.first - part.offset, block.last - part.offset),
@@ -1465,11 +1500,10 @@ function flagLook_(folder, s, w, cfg, t0) {
     if (schemaRefused_(s, r, useSchema, onBackup, ask.model)) { block.flag_tries -= 1; return { busy: true }; }
     note_(s, where + ': no second look for red flags (' + String(r.error || 'unreadable answer').slice(0, 80) + ')');
     if (r.code === 429 && isPerDayQuota_(r.error)) {          // G350: this model's day is over
-      if (onBackup) s.backup_off = true; else s.main_off = true;
-      setBudget_(s, cfg);
+      modelOff_(s, cfg, ask.model);
       return {};
     }
-    if (r.code !== 200 && modelLeft_(s, cfg, onBackup ? cfg.model : cfg.backup) > 0) s.on_backup = !onBackup;
+    if (r.code !== 200) moveOn_(s, cfg, ask.model);
     return { busy: r.code !== 200 };
   }
   var found = normaliseChunk_({ red_flags: data.red_flags.map(wholeFlag_).filter(function (x) { return x; }) },
@@ -1673,26 +1707,28 @@ function splitBlock_(paper, i) {
 }
 
 // G258: one busy answer (generate = true: a counted generate request; false: an upload). Tallies it for the day and
-// the paper and sets the wait before the next request (TRANSIENT_WAIT_MIN by the streak of busy answers in a row).
-function markBusy_(s, paper, kind, msg, generate) {
+// the paper and sets the wait before the next request (transientWait_ by the busy rounds in a row). tryOther = another model is
+// asked in this run: the round is not over, no wait.
+function markBusy_(s, paper, kind, msg, generate, tryOther) {
   var tr = s.transient || (s.transient = { requests: 0, uploads: 0, by_kind: {}, streak: 0, wait_until: null,
                                            first_at: null, last_at: null });
   if (generate) tr.requests += 1; else tr.uploads += 1;
   tr.by_kind[kind] = (tr.by_kind[kind] || 0) + 1;
-  tr.streak += 1;
+  tr.busy_now = true;
+  if (!tryOther) tr.streak += 1;
   tr.first_at = tr.first_at || stamp_();
   tr.last_at = stamp_();
-  var wait = transientWait_(tr.streak);
+  var wait = tryOther ? 0 : transientWait_(tr.streak);
   tr.wait_until = wait ? addMinutes_(nowHHMM_(), wait) : null;
   paper.transient = paper.transient || {};
   paper.transient[kind] = (paper.transient[kind] || 0) + 1;
   note_(s, paper.file_name + ': Gemini server busy (' + kind + ', ' + String(msg || '').slice(0, 80) + ')' +
-           (tr.wait_until ? ' - next request at ' + tr.wait_until + ' IST' : ' - next request at the next tick'));
+           (tryOther ? ' - the next model is asked' : tr.wait_until ? ' - next request at ' + tr.wait_until + ' IST' : ' - next request at the next tick'));
 }
 
 // Gemini answered: the busy streak ends.
 function serverAnswered_(s) {
-  if (s.transient) { s.transient.streak = 0; s.transient.wait_until = null; }
+  if (s.transient) { s.transient.streak = 0; s.transient.busy_now = false; s.transient.wait_until = null; }
 }
 
 // True while the run must wait for a busy server (no request is sent).
@@ -1937,7 +1973,7 @@ function sendToEngine_(folder, s) {
 }
 
 // ---------------------------------------------------------------- triggers and the 5-minute run
-var RUN = { t0: 0, counted: true, skip: {} };
+var RUN = { t0: 0, counted: true, skip: {}, vain: {} };
 
 function finishRun_(s) {
   if (s && !RUN.counted) { s.runtime_s = (s.runtime_s || 0) + Math.round((Date.now() - RUN.t0) / 1000); RUN.counted = true; }
@@ -1947,7 +1983,7 @@ function finishRun_(s) {
 function closePending_(s, reason) {
   // G258: the server was still busy at the stop (its last answer was a busy one) -> every block left unread is
   // unread because of Google, and says so
-  var busyAtStop = !!(s.transient && s.transient.streak > 0);
+  var busyAtStop = !!(s.transient && (s.transient.streak > 0 || s.transient.busy_now));
   if (s.transient) s.transient.busy_at_stop = busyAtStop;
   return s.papers.filter(function (p) {
     if (p.status !== 'PENDING') return false;
@@ -2152,12 +2188,13 @@ function startDailyRead() {
   return readerTick();
 }
 
-// Every 5 minutes until it stops itself. At most MAX_BLOCKS_PER_RUN generate requests a run.
+// Every 5 minutes until it stops itself. At most MAX_BLOCKS_PER_RUN blocks a run; a busy answer that hands over to the next model
+// is not counted, and no model is asked again after it failed in the same run.
 function readerTick() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(1000)) { Logger.log('the previous run is still working: this run does nothing'); return; }
   setTimes_();
-  RUN = { t0: Date.now(), counted: false, skip: {} };
+  RUN = { t0: Date.now(), counted: false, skip: {}, vain: {} };      // vain: models that did not answer in this run
   var t0 = RUN.t0, asyncSplit = null, folder = null, s = null;
   try {
     var now = nowHHMM_();
@@ -2171,6 +2208,7 @@ function readerTick() {
     if (!s) s = newSummary_(date, cfg);
     if (!cfg.ok) { note_(s, 'GEMINI_API_KEY or GEMINI_MODEL is missing in Script Properties: nothing sent'); stopTimer_('CONFIG_MISSING', folder, s); return; }
     s.model = cfg.model; s.backup_model = cfg.backup || null; s.flag_look_on = cfg.flagLook;
+    if (s.from_the_top) { s.ask_model = cfg.model; s.from_the_top = false; }
     setBudget_(s, cfg);
     if ((s.runtime_s || 0) >= DAILY_RUNTIME_CAP_S) { stopTimer_('RUNTIME_CAP', folder, s); return; }
     var added = mergeNewFiles_(s, listTodaysPdfs_(folder, date));
@@ -2210,7 +2248,7 @@ function readerTick() {
       if (prep.state === 'WAIT') break;
       if (Date.now() - t0 >= NEW_BLOCK_BEFORE_MS || hhmmAtLeast_(nowHHMM_(), HARD_STOP)) break;
       var res = readBlock_(folder, s, paper, w, cfg, t0);
-      blocksSent += 1;
+      if (!res.tryOther) blocksSent += 1;               // each model fails at most once a run (RUN.vain)
       finishPaperIfDone_(folder, s, paper);
       saveSummary_(folder, s);
       if (res.perDay) { note_(s, 'Gemini says the free requests for today are used up'); stopTimer_('BUDGET_USED', folder, s); return; }
@@ -2264,6 +2302,7 @@ function checkSetup() {
   Logger.log('GEMINI_API_KEY set: ' + (cfg.key ? 'yes' : 'NO'));
   Logger.log('GEMINI_MODEL: ' + (cfg.model || 'NOT SET'));
   Logger.log('backup model (asked when that one is busy): ' + (cfg.backup || 'off'));
+  Logger.log('asked after them: ' + (cfg.models.slice(cfg.backup ? 2 : 1).join(', ') || 'no other model'));
   Logger.log('daily request budget for each model: ' + cfg.budget + ', max output tokens: ' + cfg.maxTokens);
   Logger.log('thinking level: ' + (cfg.thinkingLevel || "the model's default (THINKING_LEVEL not set)"));
   Logger.log('second look for red flags: ' + (cfg.flagLook ? 'on' : 'off'));

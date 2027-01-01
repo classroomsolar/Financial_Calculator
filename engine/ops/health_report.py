@@ -243,6 +243,27 @@ def unread_note(what: str) -> str:
     return f"{what} could not be read from GitHub in 3 tries: not checked this time; the next health run checks it (08-13)"
 
 
+def main_papers_read(latest, now: dt.datetime) -> dict:
+    """D261: the papers the morning waits for (day_times.json wait_for: BS and FE) in the last list of the day, from `final_list` on. In Drive
+    but not read in full = a named warning with its pages; on 31 Dec 2026 FE had no page read and the check said OK. Not in Drive = it
+    stands in the record only, no reminder (Jay uploads them himself). -> {"not_read": [codes], "not_in_drive": [codes], "notes": [...]}"""
+    now, out = now.astimezone(IST), {"not_read": [], "not_in_drive": [], "notes": []}
+    np = latest.get("newspapers") if isinstance(latest, dict) else None
+    if not isinstance(np, dict) or str(np.get("date"))[:10] != now.date().isoformat() or now.time() < T["final_list"]:
+        return out
+    rows = {p.get("paper"): p for p in np.get("papers") or [] if isinstance(p, dict)}
+    for code in T["wait_for"]:
+        p = rows.get(code) or {}
+        name, read, total = p.get("name") or code, p.get("pages_read") or 0, p.get("pages_total")
+        if p.get("status") in (None, "MISSING", "NOT_RUN"):
+            out["not_in_drive"].append(code)
+        elif p.get("status") != "READ" or (total and read < total):
+            out["not_read"].append(code)
+            out["notes"].append(f"WARNING {name} of {now.date()} was in Drive but not read in full: {read} of {total or 'an unknown number of'} pages"
+                                + (f" ({str(p['note'])[:200]})" if p.get("note") else ""))
+    return out
+
+
 def is_session(day: dt.date, holidays: set) -> bool:
     return day.weekday() < 5 and day not in holidays
 
@@ -348,8 +369,10 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
         if sw.get("note"):
             notes.append(sw["note"])
         claude_free = claude_free_today(sw, today)
+        main_papers = main_papers_read(latest, now)
         if last in READER_OK:
-            st = "OK"
+            st = "NOT_READ_IN_FULL" if main_papers["not_read"] else "OK"        # a warning, no failure of the chain (D261)
+            notes.extend(main_papers["notes"])
         elif claude_free:                                   # B4-8 / D37: no reader expected; never OPERATIONAL
             st = "CLAUDE_FREE"
             notes.append(f"reader {today}: Claude-free mode (D37) - newspapers MISSING, expected"
@@ -372,7 +395,8 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
             st = "PROBLEM"
             problems.append(_prob("OPERATIONAL", "reader", f"newspaper reader {today}: "
                                   + (f"last status {last}" if last else "no run recorded in news-facts runs.log")))
-        checks["reader"] = {"state": st, "date": today.isoformat(), "last_status": last,
+        checks["reader"] = {"state": st, "date": today.isoformat(), "last_status": last, "not_read_in_full": main_papers["not_read"],
+                            "not_in_drive": main_papers["not_in_drive"],
                             "runs": [x["status"] for x in rr][-5:], "claude_free": claude_free,
                             "last_expected_day": (sw.get("last_expected_day").isoformat()
                                                   if sw.get("last_expected_day") else None)}
@@ -395,12 +419,13 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
         if late:
             notes.append(f"morning list of {today} was LATE: published {pub_at.astimezone(IST):%H:%M} IST, due by "
                          f"{due:%H:%M} IST - the outside timer or the first run did not deliver it (08-1)")
-        # audit 1 (P2-6): a list from before the open gets its live prices about 5 minutes after it (open-check)
-        prices_missing = published and now >= dt.datetime.combine(today, T["open_check"], IST) + dt.timedelta(minutes=15) \
-            and open_check.needed(latest, now)[0]
+        # audit 1 (P2-6): a list from before the open gets its live prices about 5 minutes after it (open-check), or until `open_check_until`
+        without = published and open_check.needed(latest, now)[0]
+        prices_missing = without and now >= dt.datetime.combine(today, T["open_check_until"], IST) + dt.timedelta(minutes=10)
         if prices_missing:
-            notes.append(f"the list of {today} has no live prices after the open (open-check did not run or found none): "
-                         "its rows say 'price not checked'")
+            notes.append(f"the list of {today} has no live prices after the open (open-check did not run or found none): its rows say 'price not checked'")
+        elif without and now >= dt.datetime.combine(today, T["open_check"], IST) + dt.timedelta(minutes=15):
+            notes.append(f"the list of {today} has no live prices yet: they are asked for again until {T['open_check_until']:%H:%M} IST (D261)")
         checks["morning_run"] = {"state": st, "prices_after_open_missing": prices_missing, "date": today.isoformat(), "ran": bool(mo), "succeeded": bool(mo_ok),
                                  "published_late": late,
                                  "list_published": published, "replaced_by_a_later_list": superseded and not published,

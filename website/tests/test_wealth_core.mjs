@@ -2429,6 +2429,14 @@ test('BL-2: every point that takes a Buy away has its own sentence with its numb
     ['Bad news in the papers, but today\'s papers could not be trusted.', 'One of the checks speaks against it.']);
   for (const r of [null, undefined, {}, { not_good_enough: 'x' }]) assert.deepEqual(W.notGoodReasons(r), []);
 });
+test('D261: the two prices between which a Buy may be placed', () => {
+  const g = W.gttNumbers(1034, null, null, 18, null, null);
+  assert.deepEqual(W.buyRange(g, 1034), { low: 982.3, high: 1059.85, down_pct: 5 });
+  assert.equal(W.buyRange(W.gttNumbers(1034, 1000, null, 18, null, null), 1034).high, 1005);          // a live price keeps its own, lower limit
+  for (const [a, b] of [[null, 1034], [{ ok: false }, 1034], [g, null], [g, 0], [{ ok: true, buy_limit: 900 }, 1034]]) assert.equal(W.buyRange(a, b), null);
+  const guard = JSON.parse(readFileSync(join(here, '..', '..', 'engine', 'config', 'live_guard.json'), 'utf8'));
+  assert.equal(W.LIMIT_CFG.down_move_pct, guard.down_move_pct);
+});
 test('BL-2: "not good enough", "stopped by a rule" and "buying is stopped today" are three groups', () => {
   const off = { blocked_by: ['STRETCHED'], not_good_enough: [point('STRETCHED', 14.2)] };
   assert.equal(W.waitGroup(off), 'NOT_GOOD'); assert.equal(W.waitGroup({ ...off, blocked_by: ['STRETCHED', 'PAUSED'] }, ['PAUSED']), 'NOT_GOOD');
