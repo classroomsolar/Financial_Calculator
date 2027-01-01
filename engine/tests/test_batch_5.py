@@ -447,7 +447,12 @@ def test_the_trial_writes_nothing_that_is_live():
     text = (REPO / ".github" / "workflows" / "all_companies_trial.yml").read_text(encoding="utf-8")
     wf = yaml.safe_load(text)
     on = wf.get("on") or wf.get(True)
-    assert on == {"push": {"branches": ["all-companies"], "paths": [".github/all_companies_trial.txt"]}}
+    assert set(on) == {"workflow_dispatch"} and not (REPO / ".github" / "all_companies_trial.txt").exists()      # by hand, from main (D262)
+    q = on["workflow_dispatch"]["inputs"]["quality"]
+    assert q["options"] == ["own_score", "nse_quality_lists"] and q["default"] == "own_score"
+    steps = wf["jobs"]["trial"]["steps"]
+    assert '[ "$GITHUB_REF" = refs/heads/main ]' in steps[0]["run"] and "companies.py active)\" = nifty500 ]" in text
+    assert '--companies all --quality "$QUALITY" --mode $m' in text and wf["jobs"]["trial"]["env"]["QUALITY"] == "${{ inputs.quality }}"
     assert "--persist" not in text and "git push" not in text and "daily_run.yml" not in text and "--out /tmp/" in text
 
 

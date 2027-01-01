@@ -20,8 +20,8 @@ website. It never places an order.
 | `website/` | MarketMind v4 (`index.html` + `assets/`); real `latest.json` sections where published, SAMPLE data elsewhere; deployed by Vercel from `main` only |
 | `requirements/` | The owner's 140 requirements, in his words (CSV) |
 
-Decided on 28 Dec 2026, not live yet: fresh data on the site by 09:00 IST on every NSE working day, all of NSE's main market (about 2,400
-companies) in place of the Nifty 500, and an own quality score. Live since that day: the simpler pages (`plan/Plan.md` 3y and 3z, register D213-D231).
+Live: fresh data on the site by 09:00 IST on every NSE working day, the simpler pages. Built and on `main`, but switched off: all of NSE's main market (about 2,600
+companies) in place of the Nifty 500, and an own quality score (`companies.active` and `quality_source` in `engine/config/model.json`; `plan/Plan.md` 3y and 3z, register D213-D263).
 
 No personal data is ever committed. Private files stay on the owner's device and are git-ignored.
 
@@ -57,12 +57,12 @@ problem.
 | When | What | Where |
 |---|---|---|
 | 06:30 Mon-Fri | `market-data` once more, only when every try of the evening before failed (else it ends in seconds): it takes about 20 minutes, so the list of the morning stands on the right closing prices | timer |
-| 07:00 and 07:30 Mon-Fri | the timer reads the times of the day and sets its four starts of the morning (08:46, 08:50, 09:06, 09:45) | timer |
-| from 07:30 every day | the **Gemini reader** reads each paper as soon as it is there, every page (two free models: when one is busy, the other goes on). BS and FE read = it sends the facts; at 08:35 it sends what it has. **At 09:00 reading stops** (D236): what was read since then is sent at once and makes the last list, on the site by 09:30. A paper that comes later is not read that day | "MarketMind Gemini reader" |
-| 07:40 Mon-Fri | an e-mail, only when BS or FE is not in the Drive folder yet | "MarketMind Gemini reader" |
+| 07:00 and 07:30 Mon-Fri | the timer reads the times of the day and sets its four starts of the morning (08:50, 08:55, 09:06, 09:45) | timer |
+| from 07:30 every day | the **Gemini reader** reads each paper as soon as it is there, every page (two free models: when one is busy, the other goes on). BS and FE read = it sends the facts; at 08:40 it sends what it has. **At 09:05 reading stops** (D236, D263): what was read since then is sent at once and makes the last list, on the site by 09:30. A paper that comes later is not read that day | "MarketMind Gemini reader" |
+| 08:30 Mon-Fri | an e-mail, only when BS or FE is not in the Drive folder yet | "MarketMind Gemini reader" |
 | when the facts arrive | `gemini-import` stores the facts and starts the morning list | GitHub |
-| **by 09:00 Mon-Fri** | `daily-run` mode morning: **Today's list** with newspaper facts, NSE filings and SEBI / RBI / IBBI red flags. Its prices are those of the last close, because NSE opens at 09:15; the live prices follow at 09:20. The timer starts it at 08:46 when no list is out yet | GitHub |
-| 08:50 Mon-Fri | `health-check` looks whether newspaper facts came | timer |
+| **by 09:00 Mon-Fri** | `daily-run` mode morning: **Today's list** with newspaper facts, NSE filings and SEBI / RBI / IBBI red flags. Its prices are those of the last close, because NSE opens at 09:15; the live prices follow at 09:20. The timer starts it at 08:50 when no list is out yet | GitHub |
+| 08:55 Mon-Fri | `health-check` looks whether newspaper facts came | timer |
 | 09:06 Mon-Fri | the timer looks whether the list is out; if not, it mails you and starts it once more | timer |
 | **09:20 Mon-Fri** | `open-check` takes the live prices for the list from before the open: a Buy that has already moved too far (+3.5% or -5%) goes under Watch; ranks and news stay as they are (D244). The morning run starts it, nothing to paste. No price to be had = the rows say "price not checked" | GitHub |
 | 09:45 Mon-Fri | `health-check` looks at the whole chain | timer |
@@ -86,9 +86,9 @@ at about 10:40 as before 29 Dec 2026. GitHub and the website follow at once, the
 **B. The newspapers were not read (BR-1).** You see it in the e-mail (check `reader`), in the reader's own mail, or on Today's list.
 Do the steps in this order and stop as soon as one helps.
 
-1. **Are the papers in the Drive folder?** If not, upload them. Before 09:00 the reader takes a late main paper by itself; from 09:00 on no paper is read (D236).
+1. **Are the papers in the Drive folder?** If not, upload them. Before 09:05 the reader takes a late main paper by itself; from 09:05 on no paper is read (D236).
 2. **Run `restartToday`**: https://script.google.com -> "MarketMind Gemini reader" -> Code.gs -> choose `restartToday` at the top ->
-   Run. Wait 15 minutes. It reads only what is still open, also a paper that FAILED. (Uploading that paper once more does the same.) From 09:00 on it reads nothing more: it only sends once more what was read.
+   Run. Wait 15 minutes. It reads only what is still open, also a paper that FAILED. (Uploading that paper once more does the same.) From 09:05 on it reads nothing more: it only sends once more what was read.
 3. **Only when BOTH models fail**, and the three asked after them (`GEMINI_MORE_MODELS`; the log or the mail says "Gemini server busy" and step 2 did not help): ask by hand.
    a. Open the file `tools/apps_script/reader_prompt_manual.md` in the repo (GitHub app or browser). It holds the exact question.
    b. Open https://aistudio.google.com -> Playground. Choose the reader's model `gemini-helium`, or `gemini-4-hydrogen` when that one
@@ -112,7 +112,7 @@ the file -> pencil (Edit) -> add the new text -> Commit changes -> "Create a new
 
 | Item (name in the file) | When | What to do |
 |---|---|---|
-| PPF rate (`ppf_rate`) | every quarter; the last entry ends 31 Dec 2026 | new entry in `engine/config/costs_tax.json` from the Finance Ministry's notice on small savings rates |
+| PPF rate (`ppf_rate`) | every quarter; the last entry ends 31 Mar 2027 | new entry in `engine/config/costs_tax.json` from the Finance Ministry's notice on small savings rates |
 | 91-day T-bill yield (`tbill_91d_cutoff_yield`) | every 91 days; ends 17 Mar 2027 | rbi.org.in -> Press Releases -> "Treasury Bills: Full Auction Result" (it comes every week, normally on Wednesday; take the newest one) -> 91-day column -> the YTM beside the cut-off price. New entry with START_DATE = the date of that release and END_DATE = 91 days later (6.1342% is written 0.061342) |
 | Tax on shares and funds (`stcg_rate`, `ltcg_rate`, `ltcg_annual_exemption_inr`, `long_term_if_held_more_than_months`, `health_education_cess`, `surcharge_cap_on_these_gains`, `rebate_87a_applies_to_special_rate_gains`, `loss_carry_forward_years`, `ltcg_grandfathering_acquired_before`, `stt_deductible_in_capital_gains`), STT (`stt_buy_rate`, `stt_sell_rate`, `stt_equity_fund_redemption_rate`), TDS limit on FD interest (`fd_tds_threshold_inr`) | after the Budget in February; ends 31 Mar 2027 | one new entry for each, from the Finance Act, also when the number did not change; it ends on the next 31 March |
 | Trading charges (your broker's own, Groww: `brokerage_rate`, `brokerage_min_inr`, `brokerage_max_inr`, `dp_charge_per_scrip_sell_inr` (with GST); the others: `exchange_txn_rate`, `ipft_contribution_rate`, `sebi_fee_rate`, `stamp_duty_buy_rate`, `gst_rate`, `sebi_fee_share_in_gst_base` (1 = the SEBI fee carries GST), `slippage_rate_assumption`) | look by 6 Dec 2027, or when NSE or your broker changes a charge | new entry from NSE's circular or from https://groww.in/pricing. Another broker: his four numbers, all from the same day |
@@ -207,8 +207,8 @@ Every record: branch `daily-log`, file `health/<date>.json` (section 5.1).
 | `market_data` | the closing prices are not stored or not verified; old prices block new buys by themselves | after 15:30: Actions -> market-data -> Run workflow. Twice red: wait for the next evening |
 | `evening_run` | ranks and paper portfolio were not renewed; said as soon as a run has failed | after 15:30: Actions -> daily-run -> Run workflow, mode evening |
 | `ledger_tag` | a safety copy of the paper portfolio is missing; the list is not affected | after 15:30: the last evening daily-run -> Re-run failed jobs. Fails again: leave it |
-| `reader` | no newspaper facts came today | nothing more today: from 09:00 on no paper is read. Papers were in Drive before 08:00: "MarketMind Gemini reader" -> Executions, look for a red line |
-| `reader_1030` | the same, seen at 08:50 (the old name stayed) | before 09:00: part B, papers in Drive? then restartToday |
+| `reader` | no newspaper facts came today | nothing more today: from 09:05 on no paper is read. Papers were in Drive before 08:00: "MarketMind Gemini reader" -> Executions, look for a red line |
+| `reader_1030` | the same, seen at 08:55 (the old name stayed) | before 09:05: part B, papers in Drive? then restartToday |
 | `morning_run` | today's list did not come out | before 15:30: Actions -> daily-run -> Run workflow, mode morning. After 15:30: wait for the evening list |
 | `buy_closed` | Buy is closed on today's list because a check did not work, not because no share is good enough; the line names the check | buy nothing new from this list. Before 15:30: Actions -> daily-run -> Run workflow, mode morning: when the check works again, the new list has its Buys. Still closed: wait for the next list |
 | `papers_in_list` | the newspapers were read, but the list on the website was made without them: a red flag from a paper may be missing | before 15:30: Actions -> daily-run -> Run workflow, mode morning. After 15:30: nothing, the evening list has them |
@@ -263,11 +263,11 @@ through `engine/ops/day_times.py`, the website and the three Apps Script files r
 
 **A failed morning run.** Job `on-failure` of `daily_run.yml` writes `website/data/run_status.json` (`engine/ops/run_status.py`; no personal data) and starts one
 retry 5 minutes later, only between 08:00 and 15:30. When another morning run waits in the queue already, that one is the second try and starts at once. The Today page shows a red banner until a newer list is out. A failed retry is not repeated;
-the timer's 08:46 and 09:06 starts still try. An earlier good run of the same morning does not stop them: the failed one had something new. A run that waited
+the timer's 08:50 and 09:06 starts still try. An earlier good run of the same morning does not stop them: the failed one had something new. A run that waited
 behind another one starts from the newest `main` and puts its list on top (`.github/scripts/publish_main.sh`).
 A data branch that cannot be copied in three tries stops the run (red); it never goes on without the newspapers', the filings' or the newest prices' branch.
 
-**A second import of the same morning** (`gemini-import`, 08:35 and 09:00) never takes facts away: when Drive refuses a file or fewer pages were read, the better reading of that paper
+**A second import of the same morning** (`gemini-import`, 08:40 and 09:05) never takes facts away: when Drive refuses a file or fewer pages were read, the better reading of that paper
 stays, with the note "kept from the import of HH:MM IST" (`engine/news/gemini_import.py` `keep_earlier`). An import that can read nothing is red and leaves the edition as it is.
 
 **Trading days.** Every run confirms them from NSE's own price data; `engine/config/nse_holidays.json` is the cross-check

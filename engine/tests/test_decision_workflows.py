@@ -11,7 +11,7 @@ def test_schedules_in_utc_with_ist_comments():
     """W2 (Jay, 9 Dec 2026): evening by workflow_run on market-data, morning by the reader's dispatch plus the
     backup cron, Saturday weekly. The old 07:30 morning and 23:30 evening crons are gone."""
     # batch O (D41): GitHub's crons are the fallback after the outside timer's backup / Saturday 09:05
-    assert '- cron: "21 3 * * 1-5"     # 08:51 IST Mon-Fri  -> morning' in DAILY
+    assert '- cron: "25 3 * * 1-5"     # 08:55 IST Mon-Fri  -> morning' in DAILY
     assert '- cron: "57 3 * * 6"       # 09:27 IST Saturday -> weekly' in DAILY
     assert '"0 2 * * 1-5"' not in DAILY.split("name: daily-run")[1]
     assert '"0 18 * * 1-5"' not in DAILY.split("name: daily-run")[1]

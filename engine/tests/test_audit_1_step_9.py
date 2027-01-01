@@ -239,7 +239,7 @@ e.addPdf('BS 31-12-2026.pdf', 1e6); const s = await go(e, H.load(GS, e)); return
     assert r == ["READ", 8, 1]
 
 
-# ---------------------------------------------------------------- P9-7: every day until 09:00
+# ---------------------------------------------------------------- P9-7: every day until last_reading
 @pytest.mark.parametrize("date,dow", [("2027-01-02", "6"), ("2027-01-03", "0"), ("2027-01-26", "2"), ("2026-12-31", "4")])
 def test_p9_7_a_later_paper_is_read_on_every_day_of_the_week(tmp_path, date, dow):
     dmy = "-".join(reversed(date.split("-")))
@@ -275,7 +275,7 @@ const c = H.load(GS, e); c.missingPaperMail(); const s = await go(e, c); return 
 def test_p9_10_nothing_new_read_since_the_last_sending_is_not_sent_again(tmp_path):
     r = morning(tmp_path, r"""
 const busy = {code: 503, body: {error: {message: 'high demand'}}};
-const e = mk({gemini: n => n > 2 ? busy : null}); both(e); const s = await go(e, H.load(GS, e));
+const e = mk({props: {DAILY_REQUEST_BUDGET: 20}, gemini: n => n > 2 ? busy : null}); both(e); const s = await go(e, H.load(GS, e));      // 20: with 18 the last tick, 09:00, finds no request left
 const f = mk({gemini: (n, i, x) => n > 2 && x.clock.hhmm < '08:45' ? busy : null}); both(f); const z = await go(f, H.load(GS, f));
 return {one: [sent(e), s.state, s.dispatch.nothing_new, e.mails.length, e.readerTriggers()], new_pages: [sent(f), z.state, st(z)]};
 """)
@@ -301,11 +301,11 @@ return {refused: [s.dispatch.ok, !!s.sent_once], none: [sent(f), manifest(f).sta
 # ---------------------------------------------------------------- P9-11: uploaded the day before, after reading had stopped
 def test_p9_11_the_evening_before_begins_when_reading_ends(tmp_path):
     r = morning(tmp_path, r"""
-const out = {}; for (const at of ['08:40', '09:00', '11:00', '13:30']) { const e = mk({date: '2027-01-04', dow: '1'}); both(e, '04-01-2027');
+const out = {}; for (const at of ['08:40', '09:00', '09:05', '11:00', '13:30']) { const e = mk({date: '2027-01-04', dow: '1'}); both(e, '04-01-2027');
   e.addPdf('ET Wealth 4-10 Jan 2027.pdf', 3e6, {date: '2027-01-03', hhmm: at}); const s = await go(e, H.load(GS, e)); out[at] = s.papers.some(p => /Wealth/.test(p.file_name) && p.status === 'READ'); }
 return out;
 """)
-    assert r == {"08:40": False, "09:00": True, "11:00": True, "13:30": True}
+    assert r == {"08:40": False, "09:00": False, "09:05": True, "11:00": True, "13:30": True}
 
 
 def test_the_whole_way_of_a_replaced_paper_through_the_import(tmp_path):

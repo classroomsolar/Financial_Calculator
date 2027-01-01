@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Batch 5 (D216, D217; G387): the night of the companies outside the Nifty 500. Called by job all-companies of market_data.yml (when
-# engine/config/model.json companies.active is "all") and by the trial run on branch all-companies. Writes branch market-data-all only.
+# engine/config/model.json companies.active is "all") and by the trial run (all_companies_trial.yml). Writes branch market-data-all only.
 #   all_companies_night.sh FIRST_STORE LISTS_DIR     FIRST_STORE = a checkout of market-data with tonight's nse_equity_symbols.csv,
 #                                                    LISTS_DIR = tonight's niftyindices lists (constituents.py fetch; may be empty)
 # 1. the list of all companies made new; 2. prices of the day, 5 years for a company that is new on it; 3. checks; 4. one push.

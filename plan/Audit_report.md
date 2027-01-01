@@ -1293,7 +1293,7 @@ Tests: `engine/tests/test_audit_1_red_flags.py`: every example of the report, an
 
 ### 18.3 Part 03: daily run, latest.json, validator, paper portfolio (report and proof: Project docs `claude/audit1_part03_findings.md`, `audit1_part03_proof.py`)
 
-11 findings, all real. 10 are fixed on `main`; P3-3 is fixed on branch `all-companies` (Batch 6, 1 Jan 2027, D259) and live with Batch 9. Tests: `engine/tests/test_audit_1_part_03.py`; the publish step runs there on a real throw-away repository.
+11 findings, all real. 10 are fixed on `main`; P3-3 came with Batch 6 (1 Jan 2027, D259), on `main` since 1 Jan 2027 (#319), switch off; live when all companies are (Last Batch 6). Tests: `engine/tests/test_audit_1_part_03.py`; the publish step runs there on a real throw-away repository.
 
 **Old and new code compared on real data (30 Dec 2026):** 13,382 stored texts and the red flags of all 17 stored days. Only two flags change, each rightly: CYIENT (guidance cut) and INDUSINDBK (fraud) are gone. Of 8,759 stored headlines the company changes in 7, all about Cyient DLM.
 
@@ -1301,7 +1301,7 @@ Tests: `engine/tests/test_audit_1_red_flags.py`: every example of the report, an
 |---|---|---|---|
 | P3-1 | high | "Cyient DLM" counted as Cyient (live from 24 to 30 Dec 2026) | fixed: a word in capitals behind a name belongs to the name unless it is on a fixed list; a stored headline is read again by today's rules. All 2,125 other companies tried in three headlines each: 11 names were taken for one of the 500, now none |
 | P3-2 | high | A run that waited behind another one could not publish, and its retry was skipped | fixed: it starts from the newest `main` and puts its files on top (`publish_main.sh`); only a success after the failure stops the retry. Of the other jobs that write to `main`, each writes files of its own and starts from the newest `main`: no change |
-| P3-3 | medium | The block for the stop "20% below the highest close" is left out when all companies are in | **Fixed 1 Jan 2027 on branch `all-companies`** (Batch 6, G400, D259): the block goes into `latest_part2.json`, no size leaves it out; `test_batch_6.py` |
+| P3-3 | medium | The block for the stop "20% below the highest close" is left out when all companies are in | **Fixed 1 Jan 2027**, on `main` since 1 Jan 2027 (#319), switch off (Batch 6, G400, D259): the block goes into `latest_part2.json`, no size leaves it out; `test_batch_6.py` |
 | P3-4 | medium | A missed weekly check did not say that the rank sells were not checked | fixed: in the text and on the holding, with the date |
 | P3-5 | medium | "Banks may ...: IndusInd Bank" gave the bank a fraud flag | fixed: no flag when the company speaks about all banks. Not as proposed (every name behind a colon): "Received SEBI notice: Yes Bank" is about the bank itself and keeps its flag |
 | P3-6 | medium | A damaged or lost paper clock started again without a word | fixed: it stops with the reason |
@@ -1314,18 +1314,18 @@ Tests: `engine/tests/test_audit_1_red_flags.py`: every example of the report, an
 
 ### 18.4 Part 02: ranking, sell rules, case against, Today's list (report and proof: Project docs `claude/audit1_part02_findings.md`, `audit1_part02_proof.py`)
 
-8 findings, all real. 6 are fixed on `main`, 2 on branch `all-companies`. Tests: `engine/tests/test_audit_1_part_02.py`, `test_open_check.py`.
+8 findings, all real. All are fixed on `main`, 2 of them for all companies only (on `main` since 1 Jan 2027 (#319), switch off). Tests: `engine/tests/test_audit_1_part_02.py`, `test_open_check.py`.
 
 | ID | Severity | What was wrong | Result |
 |---|---|---|---|
 | P2-1 | high | A results meeting on a Saturday, Sunday or holiday never counted (HDFCBANK, ICICIBANK, AXISBANK on 16 Jan 2027) | fixed: every day up to the last session of the window; the number is the first session on which the price can answer |
 | P2-2 | high | A notice was dropped after 30 days although its meeting was still to come | fixed: kept until the meeting. "No notice" is clear only after 60 days of record (30 before), because companies file up to 52 days ahead |
 | P2-3 | medium | When the algo engine failed, its exit signals vanished without a word | fixed: named on every Buy row as not checked |
-| P2-4 | high | The line for high volatility moves when all companies come in | **fixed on branch `all-companies`** (live with Batch 9), Jay's choice (D244): the line comes from the stocks above Rs 5 crore a day. 4.54%, against 3.65% over the 500 and 5.48% over all (own count, close of 29 Dec 2026) |
+| P2-4 | high | The line for high volatility moves when all companies come in | **fixed**, on `main` since 1 Jan 2027 (#319), switch off (live with Batch 9), Jay's choice (D244): the line comes from the stocks above Rs 5 crore a day. 4.54%, against 3.65% over the 500 and 5.48% over all (own count, close of 29 Dec 2026) |
 | P2-5 | medium | A paper marked PARTIAL counted as read without a facts file | fixed |
 | P2-6 | medium | A list from before 09:15 has no live-price check | fixed, Jay's choice (D244): `open-check` takes the live prices at 09:20 |
 | P2-7 | low | The tax delay also held back the trim | fixed |
-| P2-8 | medium | A stock below the trading limit of D240 was called "data missing" | **fixed on branch `all-companies`**, 30 Dec 2026 (live with Batch 9): its own reason `BELOW_TRADING_LIMIT` in the list, on the website and in the glossary |
+| P2-8 | medium | A stock below the trading limit of D240 was called "data missing" | **fixed**, on `main` since 1 Jan 2027 (#319), switch off, 30 Dec 2026 (live with Batch 9): its own reason `BELOW_TRADING_LIMIT` in the list, on the website and in the glossary |
 
 ### 18.5 Part 06, step 1: share prices of My money (report and proof: Project docs `claude/audit1_part06_findings.md`, `audit1_part06_proof.py`)
 
@@ -1602,7 +1602,7 @@ Step 10 of `plan/Plan.md` 4.2, item 44: sixteen findings, all real, all run firs
 
 ### 18.15 Parts 06 and 07, step 11: mergers of shares, renamed companies, groups that lend (reports and proofs: Project docs `claude/audit1_part06_findings.md`, `part07`)
 
-Step 11 of `plan/Plan.md` 4.2, item 44: seven findings, all real, all run first on the code. P6-2 is fixed on `main` (#308, D254); the other six are fixed on branch `all-companies`, together with the merge of `main` (steps 3 to 11). No rank, no Buy and no sell rule of today's 500 changes. Tests: `engine/tests/test_audit_1_step_11.py` (`main`), `test_audit_1_step_11_all.py` (branch).
+Step 11 of `plan/Plan.md` 4.2, item 44: seven findings, all real, all run first on the code. P6-2 is fixed on `main` (#308, D254); the other six are fixed for all companies (on `main` since 1 Jan 2027 (#319), switch off), together with the merge of `main` (steps 3 to 11). No rank, no Buy and no sell rule of today's 500 changes. Tests: `engine/tests/test_audit_1_step_11.py` (`main`), `test_audit_1_step_11_all.py` (branch).
 
 | ID | Severity | What was wrong | Result |
 |---|---|---|---|

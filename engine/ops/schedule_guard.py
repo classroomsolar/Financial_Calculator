@@ -14,7 +14,7 @@ through the same gate, so two triggers for one slot do the work once (the second
                                                                         same check (07-1): work only when the week's last
                                                                         session is not VERIFIED-OK; outside the weekend
                                                                         span (up to the next session's 09:00) they skip
-  daily-run morning backup `backup` Mon-Fri "21 3 * * 1-5"      08:51   skips when a morning run succeeded today (IST)
+  daily-run morning backup `backup` Mon-Fri "25 3 * * 1-5"      08:55   skips when a morning run succeeded today (IST)
                                                                         or when it starts outside cron_from-15:30 IST
                                                                         (timer and retry: morning_from-15:30)
     more morning fallbacks (audit finding 08-1)  MORNING_FALLBACK_CRONS: 10:53, 11:07, 11:37, 12:07, 12:27 IST, and every
@@ -88,7 +88,7 @@ MODES = ("morning", "evening", "weekly")
 
 # daily_run.yml schedules (the strings must match the workflow exactly; test_schedule_guard checks it). Batch O:
 # odd minutes, about 20 minutes AFTER the outside timer's slot (Apps Script nearMinute fires within +-15 minutes).
-CRON_MORNING_BACKUP = "21 3 * * 1-5"   # 08:51 IST Mon-Fri (the timer comes first)
+CRON_MORNING_BACKUP = "25 3 * * 1-5"   # 08:55 IST Mon-Fri (the timer comes first)
 CRON_WEEKLY = "57 3 * * 6"             # 09:27 IST Saturday (timer 09:05)
 # Audit finding 08-1 (21 Dec 2026): the 11:07 cron came 5h57 to 19h52 late on all 7 days (12-21 Dec), never inside the
 # window, so the list hung on the outside timer's token alone. These slots together put at least one arrival inside

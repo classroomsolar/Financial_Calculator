@@ -333,7 +333,7 @@ def test_the_mail_asks_for_the_next_file_only_when_the_score_is_in_use(tmp_path)
 # ---------------------------------------------------------------- the job for the file of June and December
 def test_the_job_takes_an_upload_and_the_big_file_never_reaches_main():
     wf = (ROOT / ".github" / "workflows" / "company_figures.yml").read_text(encoding="utf-8")
-    assert "branches-ignore: [main, all-companies]" in wf and 'paths: ["mcapital*.csv"]' in wf and "ref: main" in wf
+    assert "branches-ignore: [main]" in wf and 'paths: ["mcapital*.csv"]' in wf and "ref: main" in wf
     take, pr, gone = wf.split("- name: ")[1:]
     assert "add-file --from" in take and "git add engine/config/company_figures\n" in pr and "HEAD:main" not in wf
     assert "if: always()" in gone and "--delete" in gone

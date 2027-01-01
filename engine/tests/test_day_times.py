@@ -175,7 +175,7 @@ def test_bs_and_fe_before_eight_are_sent_as_soon_as_both_are_read():
     """D213: the first list waits for BS and FE only; ET and Mint, not there, hold nothing back and cause no e-mail."""
     r = read([(BS, "07:40"), (FE, "07:50")])
     assert len(r["sent"]) == 1 and r["sent"][0]["at"] <= "08:10" and r["sent"][0]["papers"] == {"BS": "READ", "FE": "READ"}
-    assert r["mails"] == [] and r["ticking"] == 0                       # it looked for ET and Mint until 09:00, then stopped
+    assert r["mails"] == [] and r["ticking"] == 0                       # it looked for ET and Mint until 09:05, then stopped
 
 
 @needs_node
@@ -186,47 +186,47 @@ def test_a_late_paper_makes_a_second_list():
 
 
 @needs_node
-def test_no_paper_is_read_from_nine_on_and_the_facts_go_at_once():
-    """D236 (Jay, 29 Dec 2026): no paper is read after 09:00, so that the updated values are on the site by 09:30."""
-    r = read([(BS, "07:40"), (FE, "07:50"), (ET, "09:01"), (MINT, "09:12")])
-    assert len(r["sent"]) == 1 and r["sent"][0]["papers"] == {"BS": "READ", "FE": "READ"} and max(r["asked"]) < "09:00"
-    r = read([(BS, "08:52"), (FE, "08:52"), (ET, "08:52"), (MINT, "08:52")])                       # too much, too late: what is read goes
-    # P9-10: at 09:00 nothing is read that did not leave with the last sending, so there is no further one (D236 (3))
-    assert max(r["asked"]) < "09:00" and r["sent"][-1]["at"] <= "09:05" and r["state"] == "HARD_STOP" and r["ticking"] == 0
+def test_no_paper_is_read_from_last_reading_on_and_the_facts_go_at_once():
+    """D236 (Jay, 29 Dec 2026), D263 (1 Jan 2027: 09:05, was 09:00): no paper is read after it, so that the updated values are on the site by 09:30."""
+    r = read([(BS, "07:40"), (FE, "07:50"), (ET, "09:06"), (MINT, "09:12")])
+    assert len(r["sent"]) == 1 and r["sent"][0]["papers"] == {"BS": "READ", "FE": "READ"} and max(r["asked"]) < "09:05"
+    r = read([(BS, "08:57"), (FE, "08:57"), (ET, "08:57"), (MINT, "08:57")])                       # too much, too late: what is read goes
+    # P9-10: at 09:05 nothing is read that did not leave with the last sending, so there is no further one (D236 (3))
+    assert "09:00" <= max(r["asked"]) < "09:05" and r["sent"][-1]["at"] <= "09:10" and r["state"] == "HARD_STOP" and r["ticking"] == 0
     assert "READ" in r["sent"][-1]["papers"].values() and r["sent"][-1]["unread"]
-    assert len(r["mails"]) == 1 and "After 09:00 IST no paper is read" in r["mails"][0]["body"] and "restartToday" not in r["mails"][0]["body"]
+    assert len(r["mails"]) == 1 and "After 09:05 IST no paper is read" in r["mails"][0]["body"] and "restartToday" not in r["mails"][0]["body"]
 
 
 @needs_node
-def test_a_run_that_began_before_nine_asks_nothing_after_it():
-    """A block takes 3 minutes here: the run of 08:55 asks at 08:55 and 08:58; the next runs would ask at 09:01 and later."""
-    r = read([(BS, "08:49"), (FE, "08:49"), (ET, "08:49")], slow=3)
-    assert max(r["asked"]) < "09:00" and r["state"] == "HARD_STOP" and r["sent"][-1]["at"] <= "09:06" and r["ticking"] == 0
+def test_a_run_that_began_before_last_reading_asks_nothing_after_it():
+    """A block takes 3 minutes here: the run of 09:00 asks at 09:00 and 09:03; the next runs would ask at 09:06 and later."""
+    r = read([(BS, "08:54"), (FE, "08:54"), (ET, "08:54")], slow=3)
+    assert max(r["asked"]) < "09:05" and r["state"] == "HARD_STOP" and r["sent"][-1]["at"] <= "09:11" and r["ticking"] == 0
 
 
 @needs_node
 def test_a_set_kept_by_an_older_script_is_read_again():
     """R11 kept today's set without last_reading: after the paste the new script must not run without its stop."""
     kept = json.dumps({"day": "2026-12-22", "set": {k: v for k, v in SETS["early"].items() if k not in ("last_reading", "final_list")}})
-    r = read([(BS, "07:40"), (FE, "07:50"), (ET, "09:01")], opts={"props": {"DAY_TIMES": kept}})
-    assert len(r["sent"]) == 1 and max(r["asked"]) < "09:00"
+    r = read([(BS, "07:40"), (FE, "07:50"), (ET, "09:06")], opts={"props": {"DAY_TIMES": kept}})
+    assert len(r["sent"]) == 1 and max(r["asked"]) < "09:05"
 
 
 def test_the_last_list_is_on_the_site_by_half_past_nine():
     """D236. The last run stops at most 5 minutes after last_reading; facts to list took about 4 minutes on 28 Dec 2026."""
     s = SETS["early"]
-    assert (s["last_reading"], s["final_list"]) == ("09:00", "09:30")
+    assert (s["last_reading"], s["final_list"]) == ("09:05", "09:30")
     assert mins(s["last_reading"]) + 5 + 10 <= mins(s["final_list"]) < mins(s["health_check"])
 
 
 @needs_node
 def test_at_first_facts_what_is_read_so_far_goes_and_the_rest_follows():
-    """Gemini is busy for FE until 08:42; before Batch 1 nothing at all was sent on such a day until the end."""
-    r = read([(BS, "07:40"), (FE, "07:50")], busy=[{"from": "07:00", "to": "08:42", "paper": "FE"}])
+    """Gemini is busy for FE until 08:47; before Batch 1 nothing at all was sent on such a day until the end."""
+    r = read([(BS, "07:40"), (FE, "07:50")], busy=[{"from": "07:00", "to": "08:47", "paper": "FE"}])
     first, last = r["sent"]
-    assert "08:35" <= first["at"] <= "08:40" and first["state"] == "SO_FAR" and first["papers"] == {"BS": "READ", "FE": "FAILED"}
+    assert "08:40" <= first["at"] <= "08:45" and first["state"] == "SO_FAR" and first["papers"] == {"BS": "READ", "FE": "FAILED"}
     assert first["unread"] and all(b["code"] == "FE" for b in first["unread"])
-    assert last["state"] == "DONE" and last["papers"] == {"BS": "READ", "FE": "READ"} and "08:42" <= last["at"] <= "09:05"
+    assert last["state"] == "DONE" and last["papers"] == {"BS": "READ", "FE": "READ"} and "08:47" <= last["at"] <= "09:10"
     assert last["unread"] == [] and r["mails"] == []                      # the copy that was sent changed nothing in the day's state
     r = read([(BS, "07:40"), (FE, "07:50")], busy=[{"from": "07:00", "to": "11:00", "paper": "FE"}])     # busy past the stop
     assert [x["state"] for x in r["sent"]] == ["SO_FAR"] and r["state"] == "HARD_STOP"       # P9-10: nothing new, no second list
@@ -237,7 +237,7 @@ def test_at_first_facts_what_is_read_so_far_goes_and_the_rest_follows():
 def test_the_import_takes_the_facts_read_so_far_as_a_partly_read_day(tmp_path):
     """The engine's side of it: BS is READ, FE (first 12 of 20 pages read when Gemini got busy) is PARTIAL and says why; the last
     manifest of the day makes both READ. Pages that were not read are never counted as read."""
-    r = read([(BS, "07:40"), (FE, "08:20")], busy=[{"from": "08:25", "to": "08:42", "paper": "FE"}], full=True, pages_first_tick=1)
+    r = read([(BS, "07:40"), (FE, "08:20")], busy=[{"from": "08:25", "to": "08:47", "paper": "FE"}], full=True, pages_first_tick=1)
     for man, want in zip((r["full"][0], r["full"][-1]), ({"BS": "READ", "FE": "PARTIAL"}, {"BS": "READ", "FE": "READ"})):
         facts, rep = gi.convert(man, man["docs"], "2026-12-22", json.loads((ENGINE / "config" / "news_reader.json").read_text(encoding="utf-8")),
                                 now=T("2026-12-22", 8, 41))[:2]
@@ -248,32 +248,32 @@ def test_the_import_takes_the_facts_read_so_far_as_a_partly_read_day(tmp_path):
 
 @needs_node
 def test_nothing_read_yet_sends_nothing_early_and_the_first_block_then_goes_at_once():
-    r = read([(BS, "07:40"), (FE, "07:50")], busy=[{"from": "07:00", "to": "08:36"}])
-    assert "08:36" <= r["sent"][0]["at"] <= "08:55" and r["sent"][-1]["papers"] == {"BS": "READ", "FE": "READ"}
+    r = read([(BS, "07:40"), (FE, "07:50")], busy=[{"from": "07:00", "to": "08:41"}])
+    assert "08:41" <= r["sent"][0]["at"] <= "09:00" and r["sent"][-1]["papers"] == {"BS": "READ", "FE": "READ"}
     assert len(r["sent"]) <= 2
 
 
 @needs_node
 def test_no_paper_at_all_is_said_in_time_and_a_paper_uploaded_later_is_read():
-    r = read([(BS, "08:45")])
-    assert r["sent"][0]["state"] == "NO_PAPERS" and "08:35" <= r["sent"][0]["at"] <= "08:40"
-    assert r["sent"][1]["papers"] == {"BS": "READ"} and "08:45" <= r["sent"][1]["at"] <= "09:00"
+    r = read([(BS, "08:50")])
+    assert r["sent"][0]["state"] == "NO_PAPERS" and "08:40" <= r["sent"][0]["at"] <= "08:45"
+    assert r["sent"][1]["papers"] == {"BS": "READ"} and "08:50" <= r["sent"][1]["at"] <= "09:05"
     assert len(r["mails"]) == 1 and "FE" in r["mails"][0]["subject"] and "ET" not in r["mails"][0]["subject"]      # FE is missed, ET is not
 
 
 @needs_node
 def test_after_a_no_papers_message_a_busy_gemini_still_does_not_hold_the_facts_back():
-    r = read([(BS, "08:40"), (FE, "08:40")], busy=[{"from": "08:40", "to": "11:00", "paper": "FE"}])
-    assert [x["state"] for x in r["sent"]] == ["NO_PAPERS", "SO_FAR"] and r["sent"][1]["at"] <= "08:50" and r["state"] == "HARD_STOP"
+    r = read([(BS, "08:45"), (FE, "08:45")], busy=[{"from": "08:45", "to": "11:00", "paper": "FE"}])
+    assert [x["state"] for x in r["sent"]] == ["NO_PAPERS", "SO_FAR"] and r["sent"][1]["at"] <= "08:55" and r["state"] == "HARD_STOP"
     assert r["sent"][1]["papers"] == {"BS": "READ", "FE": "FAILED"}
 
 
 @needs_node
 def test_requests_are_kept_for_et_and_mint_until_they_usually_come():
-    """With the first facts at 08:35 the reserve must not end there: a magazine never takes the requests of ET and Mint."""
+    """With the first facts at 08:40 the reserve must not end there: a magazine never takes the requests of ET and Mint."""
     gs = READER.read_text(encoding="utf-8")
     assert "var RESERVE_UNTIL = '10:20';" in gs and "if (!hhmmAtLeast_(now, RESERVE_UNTIL))" in gs
-    r = read([(BS, "07:35"), (FE, "07:35"), ("ET Wealth 21-27 Dec.pdf", "07:35"), (ET, "08:38"), (MINT, "08:40")])
+    r = read([(BS, "07:35"), (FE, "07:35"), ("ET Wealth 21-27 Dec.pdf", "07:35"), (ET, "08:43"), (MINT, "08:45")])
     assert {k: r["sent"][-1]["papers"][k] for k in ("BS", "FE", "ET", "Mint")} == dict.fromkeys(("BS", "FE", "ET", "Mint"), "READ")
 
 
@@ -300,11 +300,11 @@ def remind(**a):
 
 
 @needs_node
-def test_the_reminder_comes_at_0740_and_names_only_bs_and_fe():
+def test_the_reminder_comes_at_0830_and_names_only_bs_and_fe():
     r = remind(set="early", pdfs=[BS])
-    assert r["trig"][0]["at"] == "2026-12-22T02:10:00.000Z"                                                  # 07:40 IST
+    assert r["trig"][0]["at"] == "2026-12-22T03:00:00.000Z"                                                  # 08:30 IST
     m = r["mails"][0]
-    assert "FE not in Drive at 07:40 IST" in m["subject"] and "08:00 IST" in m["body"] and "by 09:00 IST" in m["body"]
+    assert "FE not in Drive at 08:30 IST" in m["subject"] and "08:00 IST" in m["body"] and "by 09:00 IST" in m["body"]
     assert "Mint" not in m["subject"] + m["body"] and "10:" not in m["body"]
     assert remind(set="early", pdfs=[BS, FE])["mails"] == []
     old = remind(set="old", pdfs=[BS])
@@ -317,7 +317,7 @@ def test_one_day_never_mixes_two_sets():
     r = remind(set="early", pdfs=[BS, FE, ET, MINT], opts={"props": {"DAY_TIMES": kept}})
     assert any("reading from 09:40" in x for x in r["logs"])               # today's set stands until tomorrow
     r = remind(set="early", pdfs=[BS, FE], opts={"props": {"DAY_TIMES": kept.replace("-22", "-21")}})
-    assert any("reading from 07:30, first facts sent by 08:35, no reading from 09:00 on, list by 09:00 IST, last list by 09:30; the first list waits for BS and FE" in x for x in r["logs"])
+    assert any("reading from 07:30, first facts sent by 08:40, no reading from 09:05 on, list by 09:00 IST, last list by 09:30; the first list waits for BS and FE" in x for x in r["logs"])
 
 
 def test_the_reader_is_told_that_the_text_inside_a_pdf_can_be_garbled():

@@ -5,7 +5,7 @@
 name: company-figures
 on:
   push:
-    branches-ignore: [main, all-companies]
+    branches-ignore: [main]
     paths: ["mcapital*.csv"]
 permissions:
   contents: read

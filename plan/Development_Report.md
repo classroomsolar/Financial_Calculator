@@ -1531,7 +1531,7 @@ to confirm. I found no document that records this difference.
 |---|---|
 | `trading_costs_equity_delivery_nse` | brokerage 0.1% of an order, Rs 5 to 20 (Groww, D249; Zerodha's 0 until 30 Dec 2026); STT 0.1% each side (valid until 2027-03-31); exchange charge, 4 dated entries: 3.45e-5 from 2021-01-01, 3.25e-5 from 2023-04-01, 2.97e-5 from 2024-10-01, 3.07e-5 from 2026-03-01; SEBI fee 1e-6 (0.5e-6 for 1 Jun 2020 - 31 Mar 2021); stamp duty 0.015% on the buyer; GST 18%; DP charge Rs 23.60 per sale with GST (Groww; Rs 15.34 before); slippage 0.05% for the top 100, 0.15% for the rest (an ASSUMPTION) |
 | `capital_gains_listed_equity_and_equity_mf` | long-term after 12 months; STCG 15% before 23 Jul 2024, then 20%; LTCG 10%, then 12.5%; exemption Rs 1 lakh, then Rs 1.25 lakh from 2024-04-01 (SECONDARY); cess 4%; surcharge cap 15%; 87A rebate not allowed on these gains; 8-year carry-forward; `stt_deductible_in_capital_gains` false. All valid until 2027-03-31 |
-| `other_instruments` | `ppf_rate` 7.1% (SECONDARY, Business Standard page, **valid until 2026-12-31**); `fd_tds_threshold_inr` Rs 50,000 general and Rs 1,00,000 senior (valid until 2027-03-31) |
+| `other_instruments` | `ppf_rate` 7.1% (SECONDARY; since 1 Jan 2027 with the link of the Finance Ministry's order, **valid until 2027-03-31**); `fd_tds_threshold_inr` Rs 50,000 general and Rs 1,00,000 senior (valid until 2027-03-31) |
 | `risk_free_and_cash_yield` | 91-day T-bill: 5.5199% from 2026-09-30, then 6.1449% from 2026-12-09 (valid until 2027-03-10); the weekly history comes from `tbill_91d_history.json` |
 | `index_fund_tax_shadow` | All values null (`_status` TO_FILL at step 6.9) |
 | `section_map_1961_to_2025` | Section map of the old and new Income-tax Acts (SECONDARY) |
@@ -1550,7 +1550,7 @@ to confirm. I found no document that records this difference.
 **Live evidence.** `latest.json` `tax_constants` publishes 19 keys resolved for 2026-12-11, and `constants_expiry`
 is ok.
 
-**State: WORKING.** The PPF rate expires 31 Dec 2026. From 1 Jan 2027 it shows `CONSTANT_OUT_OF_DATE` until a new
+**State: WORKING.** The PPF rate expires 31 Mar 2027 (renewed 1 Jan 2027, #316). From 1 Apr 2027 it shows `CONSTANT_OUT_OF_DATE` until a new
 dated entry is added.
 
 ---
@@ -2148,7 +2148,7 @@ does not).
 * Effect on the list: none seen. In the 15 day files of 9 to 28 Dec 2026 none of its 259 headlines named a company of the Nifty 500, so none could raise a red flag.
 * Re-plan check (D105): 1 item changed (the parked row "Full web articles" of `plan/Plan.md`: five terms pages in place of six).
 
-### 3A.55 Batch 3: the list of all companies, 29 Dec 2026 (branch `all-companies`, not on `main`; register D240; gaps G386, G399)
+### 3A.55 Batch 3: the list of all companies, 29 Dec 2026 (built on branch `all-companies`, on `main` since 1 Jan 2027 (#319), switch off; register D240; gaps G386, G399)
 
 * `engine/universe/all_companies.py` builds `engine/config/universe/all_companies.csv` from NSE's equity list of 28 Dec 2026 (3,191 symbols): 2,625 companies, none waiting, the rest funds, index values of funds and rights. The same columns as `nifty500.csv`, so the engine's own reader can read it, plus `in_nifty500` and `lender_or_insurer`. No SME share: checked against NSE's list of 573.
 * Sources with their dates: `company_details.csv` and `company_details_source.json` (mcapital.in, credit there; NSE's own page for companies that came from an SME platform). Known since the second reading of 30 Dec 2026, 00:25 IST: industry 2,612 of 2,625; bank, lender or insurer yes 159, no 2,454, not known 12. The 13 without an industry were first traded between 5 Nov and 28 Dec 2026.
@@ -2156,7 +2156,7 @@ does not).
 * `liquidity.screen` takes a limit in rupees; without one it works as before. Nothing live reads any of this.
 * For Batch 5: 296 companies were first seen after 3 Jul 2026, so many are far from 253 sessions; KALYANI had no trade in six months.
 
-### 3A.56 Batch 4: prices of all companies, done 30 Dec 2026 (branch `all-companies`, not on `main`; D216, D240; gap G386)
+### 3A.56 Batch 4: prices of all companies, done 30 Dec 2026 (built on branch `all-companies`, on `main` since 1 Jan 2027 (#319), switch off; D216, D240; gap G386)
 
 * `.github/workflows/all_prices.yml` with `engine/universe/all_prices.py` and `.github/scripts/all_prices_store.sh` (all three removed in Batch 5, 1 Jan 2027): five years of prices for the 2,124 companies outside the 500, from NSE's official MCP endpoint, into branch `market-data-all`. The fetching, the checks and the format are those of the live store (`backfill.py`). Nothing live reads the branch.
 * It asks NSE only from 11:30 to 18:50 and from 23:30 to 07:20 IST and waits in between; five parts one after the other, 40 companies a pass, pushed after every pass, so a stopped run loses little. Then `verify` with 60 spot checks and `coverage.csv`, one row per company.
@@ -2245,7 +2245,7 @@ does not).
 ### 3A.67 Audit 1, step 11: mergers of shares, renamed companies, groups that lend, 31 Dec 2026 (#308 and branch `all-companies`)
 
 * `main`: `engine/universe/store.py` `unexplained_moves` (`other_series`, `_beyond`, `nse_base_move`), called in `backfill._adjusted`; five `EQUITY_FACTOR` rows in `corporate_action_overrides.json`; `README.md` 5.2 part C (price jump: a merger of shares too).
-* Branch `all-companies`: `engine/universe/renames.py` (`load_holidays` with NSE Indices' trading days, `candidates`, `ended_and_began`, command `find`), 89 rows and 6 `not_joined` in `symbol_renames.json`; `backfill.py` (every quarter, `WALK_REV`, `--whole-walk`, `_ca_override_rows` with the old symbol); `all_companies.py` (`renamed`, `rename_to_review`, `not_in_segment`, `lending_groups`, `--store`, `--first-quotes`); `lending_groups.csv`; `all_prices.py` (`left`, `in_order`) and `all_prices.yml` (trial with CCAVENUE).
+* For all companies (on `main` since 1 Jan 2027 (#319), switch off): `engine/universe/renames.py` (`load_holidays` with NSE Indices' trading days, `candidates`, `ended_and_began`, command `find`), 89 rows and 6 `not_joined` in `symbol_renames.json`; `backfill.py` (every quarter, `WALK_REV`, `--whole-walk`, `_ca_override_rows` with the old symbol); `all_companies.py` (`renamed`, `rename_to_review`, `not_in_segment`, `lending_groups`, `--store`, `--first-quotes`); `lending_groups.csv`; `all_prices.py` (`left`, `in_order`) and `all_prices.yml` (trial with CCAVENUE).
 * Proofs: `plan/Audit_report.md` 18.15.
 
 ### 3A.68 Audit 1, step 12: the backtest and its evidence page, 31 Dec 2026 (#309)
@@ -2254,13 +2254,13 @@ does not).
 * `engine/research/backtest_evidence.py`: `rules_note`, `rule_code_sha`, `note_only` (`--note-only`, `--new-figures`), `placebo_stamp`, `_audit_line` over `AUDITED_STATS`, `part_year`, `_sold_row`; `todays_list.honesty_block` and `website/assets/app.js` show the sentence.
 * Published files: only the sentence and the part-year marks are new, no figure. Proofs: `plan/Audit_report.md` 18.16.
 
-### 3A.69 Batch 5: the daily check for all companies, 31 Dec 2026 and 1 Jan 2027 (branch `all-companies`, not on `main`; D256; gaps G387, G390)
+### 3A.69 Batch 5: the daily check for all companies, 31 Dec 2026 and 1 Jan 2027 (built on branch `all-companies`, on `main` since 1 Jan 2027 (#319), switch off; D256; gaps G387, G390)
 
 * **State: done.** The price load is read, trial run 1 is green, the job `all-prices` (workflow, script, `all_prices.py`, tests) is gone. Live with Batch 9.
 * `engine/universe/companies.py`: the switch `companies.active` of `model.json`, the list in use, the first quotes of new symbols, NSE's SME list, one row per company (`coverage.csv`). `run_daily.py --companies all --store-all DIR` runs all companies without the switch.
 * `prices.PriceStore` reads both stores; `pipeline.run(companies=...)` ranks all companies above Rs 5 crore a day, gives `pipeline_status.sources.company_list` (ranked, below the limit, waiting for 253 days, not known yet, new symbols to look at). Check a stock says for a new company how many of the 253 trading days it has.
 * `.github/scripts/all_companies_night.sh`: list, prices, checks, one push to `market-data-all`. Job `all-companies` of `market_data.yml` calls it when the switch is on "all"; the gate, the store check, the daily run, the check at 09:20 and the live check of a pull request then ask for both stores.
-* `.github/workflows/all_companies_trial.yml`: the trial on GitHub; it starts when `.github/all_companies_trial.txt` is pushed. Both go with Batch 9.
+* `.github/workflows/all_companies_trial.yml`: the trial on GitHub, started by hand on `main` (Actions -> all-companies-trial -> Run workflow; input `quality`: own_score or nse_quality_lists) while the switch is off. It goes with Last Batch 6.
 * **Tried here on real prices** (close of 29 Dec 2026, both stores as they stood): 2,625 companies, 1,194 with a rank, 1,242 below the limit, 175 above it and too new. 78 seconds, 3.9 GB of memory, `latest.json` 3.75 MB (limit 5.0). The 500 with the old and the new code: no difference.
 * Ranks of that day: 19 of the 20 first names are the first 20 of the 500 too; in is SAREGAMA (outside the 500), out is BAJAJ-AUTO (21). Red flags: the same for the 500, six more for companies outside, each looked at and right (EQUITASBNK, JSFB, OMAXE, SMCGLOBAL, CONSOFINVT, SRGHFL). Quality is still the share of NSE's lists, so nearly every company outside the 500 has the mark zero until Batch 7.
 * **A real new symbol was named by the new check:** TCIEXP is TCIEXG since 30 Dec 2026 (last close and first previous close 336.60; NSE circular CML/78160). Reviewed row added. LASA and UNIVAFOODS have left NSE's equity segment and so the list; KBUILD, SDE and SUPREET were listed on 30 Dec and wait.
@@ -2272,7 +2272,7 @@ does not).
 * The list of that close, made again from the branches with the code after the merge of `main` (offline: no official red-flag source answers there, so no Buy): 2,623 companies, 1,197 with a rank, 1,240 below the limit, 171 too new, 3 not known yet (KBUILD, SDE, SUPREET); validator PASS.
 * **December index lists (#312) merged in:** the committed list of all companies is made again from them; five rows differ (DHOOTTRANS in the 500, HEGAM out of it, the new ISIN of BOSCHLTD, and MILKYMIST in and INDIAGLYCO out of the Total Market list).
 
-### 3A.70 Batch 6: a quick site, 1 Jan 2027 (branch `all-companies`, not on `main`; D259; gap G400, audit finding P3-3)
+### 3A.70 Batch 6: a quick site, 1 Jan 2027 (built on branch `all-companies`, on `main` since 1 Jan 2027 (#319), switch off; D259; gap G400, audit finding P3-3)
 
 * **State: done.** Live with Batch 9.
 * **The engine:** `latest21.part2_doc`, `run_daily.SIDE_FILES` and `write_list_files` write `latest_part2.json` in the same run as `latest.json` (contract `x-part2-file`, `validate_latest_json.py --part2`); `daily_run.yml` publishes the two together, `health_check.yml` looks for the second one. The limit `PEAK_STAIRCASE_MAX_BYTES` is gone. The points are whole paise in steps (`latest21.peak_points`); a list from before this batch (pairs) is still read.
@@ -2291,7 +2291,7 @@ does not).
 * **Old against new:** the list of the 500 on the close of 31 Dec is the same to the last character but for the block that moved; 714,480 highest closes (229 buying dates for every stock) in the old and the new browser code: no difference.
 * Browser checks: PASS on the dry-run list. On a real list several older scenarios fail, before this batch too: they are made for the dry-run list.
 
-### 3A.71 Batch 7: the own quality score, 1 Jan 2027 (branch `all-companies`, not on `main`; D260; gap G388)
+### 3A.71 Batch 7: the own quality score, 1 Jan 2027 (built on branch `all-companies`, on `main` since 1 Jan 2027 (#319), switch off; D260; gap G388)
 
 * **State: built;** open: the last 11 readings (the 205 least traded companies) after 00:00 IST on 2 Jan. Live with Batch 9.
 * **The figures:** `engine/config/company_figures/figures.csv` (1.2 MB) and `manifest.json`: 15,091 yearly rows of 2,611 companies, each with its source and day. 499 of the 500 were read on 29 Dec 2026, 1,908 others on 1 Jan 2027, all through mcapital.in's connector; 204 come from the file of 28 Dec 2026 and end in March 2025. Seven more are held back, because the source itself says that their figures look like another company's: GCSL, GENCON, MITTAL, ONEPOINT, SBC, SHIVAUM, TFCILTD.
@@ -2311,6 +2311,13 @@ does not).
 * `engine/ops/open_check.py` and `.github/workflows/open_check.yml`: `again=true` until `open_check_until`; `live_quotes.why` keeps the HTTP code or the timeout and no address.
 * `engine/news/feeds.py` `parse_gdelt`, feed `gdelt_india` in `news_feeds.json` (10 newsrooms, last 72 hours, 250 headlines at most). `published_ist` of its rows is the time GDELT saw the article.
 * `WealthCore.buyRange` on the Buy row of Today; `health_report.main_papers_read`.
+
+### 3A.73 Batches 3 to 7 on `main`, new morning times, 1 Jan 2027 (#319; D262, D263)
+
+* Branch `all-companies` is merged with both switches off: `companies.active` = `nifty500`, `quality_source` = `nse_quality_lists` in `engine/config/model.json`. Its work is in 3A.55, 3A.56, 3A.67 and 3A.69 to 3A.71.
+* What is live from it although the switches are off: the list file in two parts (`latest.json`, `latest_part2.json`, D259) and the quicker pages; the rule for a long pause (D257), which changes none of the 500.
+* `all_companies_trial.yml` starts by hand and only on `main`; it refuses when all companies are live; `.github/all_companies_trial.txt` is gone.
+* `website/data/day_times.json`, early set: `reminder` 08:30, `first_facts` 08:40, `backup` 08:50, `reader_alert` 08:55, `last_reading` 09:05. Cron of the late start in `daily_run.yml` 08:55. Built-in values of the three scripts, `README.md` 5.2 and the tests follow.
 
 ### 3B.0 The news engine in one picture (plain words)
 

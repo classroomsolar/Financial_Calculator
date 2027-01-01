@@ -18,7 +18,7 @@
 #                        weekly; gated exactly like the GitHub cron of the same slot.
 #                      * trigger retry: the automatic retry of a failed morning run (job on-failure below; O.2), gated
 #                        like the morning backup; attempt 2 is never retried again.
-#   "21 3 * * 1-5"     08:51 IST Mon-Fri BACKUP morning run (fallback for the timer's): skips itself when a morning run
+#   "25 3 * * 1-5"     08:55 IST Mon-Fri BACKUP morning run (fallback for the timer's): skips itself when a morning run
 #                      already succeeded today (IST, created at or after morning_from) or when it starts outside
 #                      cron_from-15:30 IST Mon-Fri (an early or late slot).
 #   more morning crons (audit finding 08-1): 10:53, 11:07, 11:37, 12:07 and 12:27 IST, and every 3 hours from 13:57 IST
@@ -59,14 +59,14 @@
 # The run log is also written to the 'daily-log' branch (appended: logs/<IST date>_<run id>.txt, newest 60 kept;
 # daily_log.txt = the latest run; a failed log push is a warning, never a red run - OPS-09).
 name: daily-run
-run-name: "daily-run mode ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'workflow_run' && 'evening' || github.event.schedule == '57 3 * * 6' && 'weekly' || github.event.schedule == '21 3 * * 1-5' && 'morning' || github.event.schedule == '23,37 5 * * 1-5' && 'morning' || github.event.schedule == '7,37,57 6 * * 1-5' && 'morning' || github.event.schedule == '27 2 * * 1-5' && 'morning' || github.event.schedule == '27 8,11,14,17,20,23 * * 0-4' && 'morning' || 'unknown' }} trigger ${{ github.event_name == 'workflow_dispatch' && inputs.trigger || github.event_name }} attempt ${{ github.event_name == 'workflow_dispatch' && inputs.attempt || '1' }}"
+run-name: "daily-run mode ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'workflow_run' && 'evening' || github.event.schedule == '57 3 * * 6' && 'weekly' || github.event.schedule == '25 3 * * 1-5' && 'morning' || github.event.schedule == '23,37 5 * * 1-5' && 'morning' || github.event.schedule == '7,37,57 6 * * 1-5' && 'morning' || github.event.schedule == '27 2 * * 1-5' && 'morning' || github.event.schedule == '27 8,11,14,17,20,23 * * 0-4' && 'morning' || 'unknown' }} trigger ${{ github.event_name == 'workflow_dispatch' && inputs.trigger || github.event_name }} attempt ${{ github.event_name == 'workflow_dispatch' && inputs.attempt || '1' }}"
 on:
   workflow_run:
     workflows: [market-data]
     types: [completed]
     branches: [main]
   schedule:
-    - cron: "21 3 * * 1-5"     # 08:51 IST Mon-Fri  -> morning (fallback for the timer; skips if a morning run succeeded today)
+    - cron: "25 3 * * 1-5"     # 08:55 IST Mon-Fri  -> morning (fallback for the timer; skips if a morning run succeeded today)
     - cron: "23,37 5 * * 1-5"  # 10:53, 11:07 IST Mon-Fri -> morning (this and the next three: audit finding 08-1, same gate)
     - cron: "7,37,57 6 * * 1-5"  # 11:37, 12:07, 12:27 IST Mon-Fri -> morning
     - cron: "27 2 * * 1-5"     # 07:57 IST Mon-Fri  -> morning (arrives hours late; skips when it comes before cron_from)
