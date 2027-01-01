@@ -297,7 +297,7 @@ env.globals.UrlFetchApp.fetch = (u, o) => { if (u.indexOf(':generateContent') > 
   if (isLook && u.indexOf(BACK) > 0) { seen.push('refused'); return H.response(400, {error: {message: 'Unsupported response schema'}}); }
   if (isLook) { seen.push('busy'); return H.response(503, {error: {message: 'high demand'}}); } } return real(u, o); };
 env.addPdf('BS 16-12-2026.pdf', 1e6); const ctx = H.load(GS, env), s = await run(env, ctx, '12:55'), b = s.papers[0].blocks;
-return {seen, flags: flags(env, 'BS 16-12-2026.pdf'), looks: b.map(x => x.flag_look || null), tries: b.map(x => x.flag_tries || 0), mode: s.schema_mode, off: !!s.backup_schema_off};
+return {seen, flags: flags(env, 'BS 16-12-2026.pdf'), looks: b.map(x => x.flag_look || null), tries: b.map(x => x.flag_tries || 0), mode: s.schema_mode, off: !!(s.no_schema || {})[BACK]};
 """ % model)
     assert r["flags"] == [[5, "Missed Finance"]] and "refused" in r["seen"], r
     if model == "MAIN":

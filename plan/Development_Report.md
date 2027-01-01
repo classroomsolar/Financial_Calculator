@@ -2304,6 +2304,13 @@ does not).
 * **Brokers** (open since Audit 1, step 11): loans by total assets in the accounts of March 2026: JM Financial 9,832 of 26,537 (37%), Motilal Oswal 13,744 of 43,468 (32%), Nuvama 7,660 of 34,491 (22%), 360 ONE 11,126 of 27,201 (41%), Rs crore. Under half: they stay "no lender".
 * **Found by the tests:** the reason "figures not readable" carried a folder of the runner, and the validator would have refused the whole list; fixed.
 
+### 3A.72 A busy morning: reader R14, live prices until 10:00, health check, 1 Jan 2027 (D261, G405; on `main`)
+
+* `tools/apps_script/gemini_reader.gs` R14 (live with Jay's paste): `cfg.models` (the chain), `nextModel_` and `moveOn_` with `RUN.vain` (a model fails at most once a run), `modelOff_`, `s.ask_model`, `s.from_the_top` (the weakest model only for one run), `transientWait_` (no wait in a short morning), `GEMINI_MORE_MODELS`. A busy answer that hands over no longer takes the place of a block, so two blocks are still read in that run.
+* Counted in the test harness: all five busy from 07:30 to 09:00 = 18 ticks, 90 requests, 18 for each model. Only timeouts: one request a tick, 18 x 175 s = 3,150 s, under the cap of 4,200 s.
+* `engine/ops/open_check.py` and `.github/workflows/open_check.yml`: `again=true` until `open_check_until`; `live_quotes.why` keeps the HTTP code or the timeout and no address.
+* `WealthCore.buyRange` on the Buy row of Today; `health_report.main_papers_read`.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

@@ -144,7 +144,7 @@ def test_p9_2_the_days_limit_is_read_from_the_name_of_the_limit(tmp_path):
     r = morning(tmp_path, QUOTA + r"""
 const e = mk({gemini: (n, i) => i.model === 'synthetic-model' ? quota(MIN, DAY) : null}); both(e); const s = await go(e, H.load(GS, e));
 const f = mk({gemini: () => quota(DAY)}); both(f); const z = await go(f, H.load(GS, f));
-return {end: st(s), used: s.used_by, off: s.main_off, note: s.notes.filter(x => /daily limit is reached/.test(x)).length, both: [z.state, z.used_by, f.readerTriggers()]};
+return {end: st(s), used: s.used_by, off: s.off['synthetic-model'], note: s.notes.filter(x => /daily limit is reached/.test(x)).length, both: [z.state, z.used_by, f.readerTriggers()]};
 """)
     assert r["end"] == {"BS": "READ", "FE": "READ"} and r["used"] == {"synthetic-model": 1, "synthetic-backup": 4} and r["off"] is True and r["note"] == 1
     assert r["both"] == ["BUDGET_USED", {"synthetic-model": 1, "synthetic-backup": 1}, 0]
@@ -158,7 +158,7 @@ const one = e.generateCalls.map(x => x.model), s = await go(e, c);
 const f = mk({props: {GEMINI_BACKUP_MODEL: 'none'}, gemini: n => n <= 4 ? %s : null}); both(f); const z = await go(f, H.load(GS, f));
 return {one, end: st(s), tries: s.papers.map(p => p.blocks.map(b => b.attempts)), alone: st(z), aloneTries: z.papers.map(p => p.blocks.map(b => b.attempts))};
 """ % (answer, answer))
-    assert r["one"] == ["synthetic-model", "synthetic-backup"] and r["end"] == {"BS": "READ", "FE": "READ"} and r["tries"] == [[1, 1], [1, 1]]
+    assert r["one"] == ["synthetic-model", "synthetic-backup", "synthetic-backup"] and r["end"] == {"BS": "READ", "FE": "READ"} and r["tries"] == [[1, 1], [1, 1]]
     assert r["alone"] == {"BS": "READ", "FE": "READ"} and r["aloneTries"] == [[1, 1], [1, 1]]      # one model: the next runs ask again
 
 
@@ -318,7 +318,7 @@ const m = manifest(e), docs = {}; m.papers.forEach(p => { docs[p.facts_file_id] 
     cfg = json.loads((REPO / "engine" / "config" / "news_reader.json").read_text(encoding="utf-8"))
     code, rep, doc = gi.convert(r["m"], r["docs"], "2026-12-31", cfg, now=dt.datetime(2026, 12, 31, 8, 30, tzinfo=IST))
     got = {p["paper"]: (p["status"], p["pages_read"], p["pages_total"]) for p in doc["papers"]}
-    assert code == 0 and got["BS"] == got["FE"] == ("READ", 24, 24) and rep["errors"] == [] and rep["script_version"].startswith("R13 ")
+    assert code == 0 and got["BS"] == got["FE"] == ("READ", 24, 24) and rep["errors"] == [] and rep["script_version"].startswith("R14 ")
 
 
 # ---------------------------------------------------------------- P12-3: one more try for the prices before the list

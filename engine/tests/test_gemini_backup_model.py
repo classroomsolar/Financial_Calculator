@@ -29,7 +29,7 @@ const first = models(env).slice(), s = await run(env, ctx, '12:55'), b = s.paper
 return {first, all: models(env), status: s.papers[0].status, attempts: b.map(x => x.attempts), by: b.map(x => x.model), used: s.requests_used,
         facts: facts(env, 'BS 16-12-2026.pdf').blocks.map(x => x.model), man: manifest(env)};
 """)
-    assert r["first"] == ["synthetic-model", "synthetic-backup"]
+    assert r["first"] == ["synthetic-model", "synthetic-backup", "synthetic-backup"]            # the busy answer takes no place of a block (D261)
     assert r["all"] == ["synthetic-model", "synthetic-backup", "synthetic-backup"]          # it stays with the one that answers
     assert r["status"] == "READ" and r["attempts"] == [1, 1] and r["used"] == 3
     assert r["by"] == r["facts"] == ["synthetic-backup"] * 2                                 # who read which pages is kept
@@ -116,7 +116,7 @@ return env.generateCalls.filter(c => c.recheck).map(c => c.model);
 
 def test_the_script_says_it_is_a_new_version(tmp_path):
     assert go(tmp_path, r"""const env = make(null), ctx = H.load(GS, env); ctx.checkSetup();
-return env.logs.some(l => l === 'script version: R13 2026-12-31');""") is True
+return env.logs.some(l => l === 'script version: R14 2027-01-01');""") is True
 
 
 # ---------------------------------------------------------------- G350: the budget counts per model (Google's daily limit is per model)
@@ -215,7 +215,7 @@ env.globals.UrlFetchApp.fetch = (u, o) => { if (u.indexOf(':generateContent') > 
   const b = u.indexOf(BACK) > 0, schema = /responseSchema/.test(o.payload); seen.push([b ? 'backup' : 'main', schema]);
   if (b && schema) return H.response(400, {error: {message: 'Unsupported response schema'}}); } return real(u, o); };
 env.addPdf('BS 16-12-2026.pdf', 1e6); const ctx = H.load(GS, env), s = await run(env, ctx, '12:55');
-return {seen, status: s.papers[0].status, attempts: s.papers[0].blocks.map(b => b.attempts), off: !!s.backup_off, mode: s.schema_mode};
+return {seen, status: s.papers[0].status, attempts: s.papers[0].blocks.map(b => b.attempts), off: Object.keys(s.off || {}).length > 0, mode: s.schema_mode};
 """)
     back = [x[1] for x in r["seen"] if x[0] == "backup"]
     assert back[0] is True and back[1:] and not any(back[1:]) and all(x[1] for x in r["seen"] if x[0] == "main")

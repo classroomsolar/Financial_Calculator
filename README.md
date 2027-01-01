@@ -89,10 +89,10 @@ Do the steps in this order and stop as soon as one helps.
 1. **Are the papers in the Drive folder?** If not, upload them. Before 09:00 the reader takes a late main paper by itself; from 09:00 on no paper is read (D236).
 2. **Run `restartToday`**: https://script.google.com -> "MarketMind Gemini reader" -> Code.gs -> choose `restartToday` at the top ->
    Run. Wait 15 minutes. It reads only what is still open, also a paper that FAILED. (Uploading that paper once more does the same.) From 09:00 on it reads nothing more: it only sends once more what was read.
-3. **Only when BOTH models fail** (the log or the mail says "Gemini server busy" and step 2 did not help): ask by hand.
+3. **Only when BOTH models fail**, and the three asked after them (`GEMINI_MORE_MODELS`; the log or the mail says "Gemini server busy" and step 2 did not help): ask by hand.
    a. Open the file `tools/apps_script/reader_prompt_manual.md` in the repo (GitHub app or browser). It holds the exact question.
    b. Open https://aistudio.google.com -> Playground. Choose the reader's model `gemini-helium`, or `gemini-4-hydrogen` when that one
-      is busy, and the reader's thinking level (`checkSetup` prints it; "default" = change nothing).
+      is busy (then `gemini-3.8-flash`, `gemini-3.6-flash`), and the reader's thinking level (`checkSetup` prints it; "default" = change nothing).
    c. Add the paper's PDF, paste the question, fill the paper and its last page, Run.
    d. Save the whole answer in the Drive folder with exactly this kind of name: `hand_ET_24-12-2026.txt` (FE, ET, Mint or BS and
       the date of the paper). On the phone: Google Docs -> new document -> paste -> give it that name -> move it to the folder.
@@ -102,7 +102,8 @@ Do the steps in this order and stop as soon as one helps.
 
 Red flags from a newspaper stay SUSPECTED (no new buy) until an NSE filing confirms them, whoever read the paper.
 If Google ends a model: AI Studio names the new free one -> "MarketMind Gemini reader" -> Project Settings -> Script Properties ->
-change GEMINI_MODEL (or GEMINI_BACKUP_MODEL) -> run `checkSetup`.
+change GEMINI_MODEL (or GEMINI_BACKUP_MODEL, GEMINI_MORE_MODELS) -> run `checkSetup`. Only the end of GEMINI_MODEL stops the reading; another
+one that is gone is left out by itself.
 
 **C. Numbers and lists with an end date.** You get a mail 14 days and 3 days before a number ends. After that day the part that needs
 it stays blank; nothing is guessed. How to change a file from the phone: https://github.com/classroomsolar/financial_calculator ->

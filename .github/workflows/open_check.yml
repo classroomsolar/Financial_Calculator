@@ -1,7 +1,8 @@
 # The price check after the open (audit 1, P2-6; Jay's choice of 30 Dec 2026, D244). Today's list is on the site before 09:00 IST,
 # when there is no live price yet. Every finished morning run starts this job; it waits until `open_check` of
 # website/data/day_times.json (09:20 IST), takes the live prices from NSE's official cm-market MCP and puts a Buy that has
-# already moved too far under Watch (engine/ops/open_check.py: the rule of the morning run, nothing else changes).
+# already moved too far under Watch (engine/ops/open_check.py: the rule of the morning run, nothing else changes). When NSE's service does
+# not answer it is asked every 5 minutes until `open_check_until` (10:00 IST, D261); every round works on the newest list.
 # Started by the morning run, not by a timer: GitHub's crons come hours late, and the outside timer would need a new paste.
 # The cron below is only the fallback; the job ends in seconds when there is nothing to check.
 # Reads: branch market-data (price steps for the sell limits; without it the limits stay in paise). Writes: main, website/data/latest.json only.
@@ -28,7 +29,7 @@ jobs:
   check:
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && contains(github.event.workflow_run.display_title, 'mode morning'))      # the same words as in the group above
     runs-on: ubuntu-latest
-    timeout-minutes: 110         # a list may come at 08:00, 80 minutes before the check
+    timeout-minutes: 150         # a list may come at 08:00, 80 minutes before the check; then up to 40 minutes of asking again
     permissions:
       contents: write            # only for the one-file commit to main (see the guard in the step)
     steps:
@@ -63,10 +64,13 @@ jobs:
         if: steps.wait.outputs.todo == 'true'
         run: |
           git config user.name "open-check-bot"; git config user.email "open-check-bot@users.noreply.github.com"
-          for i in 1 2 3; do
+          i=0
+          while [ "$i" -lt 3 ]; do
+            i=$((i + 1))
             git fetch -q origin main && git checkout -q --detach FETCH_HEAD || { sleep 10; continue; }
             python engine/ops/open_check.py run > /tmp/open_check.txt 2>&1 || { cat /tmp/open_check.txt; exit 1; }
             cat /tmp/open_check.txt; cat /tmp/open_check.txt >> "$GITHUB_STEP_SUMMARY"
+            if grep -qx 'again=true' /tmp/open_check.txt; then i=0; sleep "$(sed -n 's/^seconds=//p' /tmp/open_check.txt)"; continue; fi
             grep -qx 'changed=true' /tmp/open_check.txt || exit 0
             python engine/validate_latest_json.py --require 2.1 website/data/latest.json || exit 1
             bad=$(git status --porcelain | grep -vE '^.. website/data/latest\.json$' || true)

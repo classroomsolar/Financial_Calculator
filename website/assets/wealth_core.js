@@ -2324,7 +2324,7 @@
    * used (state PASS or FAIL) and taken today (IST); otherwise the ticket says the live price is not known.
    * Charges: brokerage, taxes and fees from costs_tax.json (tradeCost without slippage, without the engine's DP constant) plus the
    * DP charge from YOUR profile only (broker.dp_charge_inr, sell side); empty -> "DP charge not set", left out. */
-  var LIMIT_CFG = { basis: 'judgement', prev_close_factor: 1.025, live_factor: 1.005, sell_live_factor: 0.995 };
+  var LIMIT_CFG = { basis: 'judgement', prev_close_factor: 1.025, live_factor: 1.005, sell_live_factor: 0.995, down_move_pct: 5 };
   var SELL_NO_LIVE_TEXT = 'limit not set - check the live price. Urgent exit (stop-loss / CONFIRMED red flag): set the ' +
     'limit about 0.5% below the live price or use a market order';
   function floor2(x) { return Math.floor(x * 100 + 1e-7) / 100; }
@@ -2347,6 +2347,15 @@
       'prev close ' + p.toFixed(2) + ' x ' + f(pf) + ', live ' + l.toFixed(2) + ' x ' + f(lf) + ')' :
       'prev close ' + p.toFixed(2) + ' x ' + f(pf) + ' (live price not known: previous close only)') + ' - judgement';
     return { ok: true, price: price, uses_live: useLive, basis: c.basis || 'judgement', text: text };
+  }
+  // D261: the two prices between which a Buy may be placed, so that he can check it in his broker app when NSE gave no live price:
+  // high = the buy limit of the order (gttNumbers), low = the last close less down_move_pct, the fall at which the live-price guard
+  // takes a Buy away (engine/config/live_guard.json; a test keeps the two equal). null = not known.
+  function buyRange(gtt, prevClose, cfg) {
+    var c = cfg || LIMIT_CFG, p = num(prevClose), d = num(c.down_move_pct), high = gtt && gtt.ok ? num(gtt.buy_limit) : null;
+    if (p === null || p <= 0 || d === null || high === null) return null;
+    var low = floor2(p * (1 - d / 100));
+    return low < high ? { low: low, high: high, down_pct: d } : null;
   }
   // SW-3 (G074 browser part; PLAN-V057, AUD-A-04, D115 (6)): the live price for YOUR SELL / TRIM ticket comes from
   // latest.json live_prices (the morning run's universe snapshot in market hours; holdings never leave the browser).
@@ -4061,7 +4070,7 @@
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict, shownAlerts: shownAlerts,
     algoPositionAlerts: algoPositionAlerts, algoNotCheckedAlerts: algoNotCheckedAlerts, newsPositionAlerts: newsPositionAlerts, surveillancePositionAlerts: surveillancePositionAlerts, demergerAlert: demergerAlert, priceJumpAlert: priceJumpAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
-    positionSizeHint: positionSizeHint, blockBuyRows: blockBuyRows, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, trimTooSmall: trimTooSmall, orderTicket: orderTicket,
+    positionSizeHint: positionSizeHint, blockBuyRows: blockBuyRows, runStatusView: runStatusView, buyRange: buyRange, safeLimit: safeLimit, trimQuantity: trimQuantity, trimTooSmall: trimTooSmall, orderTicket: orderTicket,
     nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, part2Pair: part2Pair, PART2_SCHEMA: PART2_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     monthEndView: monthEndView, filingMatchView: filingMatchView, caseAgainstFaultView: caseAgainstFaultView, sectorTrendView: sectorTrendView, cashIncomeView: cashIncomeView,
     setupGradeView: setupGradeView, gradeStep: gradeStep, gradeSplitView: gradeSplitView,
