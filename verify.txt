@@ -1,0 +1,82 @@
+COVERAGE RED: AARTISURF 6 consecutive sessions without a bar (2026-02-26..2026-03-06; 58 missing in the last 260; cause SOURCE_SERIES_COLLISION)
+COVERAGE RED: AHLWEST 76 consecutive sessions without a bar (2025-12-10..2026-04-02; 76 missing in the last 260; cause NO_ROW_FROM_SOURCE)
+COVERAGE RED: BURNPUR 163 consecutive sessions without a bar (2025-12-10..2026-08-10; 163 missing in the last 260; cause NO_ROW_FROM_SOURCE)
+COVERAGE RED: KALYANI 83 consecutive sessions without a bar (2026-08-31..2026-12-31; 83 missing in the last 260; cause None)
+COVERAGE RED: MBECL 178 consecutive sessions without a bar (2025-12-10..2026-08-31; 178 missing in the last 260; cause NO_ROW_FROM_SOURCE)
+COVERAGE RED: MELSTAR 221 consecutive sessions without a bar (2025-12-10..2026-11-03; 221 missing in the last 260; cause NO_ROW_FROM_SOURCE)
+COVERAGE RED: MITTAL 8 consecutive sessions without a bar (2026-12-15..2026-12-24; 8 missing in the last 260; cause NO_ROW_FROM_SOURCE)
+COVERAGE RED: RADIOCITY 21 consecutive sessions without a bar (2025-12-10..2026-01-08; 21 missing in the last 260; cause SOURCE_SERIES_COLLISION)
+COVERAGE: 8 RED symbol(s) (gap > 5 sessions in the last 260); S4 gate excludes 8: AARTISURF, AHLWEST, BURNPUR, KALYANI, MBECL, MELSTAR, MITTAL, RADIOCITY
+VERIFY_WARNING UNEXPLAINED_MOVE AHLWEST 2026-04-06: close 144.15 on 2022-06-27 -> open 137.0, close 143.85; NSE's previous close x0.0694; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE ARIHANT 2026-04-20: close 39.65 on 2022-02-03 -> open 970.0, close 907.55; NSE's previous close x1.0; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE BCG 2025-07-14: close 10.25 on 2024-12-30 -> open 21.8, close 20.71; NSE's previous close x0.1951; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE BESTAGRO 2024-04-10: close 77.5705 on 2023-07-26 -> open 45.849, close 45.0056; NSE's previous close x0.5736; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE BURNPUR 2026-08-11: close 6.6 on 2025-01-29 -> open 20.2, close 21.35; NSE's previous close x0.1515; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE CCCL 2024-09-03: close 1.5 on 2023-05-24 -> open 10.9, close 11.44; NSE's previous close x0.6667; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE EASTSILK 2025-08-18: close 1.8 on 2024-03-06 -> open 24.0, close 25.2; NSE's previous close x1.1111; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE EVONILE 2026-04-20: close 672.25 on 2023-10-25 -> open 991.0, close 995.45; NSE's previous close x1.0; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE GOODYEAR 2026-04-20: close 1273.7 on 2023-10-25 -> open 800.0, close 797.45; NSE's previous close x1.0; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE GRAUWEIL 2026-04-20: close 115.6 on 2023-10-25 -> open 68.5, close 68.16; NSE's previous close x1.0; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE KEEPLEARN 2024-05-15: close 6.05 on 2024-05-13 -> open 4.0, close 4.0; NSE's previous close x1.0; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE KOVAI 2026-04-20: close 2576.65 on 2023-10-25 -> open 5499.9, close 5487.9; NSE's previous close x1.0; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE LANCER 2026-08-17: close 149.7 on 2023-04-28 -> open 10.91, close 11.07; NSE's previous close x1.0; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE MASKINVEST 2024-10-28: close 144.03 on 2024-10-25 -> open 215.9, close 211.58; NSE's previous close x1.0; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE MBECL 2026-09-01: close 3.27 on 2025-02-20 -> open 213.0, close 223.65; NSE's previous close x3.0581; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE MELSTAR 2026-11-04: close 4.25 on 2024-09-02 -> open 330.0, close 346.5; NSE's previous close x2.3529; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE SUMEETINDS 2025-06-19: close 0.978 on 2024-10-17 -> open 10.66, close 11.192; NSE's previous close x1.0; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE TCIFINANCE 2022-07-18: close 5.0 on 2022-07-11 -> open 5.25, close 5.15; NSE's previous close x1.58; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE TIL 2024-03-26: close 557.6 on 2024-03-21 -> open 157.15, close 157.15; NSE's previous close x1.0; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE TVVISION 2023-10-12: close 4.0 on 2023-10-11 -> open 4.05, close 4.05; NSE's previous close x0.6375; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE UEL 2024-05-27: close 6.9512 on 2024-05-21 -> open 24.3293, close 25.5434; NSE's previous close x1.0; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING UNEXPLAINED_MOVE WATERBASE 2026-08-17: close 74.9 on 2023-10-25 -> open 46.5, close 47.11; NSE's previous close x1.0; check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)
+VERIFY_WARNING PREV_CLOSE_CHAIN AHLEAST 2022-10-04 350.35 vs 233.55 on 2022-10-06, AJMERA 2024-08-01 741.35 vs 737.35 on 2024-08-02, SHAKTIPUMP 2024-09-20 4073.1 vs 4069.1 on 2024-09-23, SURAJLTD 2025-02-07 404.4 vs 402.9 on 2025-02-10, TVVISION 2023-10-11 4.0 vs 2.55 on 2023-10-12
+{
+ "symbols_ok": 2123,
+ "missing": 0,
+ "ca_unverified": 2,
+ "adjusted_jumps": 43,
+ "gap_summary": {
+  "symbols_with_missing_sessions": 79,
+  "missing_sessions_total": 5379,
+  "symbols_starting_late": 1836,
+  "symbols_ending_early": 5,
+  "gap_rule": "a calendar session counts as missing only when the next bar's own previous close differs from the last stored close (data proves a lost bar); equal closes = NOT_TRADED (batch 6C step 6.2, DATA-04)",
+  "not_traded_sessions_total": 19634,
+  "unproven_missing_sessions_total": 0,
+  "missing_sessions_by_cause": {
+   "SOURCE_SERIES_COLLISION": 1889,
+   "REPAIR_PENDING": 0,
+   "NO_ROW_FROM_SOURCE": 3490
+  },
+  "pre_first_date_collision_sessions": 161
+ },
+ "spot_checks": "30/30",
+ "spot_checks_seed": "2026-12-31:53128489453.1",
+ "spot_checks_window_from": "2022-06-30",
+ "spot_checks_pc_backfill_left_out": 0,
+ "spot_checks_unverifiable": [],
+ "tri": [],
+ "coverage_red": [
+  "AARTISURF",
+  "AHLWEST",
+  "BURNPUR",
+  "KALYANI",
+  "MBECL",
+  "MELSTAR",
+  "MITTAL",
+  "RADIOCITY"
+ ],
+ "s4_excluded": [
+  "AARTISURF",
+  "AHLWEST",
+  "BURNPUR",
+  "KALYANI",
+  "MBECL",
+  "MELSTAR",
+  "MITTAL",
+  "RADIOCITY"
+ ],
+ "verify_failures": []
+}
+COVERAGE {"target_session": "2026-12-31", "companies": 2123, "status": {"ok": 2123}, "with_enough_sessions": 1692, "full_five_years": 1200, "corporate_actions_unverified": 2, "not_ok": []}
+run 53128489453: VERIFIED-OK
