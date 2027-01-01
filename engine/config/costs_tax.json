@@ -993,6 +993,22 @@
         "status": "SECONDARY",
         "source": "https://www.business-standard.com/amp/finance/personal-finance/ppf-rate-unchanged-at-7-1-what-investors-need-to-know-this-quarter-126100200411_1.html",
         "note": "Reset every quarter. EXPIRES 31 Dec 2026: re-check the Jan-Mar 2027 rate."
+      },
+      {
+        "value": 0.071,
+        "effective_from": "2027-01-01",
+        "valid_until": "2027-03-31",
+        "status": "SECONDARY",
+        "source": "https://dea.gov.in/files/budget_division_documents/Revision_of_interest_rates_for_Small_Savings_Schemes_for_Q4_2026-27.pdf",
+        "source_title": "Ministry of Finance, Department of Economic Affairs (Budget Division), office memorandum F.No. 1/4/2019-NS, 31 December 2026: Revision of interest rates for Small Savings Schemes, fourth quarter of FY 2026-27",
+        "source_page": "https://dea.gov.in/budget-division/revision-interest-rates-small-savings-schemes-q4-2026-27",
+        "checked_on": "2027-01-01",
+        "read_in": [
+          "https://www.govtstaff.com/2026/12/small-savings-schemes-interest-rates-unchanged-q4-2026-27.html",
+          "https://www.dailyexcelsior.com/govt-leaves-interest-rates-on-small-savings-schemes-unchanged-for-q4-of-fy27-notification",
+          "https://www.nsiindia.gov.in/InternalPage.aspx?Id_Pk=132"
+        ],
+        "note": "Reset every quarter. EXPIRES 31 Mar 2027: re-check the Apr-Jun 2027 rate. The order is on the Department's own site (entry of 31 Dec 2026), but its file is a scan that could not be read by machine, so the status is SECONDARY: the order's text (rates of 1 Oct to 31 Dec 2026 stay unchanged from 1 Jan to 31 Mar 2027) was read in a full copy, the PPF rate of 7.1% in a press report of the order; the National Savings Institute's table shows 7.1% for PPF in every quarter it fills since April 2025. VERIFIED once somebody has read the scan itself."
       }
     ],
     "fd_tds_threshold_inr": [

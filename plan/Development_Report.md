@@ -1531,7 +1531,7 @@ to confirm. I found no document that records this difference.
 |---|---|
 | `trading_costs_equity_delivery_nse` | brokerage 0.1% of an order, Rs 5 to 20 (Groww, D249; Zerodha's 0 until 30 Dec 2026); STT 0.1% each side (valid until 2027-03-31); exchange charge, 4 dated entries: 3.45e-5 from 2021-01-01, 3.25e-5 from 2023-04-01, 2.97e-5 from 2024-10-01, 3.07e-5 from 2026-03-01; SEBI fee 1e-6 (0.5e-6 for 1 Jun 2020 - 31 Mar 2021); stamp duty 0.015% on the buyer; GST 18%; DP charge Rs 23.60 per sale with GST (Groww; Rs 15.34 before); slippage 0.05% for the top 100, 0.15% for the rest (an ASSUMPTION) |
 | `capital_gains_listed_equity_and_equity_mf` | long-term after 12 months; STCG 15% before 23 Jul 2024, then 20%; LTCG 10%, then 12.5%; exemption Rs 1 lakh, then Rs 1.25 lakh from 2024-04-01 (SECONDARY); cess 4%; surcharge cap 15%; 87A rebate not allowed on these gains; 8-year carry-forward; `stt_deductible_in_capital_gains` false. All valid until 2027-03-31 |
-| `other_instruments` | `ppf_rate` 7.1% (SECONDARY, Business Standard page, **valid until 2026-12-31**); `fd_tds_threshold_inr` Rs 50,000 general and Rs 1,00,000 senior (valid until 2027-03-31) |
+| `other_instruments` | `ppf_rate` 7.1% (SECONDARY; since 1 Jan 2027 with the link of the Finance Ministry's order, **valid until 2027-03-31**); `fd_tds_threshold_inr` Rs 50,000 general and Rs 1,00,000 senior (valid until 2027-03-31) |
 | `risk_free_and_cash_yield` | 91-day T-bill: 5.5199% from 2026-09-30, then 6.1449% from 2026-12-09 (valid until 2027-03-10); the weekly history comes from `tbill_91d_history.json` |
 | `index_fund_tax_shadow` | All values null (`_status` TO_FILL at step 6.9) |
 | `section_map_1961_to_2025` | Section map of the old and new Income-tax Acts (SECONDARY) |
@@ -1550,7 +1550,7 @@ to confirm. I found no document that records this difference.
 **Live evidence.** `latest.json` `tax_constants` publishes 19 keys resolved for 2026-12-11, and `constants_expiry`
 is ok.
 
-**State: WORKING.** The PPF rate expires 31 Dec 2026. From 1 Jan 2027 it shows `CONSTANT_OUT_OF_DATE` until a new
+**State: WORKING.** The PPF rate expires 31 Mar 2027 (renewed 1 Jan 2027, #316). From 1 Apr 2027 it shows `CONSTANT_OUT_OF_DATE` until a new
 dated entry is added.
 
 ---
