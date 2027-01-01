@@ -127,8 +127,8 @@ EXPECT_TEXT = {
                "stock": ["Quality percentile", "Momentum percentile", "2 of 2 lists"],
                "experts": ["AVOID (as written)", "paper: ADD", "Returns vs the NIFTY 50 TRI at 3, 6 and 12 months", "too few calls (9 of 20)"],
                "planner": ["Constituent-list snapshot", "PROXY", "SAMPLE TER (fictional)"], "performance": PERF_G266_TEXT},
-    "auto21": {"today": [AVOID_EFFECT], "rankings": [" lists", "LIQUIDITY_BOTTOM_10PCT", "Codes in this list"],
-               "stock": ["Quality percentile", "Momentum percentile", " lists"],
+    "auto21": {"today": [AVOID_EFFECT], "rankings": ["QUALITY", "LIQUIDITY_BOTTOM_10PCT", "Codes in this list"],
+               "stock": ["Quality percentile", "Momentum percentile", "QUALITY"],
                "experts": ["Returns vs the NIFTY 50 TRI at 3, 6 and 12 months"], "performance": PERF_G266_TEXT},
 }
 NO_SAMPLE_PAGES = ["today", "planner", "rankings", "algo", "stock", "experts", "performance", "more"]
@@ -630,7 +630,7 @@ def daily_buy_scenario(browser, base_doc: dict, problems: list[str], shots: Path
     d["freshness"] = dict(d.get("freshness") or {}, is_stale=False, stale_reasons=[], no_new_buys=False, no_new_buys_reasons=[], notes=[])
     d["algo"] = dict(d.get("algo") or {}, signals=[], open_signals=[], exit_not_checked=[])
     close = lambda x: ((x.get("components") or {}).get("price") or {}).get("close")      # noqa: E731
-    rows = [x for x in d["watchlist"] if isinstance(close(x), (int, float)) and 60 < close(x) < 1500][:6]
+    rows = sorted((x for x in d["watchlist"] if isinstance(close(x), (int, float)) and 60 < close(x) < 1500), key=lambda x: x["symbol"])[:6]      # by symbol: the same six with either quality half
     if len(rows) < 6:
         problems.append("daily Buy list: the served file has fewer than six prices between 60 and 1,500")
         return ["daily Buy list (BL-2): FAIL"]
@@ -3431,6 +3431,8 @@ def main() -> int:
                     ok = sw <= cw and not cov["missingEntry"] and cov["uncoveredCount"] == 0
                     text = page.evaluate(f"document.querySelector('#page-{name}').innerText + ' ' + document.querySelector('#banners').innerText")
                     want = EXPECT_TEXT["sample"].get(name, []) if mode == "sample" else EXPECT_TEXT["auto21"].get(name, []) if full_21 else []
+                    own = (latest_doc.get("model") or {}).get("quality_source") == "own_score"          # Batch 7: the words of the half in use
+                    want = [{"rankings": "our own score", "stock": "In its weakest year"}[name] if own and x == "QUALITY" else " lists" if x == "QUALITY" else x for x in want]
                     if mode == "auto" and name == "today" and not avoid_shown:
                         # the "avoid new buys" wording needs a CONFIRMED flag on a stock the model does not hold: a real
                         # file without one (10 Dec 2026: one SUSPECTED flag only) cannot show it
