@@ -282,10 +282,10 @@ def test_backtest_is_deterministic_and_reports_both_fill_variants(fx):
 def test_activation_rule_names_every_failed_criterion():
     rule = CFG["activation"]
     good = {"expectancy_inr": 10.0, "profit_factor": 1.3, "trades": 60, "max_drawdown_pct_post_tax": -35.0,
-            "last_12m": {"net_return_pct": 0.1}}
+            "last_12m": {"net_return_pct": -9.0, "net_return_without_interest_pct": 0.1}}
     assert ab.activation(good, rule, "BUY") == ("ACTIVE", [])
     bad = {"expectancy_inr": 0.0, "profit_factor": 1.19, "trades": 59, "max_drawdown_pct_post_tax": -35.01,
-           "last_12m": {"net_return_pct": 0.0}}
+           "last_12m": {"net_return_pct": 9.0, "net_return_without_interest_pct": 0.0}}
     st, why = ab.activation(bad, rule, "BUY")
     assert st == "INFORMATION_ONLY" and len(why) == 5
     assert ab.activation(None, rule, "BUY") == ("INFORMATION_ONLY", ["NO_STATS"])
@@ -346,7 +346,7 @@ def live_build(fx, *, regime="RISK_ON", nnb=False, paused=False, flags=None, sta
     asof = d.calendar[-1]
     st = None
     if stats == "active":
-        st = {"run_date": "2026-12-09", "data_window": {"from": "x", "to": "y"}, "labels": ["SYNTHETIC"],
+        st = {"run_date": "2026-12-09", "data_window": {"from": "x", "to": asof}, "labels": ["SYNTHETIC"],
               "strategies": {s["id"]: {"status": "ACTIVE", "status_reasons": [], "next_open": {}, "vwap": {}}
                              for s in CFG["strategies"]}}
     return live.build(data=d, asof=asof, eligible=set(fx["syms"]), sectors=fx["sectors"], model=MODEL, bcfg=BCFG,
@@ -602,7 +602,7 @@ def test_as41_no_actionable_algo_buy_on_a_stock_that_left_the_index(tmp_path):
     it is blocked as a rank BUY is; an incomplete removed list blocks every algo BUY. EXIT rows stay (D152 (5))."""
     e = H.env(tmp_path)
     stats = tmp_path / "stats_SYNTHETIC.json"
-    stats.write_text(json.dumps({"run_date": "2026-12-09", "labels": ["SYNTHETIC"], "strategies": {
+    stats.write_text(json.dumps({"run_date": "2026-12-09", "data_window": {"to": "2026-12-03"}, "labels": ["SYNTHETIC"], "strategies": {
         s["id"]: {"status": "ACTIVE", "status_reasons": [], "next_open": {}, "vwap": {}} for s in CFG["strategies"]
         if not s.get("research")}}), encoding="utf-8")
 
@@ -1057,7 +1057,7 @@ def test_backtest_writes_streaks_compare_and_research_rows(fx):
 def test_research_setting_is_never_active():
     rule = CFG["activation"]
     good = {"expectancy_inr": 10.0, "profit_factor": 1.3, "trades": 60, "max_drawdown_pct_post_tax": -35.0,
-            "last_12m": {"net_return_pct": 0.1}}
+            "last_12m": {"net_return_pct": -9.0, "net_return_without_interest_pct": 0.1}}
     assert ab.activation(good, rule, "BUY", research=True) == ("INFORMATION_ONLY", ["RESEARCH_SETTING"])
     assert ab.activation(None, rule, "BUY", research=True) == ("INFORMATION_ONLY", ["RESEARCH_SETTING", "NO_STATS"])
 

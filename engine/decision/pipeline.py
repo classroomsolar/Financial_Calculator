@@ -15,6 +15,8 @@ Daily timeline (Jay, 9 Dec 2026; PROJECT_MASTER section 7 / master prompt sectio
            of its list, marked catch_up; they fill at the next open AFTER recording like every order (S9).
            Since D250 (audit 1, P12-1) the same for the sells and trims of any other close without an evening run; and both
            runs check the stop-loss of every older close that no run recorded (missed_closes). Buys stay weekly.
+           Since D273 (last audit 1, LA03-3) the same for one held stock whose price of a day came after its evening run
+           (late_prices); and a week's last close on which too few stocks can be ranked is no weekly check (LA03-7).
   weekly   Saturday: rank-exit list for Monday (signal = the week's last close), expert scorecard and ledger
            summary saved to branch paper-ledger (weekly/<date>.json); no ledger orders or fills (unchanged).
 actions_valid_from.reason says when the run finished relative to the planned session (the session after the
@@ -173,12 +175,13 @@ def _within_slots(new: list[dict], ledger, fills, sell_rules: dict | None, skipp
 
 def orders_to_record(mode: str, orders: list[dict], ledger, finished: dt.datetime, holidays: dict,
                      catch_up: str | None = None, *, fills=(), sell_rules: dict | None = None,
-                     skipped: list | None = None) -> list[dict]:
+                     skipped: list | None = None, late: set = frozenset()) -> list[dict]:
     """Paper-ledger ORDER events this run records (Jay, 9 Dec 2026; S9; D24).
 
     evening: every new order (BUY / SELL / TRIM, any rule). morning: only red-flag exits (D22c SELL) - unless
     catch_up (a text saying why; see missed_evening_run) is given: then every order, each marked with it (a stop-loss of
     an older close carries its own text, rules.missed_stops).
+    late (LA03-3): held stocks whose price of this close came only after the evening run: the morning run records their sells and trims.
     weekly: none. An order already in the ledger (same order_id = signal date + side + symbol, e.g. a re-run, or a
     morning red-flag exit the evening run had already recorded as a stop-loss SELL) is not recorded again.
     Each recorded order fills at the next NSE open AFTER the recording time (never at an open that has passed):
@@ -195,14 +198,15 @@ def orders_to_record(mode: str, orders: list[dict], ledger, finished: dt.datetim
     fill_at = next_open_after(finished, holidays).isoformat()
     out = []
     for o in orders:
-        late = rules_ok is None and mode == "morning" and o["rule"] not in LEDGER_ORDER_RULES["morning"]
-        if rules_ok is not None and o["rule"] not in rules_ok and not o.get("catch_up"):
+        by_price = rules_ok is not None and mode == "morning" and o["symbol"] in late and o["side"] != "BUY" and o["rule"] not in rules_ok
+        made_up = by_price or (rules_ok is None and mode == "morning" and o["rule"] not in LEDGER_ORDER_RULES["morning"])
+        if rules_ok is not None and o["rule"] not in rules_ok and not by_price and not o.get("catch_up"):
             continue
         if ledger.has_order(o["order_id"]):
             continue
         out.append({**o, "execute_date": max(o["execute_date"], fill_at),
                     "recorded_ist": finished.isoformat(timespec="seconds"), "recorded_by": mode,
-                    **({"catch_up": o.get("catch_up") or catch_up} if late else {})})
+                    **({"catch_up": o.get("catch_up") or catch_up or rules.made_up_for(rules.LATE_PRICE, o["signal_date"])} if made_up else {})})
     return _within_slots(out, ledger, fills, sell_rules, skipped)
 
 
@@ -233,6 +237,8 @@ def missed_evening_run(mode: str, weekly: bool, ledger, asof: str) -> str | None
     if any(e.get("catch_up") for e in mine) or (did_check is None and
                                                 any(e.get("recorded_by") != "morning" for e in mine)):
         return None
+    if did_check is False:                          # LA03-7: it ran, but with nothing to rank (or it did not know that the week was over)
+        return f"the evening run on the {asof} close made no weekly check"
     return f"no evening run recorded on the {asof} close" + (" (weekly check)" if weekly else "")
 
 
@@ -241,6 +247,19 @@ def missed_closes(ledger, calendar: list[str], asof: str) -> list[str]:
     one of the anchor's run list. No such run in the list -> [] (not known: nothing is claimed)."""
     last = led.last_recorded_close(ledger.anchor) if ledger is not None else None
     return [d for d in calendar if last < d < asof] if last else []
+
+
+def late_prices(ledger, asof: str) -> dict:
+    """LA03-3 (D273): {close: held stocks whose price of that day no evening run of it had}, from the anchor's run list (`no_close`,
+    written by every run that records the stop-losses of a close). Asked again on every run: a stop that did not fire then does not fire
+    now, and a stock that was sold is held no more."""
+    out: dict = {}
+    for r in (ledger.anchor or {}).get("runs") or [] if ledger is not None else []:
+        if isinstance(r, dict) and isinstance(r.get("data_asof"), str) and r["data_asof"] <= asof and (r.get("mode") == "evening" or r.get("catch_up")):
+            new = ledger.renames if hasattr(ledger, "renames") else {}
+            gone = {new.get(s, s) for s in r.get("no_close") or []}
+            out[r["data_asof"]] = out[r["data_asof"]] & gone if r["data_asof"] in out else gone
+    return {d: s for d, s in out.items() if s}
 
 
 def _closes_text(days: list[str]) -> str:
@@ -711,6 +730,12 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
 
     n_ranked = sum(1 for r in ranked if r["rank"] is not None)
     min_u = int(model.get("min_universe_for_buy", 100))
+    if weekly and n_ranked < min_u:
+        # last audit 1 (LA03-7): a check that can rank nothing is no check. The rank sells of the one before stay, a later run of this
+        # close makes it (CODE-07), and the run list says that this one did not (weekly_check false)
+        weekly = False
+        notes.append(f"WEEKLY_CHECK_NOT_MADE: only {n_ranked} stocks could be ranked on the close of {asof} (at least {min_u}); the rank sells of the "
+                     "check before stay")
     prev = _prev_ranks(ledger_dir, asof)
     removed = {} if every else prices.universe_removed(ps.manifest.get("universe"))      # G141 (B2-3)
     stale_buy_reason = {"PAUSED": "PAUSED_NO_NEW_BUYS", "STALE_DATA": "STALE_DATA_NO_NEW_BUYS",
@@ -785,7 +810,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     start_value = float(model["paper_ledger"]["start_value_inr"])
     actions, orders, fills, to_persist, catch_up = [], [], [], [], None
     stopped = []                                    # LA12-5: waiting BUYs cancelled before the open
-    lost, late = [], {}                             # P12-1: closes no run recorded, and the stop-losses that fired on them
+    lost, late, late_now = [], {}, set()            # P12-1: closes no run recorded, and the stop-losses that fired on them; LA03-3
     no_slot = []                                    # 01-2: BUYs of a repeat run left out, the slots are taken
     data_gaps = []                                  # G033: this weekly check's data-gap WATCH DATA rows
     finished = (clock() if clock else now).astimezone(IST)
@@ -860,14 +885,15 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         make_up = model.get("ledger_catch_up_after_missed_evening") is True and mode in ("evening", "morning")
         unchecked = make_up and mode == "morning" and bool((store_check or {}).get("no_new_buys"))
         if make_up and not unchecked:
-            lost = missed_closes(ledger, calendar, asof)
-            late = rules.missed_stops(ctx, lost)
+            lost, by_price = missed_closes(ledger, calendar, asof), late_prices(ledger, asof)
+            late = rules.missed_stops(ctx, lost, {d: s for d, s in by_price.items() if d < asof})
+            late_now = by_price.get(asof, set()) - set(rules.without_close(state, ps, asof))
         actions, orders = rules.decide({**ctx, "missed_stops": late})
         if persist and mode in ("evening", "morning"):
             # fills of earlier orders are observed opens (date <= asof): either run may record them, once
             catch_up = missed_evening_run(mode, weekly, ledger, asof) if make_up and not unchecked else None
             to_persist = fills + orders_to_record(mode, orders, ledger, finished, holidays, catch_up=catch_up,
-                                                  fills=fills, sell_rules=sr, skipped=no_slot)
+                                                  fills=fills, sell_rules=sr, skipped=no_slot, late=late_now)
             if no_slot:
                 notes.append("RERUN_BUY_NOT_RECORDED: " + ", ".join(o["symbol"] for o in no_slot) + f" - an earlier run "
                              f"already recorded orders on the close of {asof} and they fill the model's free slots (01-2)")
@@ -884,8 +910,10 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             f"{len(new_orders)} paper order(s) recorded by this {mode} run at {finished:%Y-%m-%d %H:%M} IST; they fill "
             f"at the {' / '.join(fill_at)} open, the next open after recording (model portfolio, branch "
             "paper-ledger; S9 never back-dated)."
-            + (" Catch-up: no evening run recorded on this close." if any(e.get("catch_up") and e["signal_date"] == asof
-                                                                          for e in new_orders) else "")
+            + (f" Catch-up: {catch_up if 'made no' in catch_up else 'no evening run recorded on this close'}." if catch_up and any(e.get("catch_up") and e["signal_date"] == asof
+                                                                                       for e in new_orders) else "")
+            + (f" Late price: {', '.join(came)[:60]}." if (came := sorted({e["symbol"] for e in new_orders if str(e.get("catch_up") or "").startswith(rules.LATE_PRICE)}))
+               else "")
             + (f" {len(no_slot)} BUY(s) not recorded: no free slot." if no_slot else ""))
     else:
         valid["paper_orders_session"] = None
@@ -920,9 +948,10 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         notes.extend(f"PAPER_BUY_CANCELLED: {e['symbol']}: {e['reason']}" for e in stopped)
     if ledger is not None and persist and mode in ("evening", "morning"):
         # P12-1 (D250): a lost evening run is said on the page and in the log, also when nothing had to be sold
+        hit = sorted(s for s, x in late.items() if x["why"] == rules.NO_RUN)
         said = lost and (f"No evening run was recorded on {_closes_text(lost)}: the stop-losses of "
                          f"{'that close' if len(lost) == 1 else 'those closes'} were checked now, "
-                         f"{(', '.join(sorted(late)) if len(late) < 4 else f'{len(late)} stocks') or 'none'} hit.")
+                         f"{(', '.join(hit) if len(hit) < 4 else f'{len(hit)} stocks') or 'none'} hit.")
         if unchecked:
             wait = missed_closes(ledger, calendar, asof) + ([asof] if missed_evening_run(mode, weekly, ledger, asof) else [])
             said = wait and f"No evening run was recorded on {_closes_text(wait)}: its sells wait for a checked price store."
@@ -931,6 +960,16 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             valid["paper_orders_note"] = (text if len(text) <= 300 else text.replace(
                 " (model portfolio, branch paper-ledger; S9 never back-dated)", ""))[:300]
             notes.append("LOST_EVENING_RUN: " + said)
+    if ledger is not None and weekly and mode != "evening" and not nnb and not catch_up and any(a["action"] == "BUY" for a in actions):
+        # last audit 1 (LA03-9): the buys of the week are decided by the evening run of its last close (D250 (6)); blocked then = lost, and said
+        mine = [r for r in (ledger.anchor or {}).get("runs") or [] if isinstance(r, dict) and r.get("data_asof") == asof
+                and (r.get("mode") == "evening" or r.get("catch_up")) and r.get("weekly_check") is not False]
+        if mine and all(r.get("buys_blocked") for r in mine):
+            codes = mine[-1]["buys_blocked"]
+            why = "; ".join(tl.BLOCK_TEXT.get(c, c) for c in codes[:2]) + (f" and {len(codes) - 2} more" if len(codes) > 2 else "")
+            text = f"The paper portfolio buys nothing this week: new buys were blocked at its weekly check on the close of {asof} ({why})."
+            valid["paper_orders_note"] = (text + " " + valid["paper_orders_note"] if new_orders else text)[:300]
+            notes.append("WEEKLY_BUYS_LOST: " + text)
     if valid["reason"] == "MARKET_HOURS":
         for a in actions:
             a["execute_at"] = f"today {valid['session_date']} at live prices (market open; signal close {asof})"
@@ -951,7 +990,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         asof, "its part of the list failed the list's own check, so it was left out") if "algo" in leave_out else _algo_section(
         ps=ps, asof=asof, scored=algo_scored, universe=in_500, meta=meta, model=model, regime_state=reg["state"],
         nnb=nnb, paused=paused, flags_by=flags_by, price_flags=price_flags, ledger_dir=ledger_dir, mode=mode,
-        persist=persist, label=label, stats_file=algo_stats_file, data_gate=data_gate, removed=removed)
+        persist=persist, label=label, stats_file=algo_stats_file, data_gate=data_gate, removed=removed,
+        prev_algo=(prev_doc or {}).get("algo"))
     notes += [f"ALGO_FILE_DAMAGED: {why}; it is not written over (README section 5)" for why in status["algo_engine"].get("damaged_files") or []]
 
     # ---------- 8. side files ----------
@@ -983,6 +1023,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                          "orders": sum(1 for e in to_persist if e["event"] == "ORDER"),
                          "fills": sum(1 for e in to_persist if e["event"] != "ORDER"),
                          **note,
+                         **({"no_close": gone} if (mode == "evening" or catch_up) and (gone := rules.without_close(state, ps, asof)) else {}),
+                         **({"buys_blocked": list(nnb)} if nnb and weekly and (mode == "evening" or catch_up) else {}),
                          **({"catch_up": True} if catch_up or any(e.get("catch_up") for e in to_persist) else {})})
             # Batch O (O.8): the MODEL portfolio's value on this close, for the daily ledger tag (engine/ops/
             # ledger_tag.py). None when one position cannot be valued (never a guess).
@@ -993,7 +1035,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                 "runs": runs[-led.ANCHOR_RUNS_KEPT:],
                                 "note": "Paper ledger anchor (MODEL portfolio only): a ledger shorter than `events`, "
                                         "or whose line `events` has another hash, is refused (LEDGER_INVALID)."}
-    if (mode in ("morning", "weekly") or weekly) and persist:
+    if (mode in ("morning", "weekly") or weekly) and persist and n_ranked < min_u:
+        notes.append(f"RANK_FILE_NOT_WRITTEN: only {n_ranked} stocks could be ranked on the close of {asof}")       # LA03-7
+    elif (mode in ("morning", "weekly") or weekly) and persist:
         # P12-2 (D250): the evening run of the week's last close stores its ranks too, so the check does not hang on Monday's list
         side[f"ranks/{asof}.json"] = {"asof": asof, "ranks": {r["symbol"]: r["rank"] for r in ranked if r["rank"]},
                                       "no_rank": sorted(r["symbol"] for r in watch if r["rank"] is None
@@ -1001,6 +1045,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     if mode == "weekly" and persist and "LEDGER_INVALID" in nnb:
         # audit 1 (P3-7): a weekly file of an empty portfolio would look real and start the count of weeks without data again
         notes.append("WEEKLY_FILE_NOT_WRITTEN: the paper ledger failed its check")
+    elif mode == "weekly" and persist and not weekly:
+        # last audit 1 (LA03-6): without the week's last close there was no check, and the count of weeks with a data gap must not start again
+        notes.append(f"WEEKLY_FILE_NOT_WRITTEN: no weekly check was made on the close of {asof}")
     elif mode == "weekly" and persist:
         state_now = led.replay((ledger.current() if ledger else []) + fills, start_value, income=income)
         total, _ = rules.nav(state_now, ps, asof)
@@ -1627,7 +1674,7 @@ def _lists_flag(asof: str) -> str | None:
 
 
 def _algo_section(*, ps, asof, scored, universe, meta, model, regime_state, nnb, paused, flags_by, price_flags,
-                  ledger_dir, mode, persist, label, stats_file=None, data_gate=None, removed=None):
+                  ledger_dir, mode, persist, label, stats_file=None, data_gate=None, removed=None, prev_algo=None):
     """latest.json `algo` (W5, engine/algo/live.py). Same screen as the rank model: only symbols that passed its
     liquidity screen and price gates (incl. S4) can signal; a DEMERGER_UNADJUSTED_REVIEW flag blocks an algo BUY
     like a rank BUY (S12), and so does UNIVERSE_REMOVED_PENDING_REVIEW (AS-41, G141; removed = prices.universe_removed;
@@ -1644,10 +1691,8 @@ def _algo_section(*, ps, asof, scored, universe, meta, model, regime_state, nnb,
                 stats_err = f"{sp.name} missing: no strategy can pass its screen (run engine/algo/algo_backtest.py)"
         except (OSError, ValueError) as e:
             stats_err = f"{sp.name} unreadable ({type(e).__name__}): no strategy can pass its screen"
-        open_doc = open_err = sub_doc = sub_err = None
-        if ledger_dir is not None:                   # audit 1 (P5-3): a damaged file is no empty file
-            open_doc, open_err = algo_live.load_ledger_file(Path(ledger_dir) / algo_live.OPEN_FILE, algo_live.OPEN_SCHEMA)
-            sub_doc, sub_err = algo_live.load_ledger_file(Path(ledger_dir) / algo_live.SUBLEDGER_FILE, algo_live.SL.SCHEMA)
+        # audit 1 (P5-3): a damaged file is no empty file
+        open_doc, open_err, sub_doc, sub_err = algo_live.load_ledger_files(ledger_dir) if ledger_dir is not None else (None,) * 4
         levels = {}
         for sym, rows in (flags_by or {}).items():
             levels[sym] = "CONFIRMED" if any(r.get("level") == "CONFIRMED" for r in rows) else "SUSPECTED"
@@ -1666,10 +1711,11 @@ def _algo_section(*, ps, asof, scored, universe, meta, model, regime_state, nnb,
                               red_flags=levels, extra_blocks=extra, open_doc=open_doc, mode=mode, persist=persist,
                               label=label, stats=stats, stats_error=stats_err, subledger_doc=sub_doc,
                               renames=led.rename_map(universe), lists_flag=_lists_flag(asof), open_error=open_err,
-                              subledger_error=sub_err)
+                              subledger_error=sub_err, prev_algo=prev_algo)
         if data_gate is not None and out[0].get("strategies"):
             _add_outside_exits(out[0], out[2], ps=ps, asof=asof, inside={r["symbol"] for r in scored},
                                universe=universe, data_gate=data_gate, model=model, bcfg=bcfg, paused=paused, label=label)
+            algo_live.add_exits(out[0], out[1], [r for r in out[0]["signals"] if r.get("outside_screen")], ps.calendar(list(universe)))
         return out
     except Exception as e:  # noqa: BLE001 - fail closed, never stop the daily run
         return algo_live.not_available(asof, f"algo engine error: {type(e).__name__}: {e}")

@@ -56,6 +56,8 @@
    "stock_news.symbols",
    "algo.signals",
    "algo.open_signals",
+   "algo.closed_signals",
+   "algo.exit_signals",
    "algo.exit_not_checked",
    "sell_rules",
    "pipeline_status.sources.engine_mode.weekly_check",
@@ -760,21 +762,21 @@
          "object",
          "null"
         ],
-        "description": "Backtest stats of the strategy (engine/config/algo_stats.json, one fill variant). Batch 6A.5: every number states its basis (basis). BUY: trades, win_rate_pct, avg_win_pct, avg_loss_pct, profit_factor, expectancy_inr (per trade, after costs, pre-tax, on the Rs 10 lakh notional), expectancy_pct, trades_per_year, exposure_pct, cagr_pct_pre_tax, cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr, last_12m_return_pct (pre-tax), vs_benchmark (pre-tax excess over the NIFTY 50 TRI), excess_return_pct_post_tax (post-tax excess; from the stats file's field, else its post-tax comparison vs_benchmark_post_tax, else derived from its own end value over the post-tax curve's first value only when the comparison spans exactly the stats window (G127) - excess_post_tax_source says which; null otherwise, never a guess), basis. EXIT: events (the sample count), mean_fwd_return_pct, mean_universe_pct, mean_excess_pct (mean 20-session return relative to the eligible universe), share_below_universe_pct, horizon_sessions, last_12m_mean_excess_pct, last_12m_events, min_events, enough_events / last_12m_enough_events (false = too few events: below min_events), basis. RN-3 (G153, Jay S10): a BUY row may carry losing_streak {trades, losses, max_losing_streak (longest run of losing trades, net <= 0 after costs, in exit order), p95_losing_streak (95th percentile of the longest run over `draws` seeded random orders of the same trades), draws, seed, method} - the yardstick of the paper sub-ledger's streak alarm."
+        "description": "Backtest stats of the strategy (engine/config/algo_stats.json, one fill variant). Batch 6A.5: every number states its basis (basis). BUY: trades, win_rate_pct, avg_win_pct, avg_loss_pct, profit_factor, expectancy_inr (per trade, after costs, pre-tax, on the Rs 10 lakh notional), expectancy_pct, trades_per_year, exposure_pct, cagr_pct_pre_tax, cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr, last_12m_return_pct (pre-tax), last_12m_without_interest_pct (the same without the interest on idle cash: the 12-month mark, D273; null in an older stats file), vs_benchmark (pre-tax excess over the NIFTY 50 TRI), excess_return_pct_post_tax (post-tax excess; from the stats file's field, else its post-tax comparison vs_benchmark_post_tax, else derived from its own end value over the post-tax curve's first value only when the comparison spans exactly the stats window (G127) - excess_post_tax_source says which; null otherwise, never a guess), basis. EXIT: events (the sample count), mean_fwd_return_pct, mean_universe_pct, mean_excess_pct (mean 20-session return relative to the eligible universe), share_below_universe_pct, horizon_sessions, last_12m_mean_excess_pct, last_12m_events, min_events, enough_events / last_12m_enough_events (false = too few events: below min_events), basis. RN-3 (G153, Jay S10): a BUY row may carry losing_streak {trades, losses, max_losing_streak (longest run of losing trades, net <= 0 after costs, in exit order), p95_losing_streak (95th percentile of the longest run over `draws` seeded random orders of the same trades), draws, seed, method} - the yardstick of the paper sub-ledger's streak alarm."
        },
        "stats_vwap": {
         "type": [
          "object",
          "null"
         ],
-        "description": "Backtest stats of the strategy (engine/config/algo_stats.json, one fill variant). Batch 6A.5: every number states its basis (basis). BUY: trades, win_rate_pct, avg_win_pct, avg_loss_pct, profit_factor, expectancy_inr (per trade, after costs, pre-tax, on the Rs 10 lakh notional), expectancy_pct, trades_per_year, exposure_pct, cagr_pct_pre_tax, cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr, last_12m_return_pct (pre-tax), vs_benchmark (pre-tax excess over the NIFTY 50 TRI), excess_return_pct_post_tax (post-tax excess; from the stats file, or derived from its own end value and capital over the same window - excess_post_tax_source says which; null when neither is possible), basis. EXIT: events (the sample count), mean_fwd_return_pct, mean_universe_pct, mean_excess_pct (mean 20-session return relative to the eligible universe), share_below_universe_pct, horizon_sessions, last_12m_mean_excess_pct, last_12m_events, min_events, enough_events / last_12m_enough_events (false = too few events: below min_events), basis."
+        "description": "Backtest stats of the strategy (engine/config/algo_stats.json, one fill variant). Batch 6A.5: every number states its basis (basis). BUY: trades, win_rate_pct, avg_win_pct, avg_loss_pct, profit_factor, expectancy_inr (per trade, after costs, pre-tax, on the Rs 10 lakh notional), expectancy_pct, trades_per_year, exposure_pct, cagr_pct_pre_tax, cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr, last_12m_return_pct (pre-tax), last_12m_without_interest_pct (the same without the interest on idle cash: the 12-month mark, D273; null in an older stats file), vs_benchmark (pre-tax excess over the NIFTY 50 TRI), excess_return_pct_post_tax (post-tax excess; from the stats file, or derived from its own end value and capital over the same window - excess_post_tax_source says which; null when neither is possible), basis. EXIT: events (the sample count), mean_fwd_return_pct, mean_universe_pct, mean_excess_pct (mean 20-session return relative to the eligible universe), share_below_universe_pct, horizon_sessions, last_12m_mean_excess_pct, last_12m_events, min_events, enough_events / last_12m_enough_events (false = too few events: below min_events), basis."
        },
        "evidence": {
         "type": [
          "object",
          "null"
         ],
-        "description": "Additive (G067, OH-5): the R1 evidence bar of the strategy (register R1, Jay 10 Dec 2026) from engine/config/algo_stats.json strategies.<id>.evidence - BUY: monthly excess of the post-tax next_open curve vs the NIFTY 50 TRI; EXIT: monthly mean of (universe - stock) 20-session forward return after the signal. Fields: status (OK | NOT_COMPUTED with reason), label (Actionable (passed evidence bar) | Insufficient history | Information only), effect (information only: the row's status is the algo.json activation rule's, never this label), basis, months, years, t_stat, t_needed, dsr (deflated Sharpe, every trial counted: n_trials), sharpe_per_month, sr0, placebo_percentile (null when the placebo runs were not made) and placebo_runs, bootstrap_range_yearly_excess {lo, hi, level, block}, mean_excess_annual, years_beaten_share, max_single_year_share, min_track_record_years, tier (D45), tests (each test true / false), placebos_reused_from_cache, source. Null for a stats file written before OH-5."
+        "description": "Additive (G067, OH-5): the R1 evidence bar of the strategy (register R1, Jay 10 Dec 2026) from engine/config/algo_stats.json strategies.<id>.evidence - BUY: monthly excess of the post-tax next_open curve vs the NIFTY 50 TRI; EXIT: monthly mean of (universe - stock) 20-session forward return after the signal. Fields: status (OK | NOT_COMPUTED with reason), label (Actionable (passed evidence bar) | Insufficient history | Information only), effect (information only: the row's status is the algo.json activation rule's, never this label), basis, months, years, t_stat, t_needed, dsr (deflated Sharpe, every trial counted: n_trials), sharpe_per_month, sr0, placebo_percentile (null when the placebo runs were not made) and placebo_runs, placebo_pass_share_pct (BUY: how many of 100 such runs pass the same screen, LA05-12), bootstrap_range_yearly_excess {lo, hi, level, block}, mean_excess_annual, years_beaten_share, max_single_year_share, min_track_record_years, tier (D45), tests (each test true / false), placebos_reused_from_cache, source. Null for a stats file written before OH-5."
        },
        "research": {
         "type": "boolean",
@@ -1096,7 +1098,7 @@
     },
     "closed_signals": {
      "type": "array",
-     "description": "Optional (audit 1, P5-2): tracked signals closed more than 10 and at most 250 sessions ago, in short. Not listed on the page; a holding that was bought on that signal (algo_strategy, signal_at <= buy date <= since) keeps its SELL until it is sold.",
+     "description": "Optional (audit 1, P5-2): tracked signals closed more than 10 and at most 250 sessions ago, in short. Not listed on the page; a holding that was bought on that signal (algo_strategy; of several the newest from before the buying day, LA05-1) keeps its SELL until it is sold.",
      "items": {
       "type": "object",
       "required": [
@@ -1125,6 +1127,30 @@
        "signal_at": {
         "type": "string",
         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "since": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       }
+      }
+     }
+    },
+    "exit_signals": {
+     "type": "array",
+     "description": "Optional (last audit 1, LA05-2): the newest exit signal of a passed exit rule on each stock, at most 250 sessions old. Not listed on the page; a holding marked with algo_strategy and bought on or before that day keeps its SELL until it is sold. Absent = an older file.",
+     "items": {
+      "type": "object",
+      "required": [
+       "symbol",
+       "strategy",
+       "since"
+      ],
+      "properties": {
+       "symbol": {
+        "type": "string"
+       },
+       "strategy": {
+        "type": "string"
        },
        "since": {
         "type": "string",

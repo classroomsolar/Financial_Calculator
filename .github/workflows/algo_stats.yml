@@ -5,7 +5,7 @@
 # "Information only" until this job runs again - a missed run is visible, never silent.
 # G067 (OH-5): the run also computes the R1 evidence bar of every strategy (t-stat, deflated Sharpe with every trial
 # counted, placebo percentile vs 100 seeded random-entry runs per strategy, bootstrap range, per-year, tier) - shown on
-# the Algo Lab, information only. Placebos are re-run only when algo.json, the window's end month or the store
+# the Algo Lab, information only. Placebos are re-run only when algo.json, the window's last day or the store
 # manifest changes (cache key in algo_stats.json evidence.placebos). Minutes (measured 18 Dec 2026 on a 2-CPU
 # sandbox, real store): backtest 35 s; 20 placebos per strategy on 2 workers 42 s -> 100 about 3.5 min; the whole job
 # about 7 minutes, under the 15-minute limit of the step 12 decision.

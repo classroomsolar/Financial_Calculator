@@ -490,7 +490,7 @@
    "max_position_weight_pct": 10.0,
    "rule": "shares = floor(capital x risk_per_trade_pct / 100 / risk_per_share), risk_per_share = entry - stop; capped so shares x entry <= capital x max_position_weight_pct / 100 and by free cash. The browser computes Jay's quantity from his private profile (algo.capital_inr); latest.json carries no quantity."
   },
-  "activation_rule": "A BUY strategy is ACTIVE only if, on the next_open fill variant after costs over the whole backtest window: expectancy per trade > 0, profit factor >= 1.2, at least 60 closed trades, max drawdown no worse than 35% (post-tax equity curve), and the last-12-months net return > 0 (after costs, pre-tax). Otherwise INFORMATION_ONLY. An EXIT/avoid strategy is ACTIVE only if, over at least 60 events, the average 20-session return after the signal (next open to the 20th close) is below that of the eligible universe on the same dates, both over the whole window and over the last 12 months; otherwise INFORMATION_ONLY.",
+  "activation_rule": "A BUY strategy is ACTIVE only if, on the next_open fill variant after costs over the whole backtest window: expectancy per trade > 0, profit factor >= 1.2, at least 60 closed trades, max drawdown no worse than 35% (post-tax equity curve), and the last-12-months net return without the interest on idle cash > 0 (after costs, pre-tax). Otherwise INFORMATION_ONLY. An EXIT/avoid strategy is ACTIVE only if, over at least 60 events, the average 20-session return after the signal (next open to the 20th close) is below that of the eligible universe on the same dates, both over the whole window and over the last 12 months; otherwise INFORMATION_ONLY.",
   "fill_variants": {
    "next_open": "default: buy and sell at the open of session T+1 (adjusted open)",
    "vwap": "Jay 9 Dec 2026: buy and sell at the VWAP of session T+1 (traded_value / volume, raw store) - models Jay ordering during the day from the ~10:40 list"
@@ -529,6 +529,7 @@
      "max_drawdown_pct_post_tax": -20.0,
      "tax_paid_inr": 50000.0,
      "last_12m_return_pct": 5.0,
+     "last_12m_without_interest_pct": 3.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -554,7 +555,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -583,6 +585,7 @@
      "max_drawdown_pct_post_tax": -20.0,
      "tax_paid_inr": 50000.0,
      "last_12m_return_pct": 5.0,
+     "last_12m_without_interest_pct": 3.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -608,7 +611,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -694,6 +698,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -719,7 +724,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -748,6 +754,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -773,7 +780,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -825,6 +833,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -850,7 +859,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -879,6 +889,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -904,7 +915,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -956,6 +968,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -981,7 +994,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -1010,6 +1024,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -1035,7 +1050,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -1087,6 +1103,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -1112,7 +1129,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -1141,6 +1159,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -1166,7 +1185,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -1218,6 +1238,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -1243,7 +1264,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -1272,6 +1294,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -1297,7 +1320,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -1349,6 +1373,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -1374,7 +1399,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -1403,6 +1429,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -1428,7 +1455,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -1480,6 +1508,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -1505,7 +1534,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -1534,6 +1564,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -1559,7 +1590,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -1611,6 +1643,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -1636,7 +1669,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -1665,6 +1699,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -1690,7 +1725,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -1742,6 +1778,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -1767,7 +1804,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -1796,6 +1834,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -1821,7 +1860,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -1873,6 +1913,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -1898,7 +1939,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -1927,6 +1969,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -1952,7 +1995,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -2004,6 +2048,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -2029,7 +2074,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -2058,6 +2104,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -2083,7 +2130,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -2132,6 +2180,7 @@
      "max_drawdown_pct_post_tax": -20.0,
      "tax_paid_inr": 50000.0,
      "last_12m_return_pct": 5.0,
+     "last_12m_without_interest_pct": 3.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -2157,7 +2206,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -2186,6 +2236,7 @@
      "max_drawdown_pct_post_tax": -20.0,
      "tax_paid_inr": 50000.0,
      "last_12m_return_pct": 5.0,
+     "last_12m_without_interest_pct": 3.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -2211,7 +2262,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -2263,6 +2315,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -2288,7 +2341,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -2317,6 +2371,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -2342,7 +2397,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -2395,6 +2451,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -2420,7 +2477,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -2449,6 +2507,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -2474,7 +2533,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -2527,6 +2587,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -2552,7 +2613,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -2581,6 +2643,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -2606,7 +2669,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -2659,6 +2723,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -2684,7 +2749,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -2713,6 +2779,7 @@
      "max_drawdown_pct_post_tax": -38.0,
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
+     "last_12m_without_interest_pct": -4.5,
      "vs_benchmark": {
       "index": "Nifty 50 TRI",
       "kind": "TRI",
@@ -2738,7 +2805,8 @@
       "cagr_pct_pre_tax": "pre-tax, after costs",
       "cagr_pct_post_tax": "post-tax, after costs",
       "max_drawdown_pct_post_tax": "post-tax, after costs",
-      "last_12m_return_pct": "pre-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs, with the interest on idle cash",
+      "last_12m_without_interest_pct": "pre-tax, after costs, without the interest on idle cash: the figure the 12-month mark reads (D273)",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
      },
@@ -3118,6 +3186,13 @@
    "active_strategies": 4,
    "open_valid": 1
   },
+  "exit_signals": [
+   {
+    "symbol": "SMPL_TAU",
+    "strategy": "trend_break",
+    "since": "2026-12-02"
+   }
+  ],
   "exit_not_checked": [
    {
     "symbol": "SMPL_OMEGA",
@@ -17761,7 +17836,7 @@
    "algo": {
     "available": true,
     "source": "audit of 9 Dec 2026, finding BT-02 (PROJECT_MASTER section 7.1); activation rule: engine/config/algo.json (design choice 9 Dec 2026, W5)",
-    "line": "'Passed screen (not proven)' (internal status ACTIVE) means the strategy passed the activation screen on the backtest window after costs. It is not proof of an edge. Random entries pass the same screen 15-55% of the time. Algo signals are research only (Algo Lab page) and are not part of Today's list."
+    "line": "'Passed screen (not proven)' (internal status ACTIVE) means the strategy passed the activation screen on the backtest window after costs. It is not proof of an edge. Algo signals are research only (Algo Lab page) and are not part of Today's list."
    },
    "checks": "The checks are facts about the stock and the data on the signal close - not a probability of profit and not a forecast. A pill can only warn or block; nothing upgrades a row."
   },

@@ -1833,6 +1833,24 @@ test('Algo exits not checked on a stock you hold: a note, WATCH only for a row y
   assert.deepEqual(W.algoNotCheckedAlerts({ id: 'T' }, algo), []); assert.deepEqual(W.algoNotCheckedAlerts({ id: 'S' }, null), []); assert.deepEqual(W.algoNotCheckedAlerts({ id: 'S' }, { exit_not_checked: 'x' }), []);
 });
 
+test('last audit 1, Block 6: a marked row is judged by the signal it was bought on, and says so when nothing is watched', () => {
+  const sig = (signal_at, state, since, more) => ({ symbol: 'S', strategy: 'donchian_55', state, signal_at, since: since || signal_at, blocked_by: [], ...more });
+  const algo = (...open_signals) => ({ status: 'OK', signals: [], open_signals, open_signals_status: { status: 'ok' } });
+  const row = { id: 'S', algo_strategy: 'donchian_55', buy_date: '2026-12-24' };
+  const two = [sig('2026-12-15', 'VALID'), sig('2026-12-23', 'STOPPED', '2026-12-30')];
+  assert.equal(W.algoOwnSignal(two, 'S', 'donchian_55', '2026-12-24'), two[1]);
+  assert.equal(W.algoOwnSignal(two, 'S', 'donchian_55', '2026-12-31'), two[0]);                     // the newer one was over before he bought
+  assert.equal(W.holdingVerdict(W.algoPositionAlerts(row, algo(...two), '2026-12-31')).verdict, 'SELL');
+  // a day without a price: only the row that was bought on that signal hears of it
+  const gap = algo(sig('2026-12-15', 'VALID', null, { blocked_by: ['DATA_CHECK'], state_reason: 'DATA: no price' }), sig('2026-12-23', 'VALID'));
+  assert.deepEqual(W.algoNotCheckedAlerts(row, gap), []);
+  assert.match(W.algoNotCheckedAlerts({ ...row, buy_date: '2026-12-16' }, gap)[0].text, /DATA: no price/);
+  const none = W.algoNotCheckedAlerts(row, algo());
+  assert.match(none[0].text, /No stop, target or time limit is watched/);
+  assert.equal(W.holdingVerdict(none).verdict, 'WATCH');
+  assert.deepEqual(W.algoNotCheckedAlerts({ id: 'S' }, algo()), []);                                // not marked: nothing
+});
+
 // ---------- batch B8 part 1 (audit 22 Dec 2026) ----------
 test('AS-54: a dated constant is EXPIRED from the day after its end date, whatever the file said when it was built', () => {
   const ppf = { value: 0.071, effective_from: '2026-10-01', status: 'SECONDARY', valid_until: '2026-12-31', expired: false };

@@ -558,15 +558,20 @@ def _check_weekly_ranks(doc) -> list[str]:
     """P12-2 (D250): weekly_ranks = the ranks of the last weekly check, on a list that is no weekly check itself. Its date is the
     last session of a week and not after the day of the list, its sale day the session after it; one place for each stock."""
     from decision import calendar as cal
-    w = doc.get("weekly_ranks")
+    w, src = doc.get("weekly_ranks"), ((doc.get("pipeline_status") or {}).get("sources") or {}).get("weekly_ranks") or {}
     if not isinstance(w, dict):
-        return []
+        return ["FAIL weekly_ranks is not in the file though its source says ok (LA03-8)"] if src.get("status") == "ok" else []
     errors, day, hol = [], w.get("date"), cal.load_holidays()
     weekly = (((doc.get("pipeline_status") or {}).get("sources") or {}).get("engine_mode") or {}).get("weekly_check")
     if weekly is True:
         errors.append("FAIL weekly_ranks on a list that is the weekly check itself (its own ranks count)")
     if not _date_ok(day) or not cal.is_week_end_session(day, hol) or day > str(doc.get("generated_at_ist") or "")[:10]:
         return errors + [f"FAIL weekly_ranks.date {day!r} is not the last session of a week up to the day of the list (D40)"]
+    t, v = doc.get("todays_list") or {}, doc.get("actions_valid_from") or {}
+    if _date_ok(v.get("session_date")) and "weekly_check_missed" in t and not t["weekly_check_missed"]:
+        last = cal.week_end_on_or_before(dt.date.fromisoformat(v["session_date"]) - dt.timedelta(days=1), hol).isoformat()
+        if day < last:                                    # LA03-8: an older check is named as the reason, never silent
+            errors.append(f"FAIL weekly_ranks.date {day} is older than the last weekly check {last}, and the list does not say so")
     if w.get("sale_day") != cal.next_session(day, hol).isoformat():
         errors.append(f"FAIL weekly_ranks.sale_day {w.get('sale_day')!r} is not the session after {day}")
     ranks, none = w.get("ranks") or {}, w.get("no_rank") or []
@@ -1092,9 +1097,9 @@ def _check_published_constants(doc) -> list[str]:
             errors.append("FAIL published_rates tax_constants.dated_periods differ from engine/config/costs_tax.json")
     t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else None
     if t is not None:
-        said = tl.honesty_block(tl.load_verdict())                 # as written, or after the text redaction of the run
+        said = tl.honesty_block(tl.load_verdict(), doc.get("algo"))                 # as written, or after the text redaction of the run
         if t.get("honesty") not in (said, latest21.sanitize(said, latest21.TEXT_LIMITS)):
-            errors.append("FAIL todays_list.honesty differs from engine/config/backtest_verdict.json")
+            errors.append("FAIL todays_list.honesty differs from engine/config/backtest_verdict.json and the algo part")
         if not (t.get("rules") or {}).get("hard_rules"):
             errors.append("FAIL todays_list.rules.hard_rules is empty (the list must print its hard rules)")
     return errors
@@ -1142,7 +1147,7 @@ def _check_actions_and_flags(doc) -> list[str]:
             if own is not None and abs(own - close) > 0.0051 and a.get("signal_at") == f"close {doc.get('data_asof')}":
                 errors.append(f"FAIL {p}: the stop-loss names a close of {close}, its watchlist row says {own}")
             day = str(a.get("signal_at") or "")[6:]
-            if day != str(doc.get("data_asof")) and (day > str(doc.get("data_asof")) or f"on {day}; no evening run" not in str(a.get("reason"))):
+            if day != str(doc.get("data_asof")) and (day > str(doc.get("data_asof")) or not any(f"on {day}; {why}" in str(a.get("reason")) for why in ("no evening run", "the price of that day"))):      # LA03-3
                 errors.append(f"FAIL {p}: a stop-loss of the close of {day or 'no day'} on a list of {doc.get('data_asof')}, without its reason")
             # both prices are printed with 2 decimals: half a paisa each way matters on a low-priced stock
             if stop is not None and base > 0 and 100 * (1 - close / base) < stop - 0.02 - 1.0 / base:
@@ -1342,11 +1347,29 @@ def _check_ranks_and_labels(doc) -> list[str]:
         for k in ("quality_pct", "momentum_pct"):
             if comp.get(k) is not None and not (_num(comp[k]) is not None and 0 <= comp[k] <= 1):
                 errors.append(f"FAIL watchlist {sym}: {k} {comp[k]} is not a percentile from 0 to 1")
+        errors += _two_copies(w, comp, model)
     for a, b in zip(still, still[1:]):
         ca, cb = (_num((x.get("components") or {}).get("composite")) for x in (a, b))
         if (_num(a.get("score")) or 0) < (_num(b.get("score")) or 0) or (None not in (ca, cb) and ca < cb):
             errors.append(f"FAIL watchlist: {a.get('symbol')} (rank {a['rank']}) scores below {b.get('symbol')} (rank "
                           f"{b['rank']})")
+    return errors
+
+
+def _two_copies(w, comp, model) -> list[str]:
+    """Last audit 1 (LA03-8): what a ranked row says twice must agree: the composite and its two percentiles (S1), the rank and the
+    200-day average in the triage inputs the browser reads, and the same in the row itself."""
+    errors, sym = [], w.get("symbol")
+    wt = model.get("weights") or {}
+    c, q, m = (_num(comp.get(k)) for k in ("composite", "quality_pct", "momentum_pct"))
+    if comp.get("rank_method") == "percentile" and None not in (c, q, m, _num(wt.get("quality")), _num(wt.get("momentum"))) \
+            and not _num(wt.get("low_vol")) and not _num(wt.get("news")) and abs(c - (wt["quality"] * q + wt["momentum"] * m)) > 2e-4:
+        errors.append(f"FAIL watchlist {sym}: composite {c} is not {wt['quality']:g} x quality_pct {q} + {wt['momentum']:g} x momentum_pct {m}")
+    t, p = w.get("triage_inputs") or {}, comp.get("price") or {}
+    if "rank" in t and t["rank"] != w["rank"]:
+        errors.append(f"FAIL watchlist {sym}: triage_inputs.rank {t['rank']} is not its rank {w['rank']}")
+    if isinstance(p.get("above_ema200"), bool) and "below_200dma" in t and t["below_200dma"] is not (not p["above_ema200"]):
+        errors.append(f"FAIL watchlist {sym}: triage_inputs.below_200dma {t['below_200dma']} does not fit price.above_ema200 {p['above_ema200']}")
     return errors
 
 
@@ -1451,6 +1474,12 @@ def _check_algo(doc, flagged, paused, nnb, state) -> list[str]:
     for i, o in enumerate(a.get("open_signals") or []):
         if o.get("state") == "VALID" and o.get("symbol") in flagged and not o.get("blocked_by"):
             errors.append(f"FAIL algo.open_signals[{i}] {o.get('symbol')}: red flag without blocked_by")
+    once = [(o.get("symbol"), o.get("strategy"), o.get("signal_at")) for o in a.get("open_signals") or []]           # LA05-1
+    if len(set(once)) != len(once):
+        errors.append("FAIL algo.open_signals: one signal stands twice")
+    gone = [x.get("symbol") for x in a.get("exit_signals") or []]                                                     # LA05-2
+    if len(set(gone)) != len(gone) or any(str(x.get("since")) > str(doc.get("data_asof")) for x in a.get("exit_signals") or []):
+        errors.append("FAIL algo.exit_signals: a stock stands twice, or a day is after the data date")
     errors += _check_algo_rn3(a, strat)
     return errors
 
@@ -2791,6 +2820,9 @@ def _check_valid_from(doc) -> list[str]:
         errors.append("FAIL actions_valid_from AFTER_CLOSE needs a finish after the planned 15:30 close and "
                       "session_date = the next open after the run")
     sig = v.get("signal_close")
+    from decision import calendar as cal
+    if _date_ok(sig) and planned != cal.next_session(sig, cal.load_holidays()):                        # LA03-8
+        errors.append(f"FAIL actions_valid_from.planned_session {planned} is not the session after the signal close {sig}")
     if sig is not None and sig != doc.get("data_asof"):
         errors.append(f"FAIL actions_valid_from.signal_close {sig} != data_asof {doc.get('data_asof')}")
     pos = v.get("paper_orders_session")

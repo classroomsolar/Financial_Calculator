@@ -26,7 +26,8 @@ def build(fx, d=None, **kw):
     d = d or data_for(fx["store"], fx)
     kw = {"open_doc": None, "mode": "evening", "persist": True, "asof": d.calendar[-1], **kw}
     return live.build(data=d, eligible=set(fx["syms"]), sectors=fx["sectors"], model=MODEL, bcfg=BCFG, regime_state="RISK_ON",
-                      no_new_buys=False, paused=False, red_flags={}, label="SYNTHETIC_TEST_ONLY", stats=STATS, **kw)
+                      no_new_buys=False, paused=False, red_flags={}, label="SYNTHETIC_TEST_ONLY",
+                      stats={**STATS, "data_window": {"to": kw["asof"]}}, **kw)
 
 
 def without(d, sym, days):
@@ -234,14 +235,15 @@ def test_p5_3_a_marked_holding_is_told_that_its_signal_could_not_be_checked():
     dam = {**ok, "open_signals_status": {"status": "failed", "error": "open_signals.json not readable"}}
     row = {"symbol": "CUB", "strategy": "ma_cross_20_50", "state": "VALID", "signal_at": "2026-09-17", "since": "2026-09-17",
            "blocked_by": ["DATA_CHECK"], "state_reason": "DATA: no price of 2026-12-29"}
-    pos = {"id": "CUB", "algo_strategy": "ma_cross_20_50"}
+    pos = {"id": "CUB", "algo_strategy": "ma_cross_20_50", "buy_date": "2026-09-18"}
 
     def codes(p, algo):
         return js(f"W.algoNotCheckedAlerts({json.dumps(p)},{json.dumps(algo)}).map(a=>[a.code,a.severity])")
-    assert codes(pos, ok) == [] and codes(pos, dam) == [["ALGO_EXIT_NOT_CHECKED", "WATCH"]]
+    assert codes(pos, {**ok, "open_signals": [{**row, "blocked_by": []}]}) == [] and codes(pos, dam) == [["ALGO_EXIT_NOT_CHECKED", "WATCH"]]
     assert codes(pos, {**ok, "open_signals": [row]}) == [["ALGO_EXIT_NOT_CHECKED", "WATCH"]]
     assert codes({"id": "CUB"}, dam) == [] == codes({"id": "CUB"}, {**ok, "open_signals": [row]})
-    assert codes({**pos, "algo_strategy": "gap_up_hold"}, {**ok, "open_signals": [row]}) == []
+    # last audit 1 (LA05-3): a marked row without a tracked signal of its own hears that nothing is watched, no longer silence
+    assert codes({**pos, "algo_strategy": "gap_up_hold"}, {**ok, "open_signals": [row]}) == [["ALGO_EXIT_NOT_CHECKED", "WATCH"]]
 
 
 # ---------------------------------------------------------------- P5-5: the review day counts in the daily run too

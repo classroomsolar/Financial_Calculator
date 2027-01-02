@@ -78,7 +78,7 @@ def _append(book: dict, ev: dict) -> dict:
 
 # ============================================================================ books
 def new_doc() -> dict:
-    return {"schema": SCHEMA, "last_asof": None, "written_by": None, "books": {},
+    return {"schema": SCHEMA, "last_asof": None, "written_by": None, "strategies": [], "books": {},
             "note": "Per-strategy PAPER sub-ledgers of the algo engine (engine/algo/subledger.py): model results of "
                     "each rule on a notional account, never Jay's holdings. Written by the evening run only."}
 
@@ -105,6 +105,9 @@ def load_checked(doc: dict | None) -> dict:
         raise ValueError(f"the stored paper books are not a {SCHEMA} file")
     if doc is not None and doc.get("last_asof") and not doc["books"]:
         raise ValueError(f"the stored file ran until {doc['last_asof']} but holds no paper book")
+    gone = sorted(set((doc or {}).get("strategies") or []) - set((doc or {}).get("books") or {}))
+    if gone:                                          # LA05-8: a book that ran is never started again at Rs 10 lakh
+        raise ValueError(f"the paper book of {', '.join(gone)} is gone from the stored file")
     out = copy.deepcopy(doc) if doc is not None else new_doc()
     for sid, b in (out.get("books") or {}).items():
         why = chain_ok(b.get("events") or [])
@@ -457,6 +460,7 @@ def advance(doc: dict | None, *, eng, cfg: dict, asof: str, hits: dict, costs: d
                     p.setdefault("data_check", f"the store has no price of {days[-1]} for this stock, the last one is of {last}")
     out["last_asof"] = asof
     out["written_by"] = mode
+    out["strategies"] = sorted(out["books"])          # LA05-8: every strategy that has a book here, also one that left algo.json
     return out
 
 

@@ -443,7 +443,7 @@ def _drop_audit_02(doc: dict, field: str, why: str, t: dict | None) -> None:
         for k in [k for k in doc if k not in known]:
             doc.pop(k)
     elif t is not None and field == "honesty":
-        t["honesty"] = tl_mod.honesty_block(tl_mod.load_verdict())
+        t["honesty"] = tl_mod.honesty_block(tl_mod.load_verdict(), doc.get("algo"))
     elif t is not None and field == "hard_rules":
         t["rules"]["hard_rules"] = list(tl_mod.HARD_RULES)
         _rehash_todays_list(doc)
