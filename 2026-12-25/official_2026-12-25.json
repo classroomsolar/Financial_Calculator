@@ -2,12 +2,12 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-25",
- "updated_at_ist": "2026-12-30T19:30:14+05:30",
+ "updated_at_ist": "2027-01-02T21:27:18+05:30",
  "counts": {
-  "items": 4,
+  "items": 5,
   "by_source": {
    "ibbi_public_announcements": 3,
-   "rbi_press_releases": 1
+   "rbi_press_releases": 2
   }
  },
  "items": [
@@ -52,6 +52,19 @@
   },
   {
    "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 24, 2026",
+   "link": "https://www.rbi.org.in/press-releases/money-market-operations-december-24-2026-645609",
+   "published_ist": "2026-12-25T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
    "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
    "source_kind": "official",
    "title": "Reserve Bank of India – Bulletin Weekly Statistical Supplement – Extract",
@@ -64,5 +77,5 @@
    "first_seen_ist": "2026-12-26T09:05:11+05:30"
   }
  ],
- "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
 }

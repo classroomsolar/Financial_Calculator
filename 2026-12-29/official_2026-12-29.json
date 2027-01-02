@@ -2,15 +2,28 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-29",
- "updated_at_ist": "2026-12-31T19:17:59+05:30",
+ "updated_at_ist": "2027-01-02T21:27:18+05:30",
  "counts": {
-  "items": 17,
+  "items": 18,
   "by_source": {
-   "rbi_press_releases": 11,
+   "rbi_press_releases": 12,
    "sebi_rss": 6
   }
  },
  "items": [
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Result of Yield/Price Based Auction of State Government Securities",
+   "link": "https://www.rbi.org.in/press-releases/result-yieldprice-based-auction-state-government-securities-645654",
+   "published_ist": "2026-12-29T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
   {
    "source": "sebi_rss",
    "source_name": "SEBI RSS (press releases, circulars, orders)",
@@ -233,5 +246,5 @@
    "first_seen_ist": "2026-12-29T19:22:17+05:30"
   }
  ],
- "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
 }

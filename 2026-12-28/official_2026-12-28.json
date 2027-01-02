@@ -2,12 +2,12 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-28",
- "updated_at_ist": "2026-12-30T19:30:14+05:30",
+ "updated_at_ist": "2027-01-02T21:27:18+05:30",
  "counts": {
-  "items": 18,
+  "items": 23,
   "by_source": {
    "ibbi_public_announcements": 1,
-   "rbi_press_releases": 11,
+   "rbi_press_releases": 16,
    "sebi_rss": 6
   }
  },
@@ -24,6 +24,71 @@
    "category": "public announcement of voluntary liquidation process",
    "subject": "NAVERA CREATIONS PRIVATE LIMITED",
    "first_seen_ist": "2026-12-29T19:22:17+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 25, 2026",
+   "link": "https://www.rbi.org.in/press-releases/money-market-operations-december-25-2026-645618",
+   "published_ist": "2026-12-28T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 26, 2026",
+   "link": "https://www.rbi.org.in/press-releases/money-market-operations-december-26-2026-645624",
+   "published_ist": "2026-12-28T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 27, 2026",
+   "link": "https://www.rbi.org.in/press-releases/money-market-operations-december-27-2026-645629",
+   "published_ist": "2026-12-28T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Overseas Direct Investment for November 2026",
+   "link": "https://www.rbi.org.in/press-releases/overseas-direct-investment-november-2026-645780",
+   "published_ist": "2026-12-28T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Overseas Direct Investment for October 2026",
+   "link": "https://www.rbi.org.in/press-releases/overseas-direct-investment-october-2026-645611",
+   "published_ist": "2026-12-28T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
   },
   {
    "source": "sebi_rss",
@@ -247,5 +312,5 @@
    "first_seen_ist": "2026-12-28T23:41:14+05:30"
   }
  ],
- "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
 }

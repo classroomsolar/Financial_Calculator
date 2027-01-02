@@ -2,12 +2,12 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-19",
- "updated_at_ist": "2026-12-29T19:22:17+05:30",
+ "updated_at_ist": "2027-01-02T21:27:18+05:30",
  "counts": {
-  "items": 6,
+  "items": 7,
   "by_source": {
    "ibbi_public_announcements": 5,
-   "rbi_press_releases": 1
+   "rbi_press_releases": 2
   }
  },
  "items": [
@@ -78,6 +78,19 @@
   },
   {
    "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "171st Special SLBC Meeting for the State of Rajasthan",
+   "link": "https://www.rbi.org.in/press-releases/171st-special-slbc-meeting-state-rajasthan-644495",
+   "published_ist": "2026-12-19T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
    "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
    "source_kind": "official",
    "title": "171 st Special SLBC Meeting for the State of Rajasthan",
@@ -90,5 +103,5 @@
    "first_seen_ist": "2026-12-20T10:22:29+05:30"
   }
  ],
- "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
 }

@@ -2,12 +2,12 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-18",
- "updated_at_ist": "2026-12-28T23:41:14+05:30",
+ "updated_at_ist": "2027-01-02T21:27:18+05:30",
  "counts": {
-  "items": 34,
+  "items": 35,
   "by_source": {
    "ibbi_public_announcements": 8,
-   "rbi_press_releases": 10,
+   "rbi_press_releases": 11,
    "sebi_rss": 16
   }
  },
@@ -115,6 +115,19 @@
    "category": "public announcement of voluntary liquidation process",
    "subject": "FERSA INDIA PRIVATE LIMITED",
    "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "626th Meeting of Central Board of the Reserve Bank of India",
+   "link": "https://www.rbi.org.in/press-releases/626th-meeting-central-board-reserve-bank-india-644496",
+   "published_ist": "2026-12-18T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
   },
   {
    "source": "sebi_rss",
@@ -455,5 +468,5 @@
    "first_seen_ist": "2026-12-19T09:12:56+05:30"
   }
  ],
- "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
 }

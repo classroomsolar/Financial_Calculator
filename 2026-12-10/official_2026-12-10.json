@@ -2,12 +2,12 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-10",
- "updated_at_ist": "2026-12-16T19:21:58+05:30",
+ "updated_at_ist": "2027-01-02T21:27:18+05:30",
  "counts": {
-  "items": 32,
+  "items": 33,
   "by_source": {
    "ibbi_public_announcements": 8,
-   "rbi_press_releases": 11,
+   "rbi_press_releases": 12,
    "sebi_rss": 13
   }
  },
@@ -115,6 +115,19 @@
    "category": "public announcement of corporate insolvency resolution process",
    "subject": "JVPD PROPERTIES PRIVATE LIMITED",
    "first_seen_ist": "2026-12-15T18:59:27+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Underwriting Auction for sale of Government Security for ₹34,000 crore on December 11, 2026",
+   "link": "https://www.rbi.org.in/press-releases/underwriting-auction-sale-government-security-rs34000-crore-december-11-2026-644541",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
   },
   {
    "source": "sebi_rss",
@@ -429,5 +442,5 @@
    "first_seen_ist": "2026-12-11T03:27:05+05:30"
   }
  ],
- "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
 }

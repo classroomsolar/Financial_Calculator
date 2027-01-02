@@ -2,11 +2,12 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-08",
- "updated_at_ist": "2026-12-15T18:59:27+05:30",
+ "updated_at_ist": "2027-01-02T21:27:18+05:30",
  "counts": {
-  "items": 6,
+  "items": 12,
   "by_source": {
    "ibbi_public_announcements": 1,
+   "rbi_press_releases": 6,
    "sebi_rss": 5
   }
  },
@@ -23,6 +24,84 @@
    "category": "public announcement of corporate insolvency resolution process",
    "subject": "EWYNDOTHA INFRA VENTURES PRIVATE LIMITED",
    "first_seen_ist": "2026-12-15T18:59:27+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Directions under Section 35A read with Section 56 of the Banking Regulation Act, 1949 – Mogaveera Co-operative Bank Ltd., Bombay – Extension of Period",
+   "link": "https://www.rbi.org.in/press-releases/directions-under-section-35a-read-section-56-banking-regulation-act-1949-mogaveera-co-operative-bank-ltd-bombay-extension-period-644372",
+   "published_ist": "2026-12-08T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 07, 2026",
+   "link": "https://www.rbi.org.in/press-releases/money-market-operations-december-07-2026-644369",
+   "published_ist": "2026-12-08T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "RBI issues Draft Amendment Directions for ‘Disclosure of Interest Rates on Loans by Regulated Entities’",
+   "link": "https://www.rbi.org.in/press-releases/rbi-issues-draft-amendment-directions-disclosure-interest-rates-loans-regulated-entities-644373",
+   "published_ist": "2026-12-08T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Result of the 14-day Variable Rate Repo (VRR) auction held on December 08, 2026",
+   "link": "https://www.rbi.org.in/press-releases/result-14-day-variable-rate-repo-vrr-auction-held-december-08-2026-644370",
+   "published_ist": "2026-12-08T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Result of Yield/Price Based Auction of State Government Securities",
+   "link": "https://www.rbi.org.in/press-releases/result-yieldprice-based-auction-state-government-securities-644371",
+   "published_ist": "2026-12-08T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "State Government Securities - Full Auction Result",
+   "link": "https://www.rbi.org.in/press-releases/state-government-securities-full-auction-result-644374",
+   "published_ist": "2026-12-08T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
   },
   {
    "source": "sebi_rss",
@@ -90,5 +169,5 @@
    "first_seen_ist": "2026-12-09T22:47:10+05:30"
   }
  ],
- "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
 }

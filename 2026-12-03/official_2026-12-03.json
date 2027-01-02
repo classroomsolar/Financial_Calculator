@@ -2,11 +2,12 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-03",
- "updated_at_ist": "2026-12-11T19:49:30+05:30",
+ "updated_at_ist": "2027-01-02T21:27:18+05:30",
  "counts": {
-  "items": 15,
+  "items": 22,
   "by_source": {
    "ibbi_public_announcements": 11,
+   "rbi_press_releases": 7,
    "sebi_rss": 4
   }
  },
@@ -155,6 +156,97 @@
    "first_seen_ist": "2026-12-09T22:47:10+05:30"
   },
   {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 02, 2026",
+   "link": "https://www.rbi.org.in/press-releases/money-market-operations-december-02-2026-64108",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "RBI to conduct 3-day Variable Rate Repo (VRR) auction under LAF on December 04, 2026",
+   "link": "https://www.rbi.org.in/press-releases/rbi-conduct-3-day-variable-rate-repo-vrr-auction-under-laf-december-04-2026-64114",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "RBI issues ‘Guidance on Regulatory Principles for Model Risk Management, 2026’",
+   "link": "https://www.rbi.org.in/press-releases/rbi-issues-guidance-regulatory-principles-model-risk-management-2026-64113",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "RBI issues Reserve Bank of India (Universal Banks – Licensing) Amendment Guidelines, 2026 on Voluntary transition of Small Finance Banks to Universal Banks",
+   "link": "https://www.rbi.org.in/press-releases/rbi-issues-reserve-bank-india-universal-banks-licensing-amendment-guidelines-2026-voluntary-transition-small-finance-banks-universal-banks-64112",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Result of the Overnight Variable Rate Repo (VRR) auction held on December 03, 2026",
+   "link": "https://www.rbi.org.in/press-releases/result-overnight-variable-rate-repo-vrr-auction-held-december-03-2026-64109",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Transparency in Cross-border and FX Transactions: Disclosure by ADs",
+   "link": "https://www.rbi.org.in/press-releases/transparency-cross-border-and-fx-transactions-disclosure-ads-64111",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Underwriting Auction for sale of Government Securities for ₹36,000 crore on December 04, 2026",
+   "link": "https://www.rbi.org.in/press-releases/underwriting-auction-sale-government-securities-rs36000-crore-december-04-2026-64110",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2027-01-02T21:27:18+05:30"
+  },
+  {
    "source": "sebi_rss",
    "source_name": "SEBI RSS (press releases, circulars, orders)",
    "source_kind": "official",
@@ -207,5 +299,5 @@
    "first_seen_ist": "2026-12-09T22:47:10+05:30"
   }
  ],
- "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
 }
