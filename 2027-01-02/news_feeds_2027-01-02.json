@@ -2,12 +2,12 @@
  "schema_version": "news-feeds-1.0",
  "kind": "news_feeds",
  "date": "2027-01-02",
- "generated_at_ist": "2027-01-02T16:08:57+05:30",
+ "generated_at_ist": "2027-01-02T21:27:19+05:30",
  "status": "ok",
  "synthetic": false,
  "window": {
   "from_ist": "2027-01-01T15:30:00+05:30",
-  "to_ist": "2027-01-02T16:08:57+05:30",
+  "to_ist": "2027-01-02T21:27:19+05:30",
   "previous_session": "2027-01-01",
   "rule": "from 15:30 IST of the previous NSE session until the run time"
  },
@@ -30,7 +30,7 @@
    "reads": [
     [
      "2026-12-31T11:13:48+05:30",
-     "2027-01-02T16:08:57+05:30"
+     "2027-01-02T21:27:19+05:30"
     ]
    ],
    "skipped": {
@@ -50,7 +50,7 @@
    "reads": [
     [
      "2026-12-30T07:03:58+05:30",
-     "2027-01-02T16:08:57+05:30"
+     "2027-01-02T21:27:19+05:30"
     ]
    ],
    "skipped": {
@@ -80,16 +80,14 @@
    "status": "ok",
    "error": null,
    "items_parsed": 35,
-   "items_in_window": 28,
+   "items_in_window": 35,
    "reads": [
     [
      "2027-01-01T12:30:39+05:30",
-     "2027-01-02T16:08:57+05:30"
+     "2027-01-02T21:27:19+05:30"
     ]
    ],
-   "skipped": {
-    "outside_window": 7
-   }
+   "skipped": {}
   },
   {
    "id": "mint_companies",
@@ -100,15 +98,15 @@
    "status": "ok",
    "error": null,
    "items_parsed": 35,
-   "items_in_window": 20,
+   "items_in_window": 22,
    "reads": [
     [
      "2026-12-31T17:57:55+05:30",
-     "2027-01-02T16:08:57+05:30"
+     "2027-01-02T21:27:19+05:30"
     ]
    ],
    "skipped": {
-    "outside_window": 15
+    "outside_window": 13
    }
   },
   {
@@ -120,15 +118,15 @@
    "status": "ok",
    "error": null,
    "items_parsed": 200,
-   "items_in_window": 34,
+   "items_in_window": 43,
    "reads": [
     [
      "2026-12-30T14:04:01+05:30",
-     "2027-01-02T16:08:57+05:30"
+     "2027-01-02T21:27:19+05:30"
     ]
    ],
    "skipped": {
-    "outside_window": 166
+    "outside_window": 157
    }
   },
   {
@@ -140,15 +138,15 @@
    "status": "ok",
    "error": null,
    "items_parsed": 200,
-   "items_in_window": 119,
+   "items_in_window": 150,
    "reads": [
     [
      "2027-01-01T08:59:40+05:30",
-     "2027-01-02T16:08:57+05:30"
+     "2027-01-02T21:27:19+05:30"
     ]
    ],
    "skipped": {
-    "outside_window": 81
+    "outside_window": 50
    }
   },
   {
@@ -160,15 +158,15 @@
    "status": "ok",
    "error": null,
    "items_parsed": 60,
-   "items_in_window": 23,
+   "items_in_window": 26,
    "reads": [
     [
      "2026-12-31T14:15:29+05:30",
-     "2027-01-02T16:08:57+05:30"
+     "2027-01-02T21:27:19+05:30"
     ]
    ],
    "skipped": {
-    "outside_window": 37
+    "outside_window": 34
    }
   },
   {
@@ -177,27 +175,708 @@
    "route": "direct",
    "url": "https://api.gdeltproject.org/api/v2/doc/doc?query=theme:ECON_STOCKMARKET%20sourcecountry:IN%20sourcelang:english&mode=artlist&maxrecords=250&timespan=72h&sort=datedesc&format=json",
    "proven_by": "probe run 53061357739 2027-01-01",
-   "status": "ok",
-   "error": null,
-   "items_parsed": 140,
-   "items_in_window": 68,
-   "skipped": {
-    "outside_window": 72
-   }
+   "status": "failed",
+   "error": "FeedError: failed after 2 attempts (HTTP 429)",
+   "items_parsed": 0,
+   "items_in_window": 0
   }
  ],
  "counts": {
   "feeds": 9,
-  "ok": 9,
+  "ok": 8,
   "empty": 0,
-  "failed": 0,
-  "items_in_window": 324,
-  "items": 264,
-  "with_symbol": 44,
+  "failed": 1,
+  "items_in_window": 308,
+  "items": 311,
+  "with_symbol": 50,
   "suspected_red_flags": 1,
-  "kept_from_earlier_runs": 2
+  "kept_from_earlier_runs": 59
  },
  "items": [
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "US-Iran war LIVE updates: Trump calls Iran US’ ‘number one target’ for 47 years",
+   "link": "https://www.cnbctv18.com/world/us-israel-iran-war-live-updates-donald-trump-gadi-eisenkot-mojtaba-khamenei-operation-true-alliance-liveblog-20064350.htm",
+   "published_ist": "2027-01-02T21:18:49+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Donald Trump says US and Israel will continue Iran operations until ‘total victory’",
+   "link": "https://www.cnbctv18.com/world/donald-trump-says-us-and-israel-will-continue-iran-operations-until-total-victory-20064545.htm",
+   "published_ist": "2027-01-02T21:13:14+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "India’s startup IPO pipeline: 18-20 new-age companies may go public in 2027",
+   "link": "https://www.thehindubusinessline.com/markets/indias-startup-ipo-pipeline-18-20-new-age-companies-may-go-public-in-2027/article71884105.ece",
+   "published_ist": "2027-01-02T21:02:11+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "El Nino, freight activity push India’s diesel consumption to record 8.93 mt in December",
+   "link": "https://www.thehindubusinessline.com/markets/commodities/el-nino-freight-activity-push-indias-diesel-consumption-to-record-893-mt-in-december/article71883188.ece",
+   "published_ist": "2027-01-02T20:53:45+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "Anthropic issues apology after Claude chat and location leak to outsider: ‘Shouldn’t have sent it’",
+   "link": "https://www.livemint.com/companies/news/anthropic-issues-apology-after-claude-chat-and-location-leak-to-outsider-shouldn-t-have-sent-it-11798899573245.html",
+   "published_ist": "2027-01-02T20:33:40+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "PC Jeweller shares: How ₹468 crore fundraising may impact jewellery stock? Experts' decode, target price, stop-loss",
+   "link": "https://www.livemint.com/market/stock-market-news/pc-jeweller-shares-how-rs-468-crore-fundraising-may-impact-jewellery-stock-experts-decode-target-price-stoploss-11798886546743.html",
+   "published_ist": "2027-01-02T20:24:45+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "MoCA monitors West Asia airspace restrictions as 202 flight cancellations affect over 31,700 passengers",
+   "link": "https://www.cnbctv18.com/business/aviation/moca-monitors-west-asia-airspace-restrictions-as-202-flight-cancellations-affect-over-31700-passengers-20064543.htm",
+   "published_ist": "2027-01-02T19:45:22+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "IDBI Bank Q3 business rises 16% to ₹6.36 lakh crore; net advances up 18%",
+   "link": "https://www.cnbctv18.com/market/idbi-bank-q3-business-rises-16pc-to-rs6-36-lakh-crore-net-advances-up-18pc-20064541.htm",
+   "published_ist": "2027-01-02T19:32:29+05:30",
+   "symbol": "IDBI",
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "221% return in 1 yr! Ice-cream stock to turn into 12 shares after stock split, bonus; record date soon - Do you own it?",
+   "link": "https://www.livemint.com/market/stock-market-news/221-return-in-1-yr-ice-cream-stock-to-turn-into-12-shares-after-stock-split-bonus-record-date-soon-do-you-own-it-11798896262374.html",
+   "published_ist": "2027-01-02T18:57:22+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "IAEA says Iran's Isfahan nuclear complex was hit in attacks",
+   "link": "https://www.cnbctv18.com/world/iaea-says-irans-isfahan-nuclear-complex-was-hit-in-attacks-20064535.htm",
+   "published_ist": "2027-01-02T18:52:21+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Middle East ports order vessels to leave after Iran threats",
+   "link": "https://www.cnbctv18.com/world/middle-east-ports-order-vessels-to-leave-after-iran-threats-20064532.htm",
+   "published_ist": "2027-01-02T18:33:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "3.2 magnitude earthquake jolts Sikkim's Mangan district",
+   "link": "https://www.cnbctv18.com/india/3-2-magnitude-earthquake-jolts-sikkims-mangan-district-20064529.htm",
+   "published_ist": "2027-01-02T18:28:52+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "J&K: Four families evacuated amid adverse weather in Udhampur",
+   "link": "https://www.cnbctv18.com/india/jk-four-families-evacuated-amid-adverse-weather-in-udhampur-20064526.htm",
+   "published_ist": "2027-01-02T18:25:53+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Indian national killed as missile debris fall on building in Dubai",
+   "link": "https://www.cnbctv18.com/world/indian-national-killed-as-missile-debris-fall-on-building-in-dubai-20064523.htm",
+   "published_ist": "2027-01-02T18:21:38+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "Air India ₹7.72 crore payroll fraud: What is the case against two ex-employees and their spouses?",
+   "link": "https://www.livemint.com/companies/news/air-india-7-72-crore-payroll-fraud-what-is-the-case-against-two-ex-employees-and-their-spouses-11798892987843.html",
+   "published_ist": "2027-01-02T18:20:44+05:30",
+   "symbol": null,
+   "redflag_type": "fraud_or_forensic"
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "US-Iran war: Full list of Air India, IndiGo, Akasa flights cancelled and diverted",
+   "link": "https://www.cnbctv18.com/travel/destinations/us-iran-war-full-list-of-air-india-indigo-akasa-flights-cancelled-diverted-20064408.htm",
+   "published_ist": "2027-01-02T18:06:35+05:30",
+   "symbol": "INDIGO",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Ujjivan SFB Q3 business update: Gross loan book rises 30.5%, deposits up 24.3%",
+   "link": "https://www.cnbctv18.com/market/ujjivan-sfb-q3-business-update-gross-loan-book-deposits-up-advances-20064512.htm",
+   "published_ist": "2027-01-02T18:05:42+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Planning a wellness holiday? What travellers should know",
+   "link": "https://www.cnbctv18.com/travel/destinations/planning-a-wellness-holiday-what-travellers-should-know-20064516.htm",
+   "published_ist": "2027-01-02T18:04:13+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "V2 Retail Q3 revenue jumps 46% to ₹1,357 crore, adds 30 stores during quarter",
+   "link": "https://www.cnbctv18.com/market/v2-retail-q3-revenue-jumps-46-pc-adds-30-stores-during-quarter-share-price-20064508.htm",
+   "published_ist": "2027-01-02T17:42:42+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "How domestic travel will shape India's hospitality outlook in 2027",
+   "link": "https://www.cnbctv18.com/hospitality/how-domestic-travel-will-shape-india-hospitality-outlook-2027-20064513.htm",
+   "published_ist": "2027-01-02T17:40:58+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Stocks to buy next week with up to 17% upside potential - Milky Mist, Urban Co, Bajaj Auto | Check target, stop loss",
+   "link": "https://www.livemint.com/market/stock-market-news/stocks-to-buy-next-week-with-up-to-17-upside-potential-milky-mist-urban-co-bajaj-auto-check-target-stop-loss-11798882592353.html",
+   "published_ist": "2027-01-02T17:38:06+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Honasa nearly doubles; Lenskart, Meesho, Nykaa gain up to 64%: What’s next for new-age stocks in 2027? Jefferies decodes",
+   "link": "https://www.livemint.com/market/stock-market-news/honasa-nearly-doubles-lenskart-meesho-nykaa-gain-up-to-64-what-s-next-for-new-age-stocks-in-2027-jefferies-decodes-11798888550175.html",
+   "published_ist": "2027-01-02T17:38:01+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Nifty prediction for Monday: Experts see bearish trend continuing, flag downside risk to 24,300",
+   "link": "https://www.livemint.com/market/stock-market-news/nifty-prediction-for-monday-experts-see-bearish-trend-continuing-flag-downside-risk-to-24300-11798890848009.html",
+   "published_ist": "2027-01-02T17:36:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Trump's new Iran strikes test Democrats' power to rein in his military ambitions",
+   "link": "https://www.cnbctv18.com/world/trumps-new-iran-strikes-test-democrats-power-to-rein-in-his-military-ambitions-20064511.htm",
+   "published_ist": "2027-01-02T17:22:41+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "UP pension hike: CM raises monthly payout to ₹1,500 for 1.32 crore beneficiaries",
+   "link": "https://www.cnbctv18.com/personal-finance/up-pension-hike-cm-raises-monthly-payout-to-rs-1500-for-over-1-crore-beneficiaries-20064500.htm",
+   "published_ist": "2027-01-02T17:18:53+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Keralam calendar row escalates as government orders suspension of three officials",
+   "link": "https://www.cnbctv18.com/india/keralam-calendar-row-escalates-as-government-orders-suspension-of-three-officials-probe-into-conspiracy-20064481.htm",
+   "published_ist": "2027-01-02T17:16:45+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Baazar Style Retail Q3 update: Standalone revenue jumps 49% to ₹6,955 million, same-store sales up 31%",
+   "link": "https://www.cnbctv18.com/market/baazar-style-retail-q3-update-standalone-revenue-jumps-same-store-sales-up-20064501.htm",
+   "published_ist": "2027-01-02T17:15:58+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Tech wrap: From Nothing Phone 4c to vivo Y32, key launches this week",
+   "link": "https://www.cnbctv18.com/technology/tech-wrap-from-nothing-phone-4c-to-vivo-y32-key-launches-this-week-20063606.htm",
+   "published_ist": "2027-01-02T17:14:04+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "US-Iran war: How India, China, UAE and other countries reacted to fresh escalation",
+   "link": "https://www.cnbctv18.com/world/us-iran-war-how-india-china-uae-and-other-countries-reacted-to-fresh-escalation-20064502.htm",
+   "published_ist": "2027-01-02T17:07:55+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "India better prepared for fresh Gulf flare-up with oil stocks and higher domestic LPG output",
+   "link": "https://www.thehindubusinessline.com/markets/commodities/india-better-prepared-for-fresh-gulf-flare-up-with-oil-stocks-and-higher-domestic-lpg-output/article71883338.ece",
+   "published_ist": "2027-01-02T17:07:02+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Manappuram Finance appoints Ashish Singh as MD and CEO for five-year term",
+   "link": "https://www.cnbctv18.com/business/companies/manappuram-finance-appoints-ashish-singh-as-md-and-ceo-for-five-year-term-20064492.htm",
+   "published_ist": "2027-01-02T17:06:34+05:30",
+   "symbol": "MANAPPURAM",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Will 2027 be the year AI starts keeping its own resolutions?",
+   "link": "https://www.cnbctv18.com/technology/will-2027-be-the-year-ai-starts-keeping-its-own-resolutions-20064473.htm",
+   "published_ist": "2027-01-02T17:06:28+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Indian embassy in Qatar issues safety advisory, updates emergency helplines as US-Iran war escalates",
+   "link": "https://www.cnbctv18.com/world/indian-embassy-in-qatar-issues-safety-advisory-updates-emergency-helplines-as-us-iran-war-escalates-20064476.htm",
+   "published_ist": "2027-01-02T17:00:09+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Bajaj Housing Finance Q3 update: Gross disbursements rise 18.7% to ₹19,640 crore, AUM grows 26%",
+   "link": "https://www.cnbctv18.com/market/bajaj-housing-finance-q3-update-gross-disbursements-aum-grows-26pc-20064483.htm",
+   "published_ist": "2027-01-02T16:59:42+05:30",
+   "symbol": "BAJAJHFL",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "US suspends Hormuz transit support as Iran strikes resume",
+   "link": "https://www.cnbctv18.com/world/us-suspends-hormuz-transit-support-as-iran-strikes-resume-20064472.htm",
+   "published_ist": "2027-01-02T16:55:28+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Central Bank of India reports 19% growth in global business to ₹9.21 lakh crore in Q3",
+   "link": "https://www.cnbctv18.com/market/earnings/central-bank-of-india-growth-global-business-q3-advances-deposits-20064490.htm",
+   "published_ist": "2027-01-02T16:39:47+05:30",
+   "symbol": "CENTRALBK",
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "US-Iran war, Dubai strikes rattle oil markets: Will higher crude prices hurt OMC stocks? What do experts say?",
+   "link": "https://www.livemint.com/market/stock-market-news/usiran-war-dubai-strikes-rattle-oil-markets-will-higher-crude-prices-hurt-omc-stocks-what-do-experts-say-11798883432338.html",
+   "published_ist": "2027-01-02T16:39:33+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Merger news: Yes Bank important meeting on this date; SMBC merger, capital infusion on agenda - Info for shareholders",
+   "link": "https://www.livemint.com/market/stock-market-news/merger-news-yes-bank-important-meeting-on-this-date-smbc-merger-capital-infusion-on-agenda-info-for-shareholders-11798887858430.html",
+   "published_ist": "2027-01-02T16:37:54+05:30",
+   "symbol": "YESBANK",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "MEA sets up 24-hour control room amid West Asia tensions, shares helpline numbers",
+   "link": "https://www.cnbctv18.com/india/mea-sets-up-24-hour-control-room-amid-west-asia-tensions-shares-helpline-numbers-20064467.htm",
+   "published_ist": "2027-01-02T16:37:14+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Rewind 2026: Pharma shines, IPOs break records and AI reshapes markets",
+   "link": "https://www.cnbctv18.com/videos/market/rewind-2026-indian-markets-pharma-ipos-ai-outlook-2027-20064488.htm",
+   "published_ist": "2027-01-02T16:32:38+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Vikram Misri appointed Additional National Security Advisor for two years",
+   "link": "https://www.cnbctv18.com/economy/vikram-misri-appointed-additional-national-security-advisor-for-two-years-20064471.htm",
+   "published_ist": "2027-01-02T16:29:54+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Overdrive Review: Honda Alpha and JSW Combat – First drive of two new SUVs for 2027",
+   "link": "https://www.cnbctv18.com/videos/auto/honda-alpha-jsw-combat-first-drive-review-2027-20064478.htm",
+   "published_ist": "2027-01-02T16:20:12+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Greg Chappell backs Vaibhav Sooryavanshi for Test debut against Australia",
+   "link": "https://www.cnbctv18.com/sports/greg-chappell-backs-vaibhav-sooryavanshi-for-test-debut-against-australia-20064469.htm",
+   "published_ist": "2027-01-02T16:14:35+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "India reviews West Asia situation after fresh US-Israel strikes on Iran; PM Modi urges de-escalation",
+   "link": "https://www.cnbctv18.com/india/india-reviews-west-asia-situation-after-fresh-us-israel-strikes-on-iran-pm-modi-urges-de-escalation-20064474.htm",
+   "published_ist": "2027-01-02T16:14:16+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Cupid approves 99-year lease for 9.287-acre West Bengal plot, completes trial production at Palava plant",
+   "link": "https://www.cnbctv18.com/market/cupid-approves-99-year-lease-for-west-bengal-plot-completes-trial-production-at-palava-plant-20064470.htm",
+   "published_ist": "2027-01-02T16:05:15+05:30",
+   "symbol": "CUPID",
+   "redflag_type": null
+  },
   {
    "source": "Mint",
    "sources": [
@@ -211,21 +890,6 @@
    "link": "https://www.livemint.com/companies/do-you-know-tata-group-owns-a-stake-in-zara-through-trent-check-shareholding-pattern-11798884872592.html",
    "published_ist": "2027-01-02T15:53:44+05:30",
    "symbol": "TRENT",
-   "redflag_type": null
-  },
-  {
-   "source": "CNBC-TV18",
-   "sources": [
-    "CNBC-TV18"
-   ],
-   "feed_id": "cnbctv18_latest",
-   "feed_ids": [
-    "cnbctv18_latest"
-   ],
-   "title": "US-Iran war LIVE updates: PM Modi chairs key meet amid Gulf crisis; US embassy in Riyadh hit",
-   "link": "https://www.cnbctv18.com/world/us-israel-iran-war-live-updates-donald-trump-gadi-eisenkot-mojtaba-khamenei-operation-true-alliance-liveblog-20064350.htm",
-   "published_ist": "2027-01-02T15:52:51+05:30",
-   "symbol": null,
    "redflag_type": null
   },
   {
@@ -538,12 +1202,28 @@
    ],
    "feed_id": "et_markets",
    "feed_ids": [
+    "et_default",
     "et_markets",
     "et_stocks"
    ],
    "title": "Concurrent Gainers: 9 stocks that gain for 5 days in a row",
    "link": "https://economictimes.indiatimes.com/markets/stocks/news/concurrent-gainers-9-stocks-that-gain-for-5-days-in-a-row/slideshow/137244292.cms",
    "published_ist": "2027-01-02T14:34:22+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "FIIs pump Rs 6,469 crore into Indian equities: Will US-Iran tensions reverse the buying trend?",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/fiis-pump-rs-6469-crore-into-indian-equities-will-us-iran-tensions-reverse-the-buying-trend/articleshow/137243872.cms",
+   "published_ist": "2027-01-02T14:31:52+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -621,6 +1301,21 @@
    "title": "8th Pay Commission: 30 - 34% salary hike, arrears to directly boost consumption, says Carnelian CEO Swati Khemani",
    "link": "https://www.livemint.com/money/personal-finance/8th-pay-commission-30-34-salary-hike-arrears-to-directly-boost-consumption-says-carnelian-ceo-swati-khemani-11798873765716.html",
    "published_ist": "2027-01-02T14:15:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "NSE Q3 results: Board to announce earnings on February 9; here's all you need to know",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/nse-q3-results-board-to-announce-earnings-on-february-9-heres-all-you-need-to-know/articleshow/137243521.cms",
+   "published_ist": "2027-01-02T14:14:20+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -773,21 +1468,6 @@
    "link": "https://www.cnbctv18.com/india/488-cases-of-drunk-driving-registered-in-mumbai-on-new-years-eve-20064415.htm",
    "published_ist": "2027-01-02T13:29:46+05:30",
    "symbol": null,
-   "redflag_type": null
-  },
-  {
-   "source": "CNBC-TV18",
-   "sources": [
-    "CNBC-TV18"
-   ],
-   "feed_id": "cnbctv18_latest",
-   "feed_ids": [
-    "cnbctv18_latest"
-   ],
-   "title": "US-Iran war: Full list of Air India, IndiGo, Akasa flights cancelled and diverted",
-   "link": "https://www.cnbctv18.com/travel/destinations/us-iran-war-full-list-of-air-india-indigo-akasa-flights-cancelled-diverted-20064408.htm",
-   "published_ist": "2027-01-02T13:29:04+05:30",
-   "symbol": "INDIGO",
    "redflag_type": null
   },
   {
@@ -962,6 +1642,21 @@
    "sources": [
     "ET"
    ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "Should investors choose balanced advantage or multi-asset allocation mutual funds for diversification?",
+   "link": "https://economictimes.indiatimes.com/mf/analysis/should-investors-choose-balanced-advantage-or-multi-asset-allocation-mutual-funds-for-diversification/options-in-a-volatile-market/slideshow/137242261.cms",
+   "published_ist": "2027-01-02T12:55:54+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
    "feed_id": "et_markets",
    "feed_ids": [
     "et_default",
@@ -1037,6 +1732,21 @@
    "redflag_type": null
   },
   {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "8 equity mutual funds lose over 8% in December; 4 see double-digit losses. Do you own these funds?",
+   "link": "https://economictimes.indiatimes.com/mf/analysis/8-equity-mutual-funds-lose-over-8-in-december-4-see-double-digit-losses-do-you-own-these-funds/negative-returns-in-december/slideshow/137242072.cms",
+   "published_ist": "2027-01-02T12:44:07+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
    "source": "Mint",
    "sources": [
     "Mint"
@@ -1088,6 +1798,7 @@
    ],
    "feed_id": "et_markets",
    "feed_ids": [
+    "et_default",
     "et_markets",
     "et_stocks"
    ],
@@ -4240,6 +4951,11 @@
    "generated_at_ist": "2027-01-02T16:08:57+05:30",
    "status": "ok",
    "items": 262
+  },
+  {
+   "generated_at_ist": "2027-01-02T21:27:19+05:30",
+   "status": "ok",
+   "items": 252
   }
  ]
 }
