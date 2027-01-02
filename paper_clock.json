@@ -114,17 +114,17 @@
   "NIFTY 50 TRI": {
    "label": "NIFTY 50 TRI",
    "manifest_index_name": "NIFTY 50",
-   "source": "nifty50_tri.csv (https://www.niftyindices.com/BackPage/getTotalReturnIndexString); last date 2026-12-24"
+   "source": "nifty50_tri.csv (https://www.niftyindices.com/BackPage/getTotalReturnIndexString); last date 2027-01-01"
   },
   "NIFTY200 MOMENTUM 30 TRI": {
    "label": "NIFTY200 Momentum 30 TRI",
    "manifest_index_name": "NIFTY200 MOMENTUM 30",
-   "source": "nifty200_momentum30_tri.csv (https://www.niftyindices.com/BackPage/getTotalReturnIndexString); last date 2026-12-24"
+   "source": "nifty200_momentum30_tri.csv (https://www.niftyindices.com/BackPage/getTotalReturnIndexString); last date 2027-01-01"
   },
   "NIFTY200 QUALITY 30 TRI": {
    "label": "NIFTY200 Quality 30 TRI",
    "manifest_index_name": "NIFTY200 QUALITY 30",
-   "source": "nifty200_quality30_tri.csv (https://www.niftyindices.com/BackPage/getTotalReturnIndexString); last date 2026-12-24"
+   "source": "nifty200_quality30_tri.csv (https://www.niftyindices.com/BackPage/getTotalReturnIndexString); last date 2027-01-01"
   }
  },
  "sessions": [
@@ -213,45 +213,45 @@
    "date": "2026-12-28",
    "model_nav_inr": 985881.73,
    "levels": {
-    "NIFTY 50 TRI": null,
-    "NIFTY200 MOMENTUM 30 TRI": null,
-    "NIFTY200 QUALITY 30 TRI": null
+    "NIFTY 50 TRI": 38612.56,
+    "NIFTY200 MOMENTUM 30 TRI": 37918.6,
+    "NIFTY200 QUALITY 30 TRI": 28623.53
    }
   },
   {
    "date": "2026-12-29",
    "model_nav_inr": 988659.89,
    "levels": {
-    "NIFTY 50 TRI": null,
-    "NIFTY200 MOMENTUM 30 TRI": null,
-    "NIFTY200 QUALITY 30 TRI": null
+    "NIFTY 50 TRI": 38436.52,
+    "NIFTY200 MOMENTUM 30 TRI": 37867.61,
+    "NIFTY200 QUALITY 30 TRI": 28450.33
    }
   },
   {
    "date": "2026-12-30",
    "model_nav_inr": 981746.32,
    "levels": {
-    "NIFTY 50 TRI": null,
-    "NIFTY200 MOMENTUM 30 TRI": null,
-    "NIFTY200 QUALITY 30 TRI": null
+    "NIFTY 50 TRI": 38138.09,
+    "NIFTY200 MOMENTUM 30 TRI": 36520.58,
+    "NIFTY200 QUALITY 30 TRI": 28115.58
    }
   },
   {
    "date": "2026-12-31",
    "model_nav_inr": 992638.54,
    "levels": {
-    "NIFTY 50 TRI": null,
-    "NIFTY200 MOMENTUM 30 TRI": null,
-    "NIFTY200 QUALITY 30 TRI": null
+    "NIFTY 50 TRI": 38489.76,
+    "NIFTY200 MOMENTUM 30 TRI": 37224.67,
+    "NIFTY200 QUALITY 30 TRI": 28562.52
    }
   },
   {
    "date": "2027-01-01",
    "model_nav_inr": 993319.55,
    "levels": {
-    "NIFTY 50 TRI": null,
-    "NIFTY200 MOMENTUM 30 TRI": null,
-    "NIFTY200 QUALITY 30 TRI": null
+    "NIFTY 50 TRI": 38437.49,
+    "NIFTY200 MOMENTUM 30 TRI": 37186.32,
+    "NIFTY200 QUALITY 30 TRI": 28579.45
    }
   }
  ],
