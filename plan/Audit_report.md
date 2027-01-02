@@ -1723,7 +1723,7 @@ Fourteen files of `main` `788cd7cf`, each read in six rounds in a Claude chat of
 
 ### 19.3 Part 12: the whole chain from end to end (fixed 2 Jan 2027)
 
-9 findings (3 high, 4 medium, 2 low), all real. The report's proof on `main` `a0a554f2`, after the fixes of Part 02, gives six faults (LA12-2, LA12-3 and LA12-9 were closed there, 19.2), and none after the fixes of this part. **LA11-2** (= LA12-1) is closed with them. Design choices: D267. Nothing to paste. Tests: `engine/tests/test_last_audit_1_part_12.py` (14; 7 fail on the old code, the others guard the cases that must stay), `website/tests/test_wealth_core.mjs`, `playwright_check.py`.
+9 findings (3 high, 4 medium, 2 low), all real. The report's proof on `main` `a0a554f2`, after the fixes of Part 02, gives six faults (LA12-2, LA12-3 and LA12-9 were closed there, 19.2), and none after the fixes of this part. **LA11-2** (= LA12-1) is closed with them. Design choices: D267. One paste that can wait: `health_summary.gs` (`plan/Plan.md` section 4). Tests: `engine/tests/test_last_audit_1_part_12.py` (14; 7 fail on the old code, the others guard the cases that must stay), `website/tests/test_wealth_core.mjs`, `playwright_check.py`.
 
 | ID | Severity | What was wrong | Result |
 |---|---|---|---|

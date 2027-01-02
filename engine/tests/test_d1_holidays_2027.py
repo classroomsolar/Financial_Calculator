@@ -102,7 +102,8 @@ def test_evening_run_for_31_dec_has_an_order_day_and_a_tick(tmp_path, monkeypatc
     # so a later renewal does not change what applies on 31 Dec 2026
     doc = _dry_run(tmp_path, monkeypatch, "2026-12-31T19:30:00+05:30", live=("costs_tax.json",))
     sources = doc["pipeline_status"]["sources"]
-    assert doc["data_asof"] == "2026-12-31" and doc["freshness"]["notes"] == []
+    # the SYNTHETIC paper book holds no ranks of a weekly check, and a list without them says so (LA12-8); no other note
+    assert doc["data_asof"] == "2026-12-31" and [n["code"] for n in doc["freshness"]["notes"]] == ["WEEKLY_RANKS_MISSING"]
     assert sources["nse_holiday_calendar"] == {"status": "ok", "error": None}
     assert sources["order_helpers"]["order_day"] == "2027-01-01"
     # every BUY candidate has its tick, for the month of the order day. Today's-list BUY rows copy it; 31 Dec is a
