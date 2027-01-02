@@ -191,7 +191,7 @@ def test_a_cron_that_skipped_too_early_never_counts_as_the_mornings_list():
 
 # ---------------------------------------------------------------- 2c. 05-12: the morning lock
 @pytest.mark.parametrize("day,h,m,why", [("2026-12-24", 18, 5, "after the close"), ("2026-12-26", 10, 35, "Saturday"),
-                                         ("2026-12-25", 10, 35, "a listed NSE holiday"), ("2026-12-24", 7, 59, "before morning_from")])
+                                         ("2026-12-25", 10, 35, "a listed NSE holiday"), ("2026-12-24", 7, 29, "before the reader starts")])
 def test_no_automatic_morning_run_outside_a_session_morning(day, h, m, why):
     """A morning run writes the paper ledger, so a reader's restart at 18:05, at the weekend or on a holiday must start
     nothing. gemini_import.py asks the same first; this is the second lock. Jay's own dispatch always runs."""

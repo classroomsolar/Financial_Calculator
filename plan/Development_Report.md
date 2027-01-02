@@ -2375,6 +2375,12 @@ does not).
 * **New in the data:** the row flag `DEMERGER_UNADJUSTED_OLD <ex-date>` and the optional `traded_from` of a split or bonus in `latest.json` (contract 2.1, additive); in `nse_closes.json` the day of a split is the first day on which the share is traded in the new number of shares.
 * **New in the browser:** `unreadKind`, `unreadHelp` and `marketClosed` in `wealth_core.js`.
 
+### 3A.82 Last Audit 1, Block 5: newspaper reader and importer, 2 Jan 2027 (D272)
+
+* **What:** LA09-1, LA09-2, LA09-6 to LA09-13, LA09-16 and LA08-9 fixed; table, limits and the comparison with the old code: `plan/Audit_report.md` 19.8. Files: `tools/apps_script/gemini_reader.gs` (R15), `health_summary.gs` (HS6), `reader_prompt_manual.md`, `engine/news/gemini_import.py`, `themes.py`, `engine/decision/newsfeed.py`, `engine/ops/schedule_guard.py`, `health_report.py`, `.github/workflows/open_check.yml` (170 minutes).
+* **New in the reader:** `askModel_`, `freshModels_`, `markBad_`, `refusal_`, `modelRefused_`, `cutRefused_`, `modelMail_`, `unreadStep_`; Script Property `MODEL_MAIL` (written by the script: the models Jay was told about); `red_flag_look` for each paper in the day manifest.
+* **New in the engine:** `newsfeed.older_call`, `gemini_import._carry_checks`, `schedule_guard.READER_RUN_FROM`; `checks_kept_from_before` in the run report. `latest.json` keeps its shape.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

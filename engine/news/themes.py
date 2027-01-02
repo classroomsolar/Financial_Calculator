@@ -299,7 +299,8 @@ def printed_pages(doc: dict):
 
 
 def expert_rows(facts_docs, *, scorecard=None) -> list[dict]:
-    """Every stock call in the facts files, with source and scorecard record. Sorted newest first, then paper, page."""
+    """Every stock call in the facts files (without those of an earlier date), with source and scorecard record. Sorted newest first,
+    then paper, page."""
     sc = {r.get("source_id"): r for r in scorecard or [] if isinstance(r, dict) and r.get("source_id")}
     out = []
     from decision import newsfeed
@@ -309,6 +310,8 @@ def expert_rows(facts_docs, *, scorecard=None) -> list[dict]:
         lab, folio = page_labels(doc), printed_pages(doc)
         for it in doc["items"].get("stock_calls") or []:
             f, d, s = it.get("fact") or {}, it.get("derived") or {}, it.get("source") or {}
+            if newsfeed.older_call(f, doc.get("date")):          # LA09-7: a call of an earlier day is no reason today
+                continue
             res = d.get("resolution") or {}
             sid = source_id(f.get("expert_name"), f.get("firm"), s.get("paper"))
             rec = sc.get(sid)

@@ -39,9 +39,9 @@
 //    startDailyRead (about 07:30 IST; every day, weekends too, it starts a 5-minute timer, readerTick, that stops
 //    itself; Script Property READ_WEEKENDS = no turns the weekend reading off) and
 //    scheduleReminder (about 07:15 IST; on an NSE weekday it sets the missing-paper e-mail check).
-// UPDATE OF AN OLDER COPY (R14, 1 Jan 2027; about 3 minutes, not while it reads: 07:15 to about 09:05 IST, or while papers
+// UPDATE OF AN OLDER COPY (R15, 2 Jan 2027; about 3 minutes, not while it reads: 07:15 to about 09:05 IST, or while papers
 //    are still coming in): Code.gs -> select all -> delete -> paste this file -> Save -> choose checkSetup -> Run. The log must
-//    show "script version" as below, the times and the models. Coming from R12 or R13 that is all. From an older copy: choose installDailyTrigger -> Run,
+//    show "script version" as below, the times and the models. Coming from R12, R13 or R14 that is all. From an older copy: choose installDailyTrigger -> Run,
 //    once: the two daily triggers move to the early morning. No new permission or Script Property is needed. (A copy older than 18 Dec 2026 also needs "Send email as you" and
 //    "See your primary Google Account email address" approved, and installDailyTrigger run once.)
 // To read today again after it stopped (for example after an e-mail that says so): run restartToday once, before 09:05 IST. It also
@@ -72,7 +72,8 @@
 //   paper is TOO_BIG and named in the summary.
 // - Main papers first (BS, ET, FE, Mint), unknown PDFs next, supplements and magazines last - and those only with
 //   requests the main papers do not need (05-11). Paper codes follow the engine's contract C1: FE, ET, Mint, BS;
-//   other files MAG1..MAG9.
+//   other files MAG1..MAG9. One edition of a main paper a day: a second file of it is read only when it is much bigger, when the first one
+//   was not read in full, or when the names say "part 1", "part 2" (LA09-11).
 // - A daily request budget for each model (default 18) below the free limit, which Google sets per project AND per model
 //   (G350, 24 Dec 2026; before, both models shared one 18); every generate request counts, failures too. A full Monday
 //   (21 Dec 2026: BS 30, ET 22, FE 30, Mint 22 and ET Wealth 24 pages) is 3 + 2 + 3 + 2 + 2 = 12 requests; the second
@@ -80,7 +81,8 @@
 // - A second, short question per block asks only for red flags (G348): what the first reading missed is added to the
 //   paper's facts. It starts when every paper in the queue is read once and leaves the requests a late main paper needs.
 //   Until first_facts (08:40 IST) the facts wait for it (as for the prices), never longer; what is left is asked after they are sent (to
-//   09:05 IST at most), and when that finds a missed flag the facts are sent once more at its end. At most two tries per block.
+//   09:05 IST at most), and when that finds a missed flag, or the facts said that a look was missing, they are sent once more at its end.
+//   At most two tries per block. While a paper waits for a busy Gemini, a read one gets one look a tick (LA09-8).
 // - A paper is read as soon as it is in the folder. Reading stops when every block is read (after 08:40 IST, or as soon as BS
 //   and FE are read; ET and Mint are read when they come), at the budget, at 09:05 IST (last_reading), or at the runtime cap. The facts are
 //   then sent. At 08:40 IST what is read so far is sent even when a paper is not finished (D215); the rest follows, when anything new was read (P9-10). With a main paper still missing the timer goes on looking for it until 09:05 IST, every day (no
@@ -95,11 +97,15 @@
 // - A busy model hands over to the next one of the chain (D171, Jay 23 Dec 2026; five models since D261: GEMINI_MODEL, the
 //   backup model, GEMINI_MORE_MODELS): after an instant "busy" in the same run, each model once, after a timeout at the next
 //   tick. The reader stays with the one that answers, but with the last of the chain (the weakest) only for that run. A model
-//   whose own budget or daily limit is used up is not asked again that day (G350). A model other than the first that the key
-//   may not use is left out for the day. Each block in the facts names the model that read it.
+//   whose own budget or daily limit is used up is not asked again that day (G350). A model that the key may not use or that Google
+//   took away is left out for the day, the first one too; one e-mail for each such model names the setting to change. Reading stops with
+//   CONFIG_MISSING only when the key is refused or no model is left (LA09-2). Each block in the facts names the model that read it.
+// - An answer nobody can use (broken JSON, no text, a refused question, pages numbered wrongly) goes on to the next model as well (LA09-1,
+//   D272). A block is FAILED only when every model with requests left has answered it badly twice; a block that the models refuse to write
+//   about is cut in two, down to the page itself; the later pages of the paper do not wait for it.
 // - Each page's printed page number (G113) is read beside the PDF page: printed_pages in the facts file.
 
-var SCRIPT_VERSION = 'R14 2027-01-01';     // shown by checkSetup and in every run report, so a missed paste is seen
+var SCRIPT_VERSION = 'R15 2027-01-02';     // shown by checkSetup and in every run report, so a missed paste is seen
 var TZ = 'Asia/Kolkata';
 // The clock times of the morning come from ONE file in the repo, website/data/day_times.json (Batch 1, D215): "active" there
 // is the switch between "early" (the list by 09:00) and "old". setTimes_ reads it once a day and sets the variables below;
@@ -132,7 +138,10 @@ var DAILY_RUNTIME_CAP_S = 4200;
 var LOOK_RUNTIME_CAP_S = 3000;            // G348: no second look for red flags after this; the rest is for late papers
 var MAX_FLAG_TRIES = 2;                   // G348: tries per block for the second look
 var MAX_RANGE_DAYS = 14;                  // G358: a longer 'range' in a file name is not an issue week
-var MAX_ATTEMPTS = 3;
+var MAX_ATTEMPTS = 3;                     // tries per block; never used up while a model with requests left has not answered it badly twice (LA09-1)
+var BAD_TWICE = 2;
+var REFUSED_FINISH_RE = /RECITATION|SAFETY|PROHIBITED|BLOCKLIST|SPII/;
+var MAX_REFUSAL_CUTS = 6;                 // LA09-1: 12 pages down to the one that is refused take 4 cuts
 var BLOCKS_PER_PAPER = 3;                 // a main paper of up to 36 pages (30 on 21 Dec 2026): 3 requests
 var MAX_PAGES = 1000;
 var PASSING_FAULT_RE = /HTTP (?:429|5\d\d)\b|timed? ?out|unavailable|Service error|server error/i;   // P9-1: while a PDF is cut
@@ -196,6 +205,9 @@ var PAPER_RULES = [
   { code: 'Mint', patterns: ['live[ _.-]*mint', '(?<![a-z0-9])mint(?![a-z])'] }
 ];
 var PAPER_ORDER = ['BS', 'ET', 'FE', 'Mint'];
+// LA09-11: names that say "a part of one paper": 'BS part 2', 'FE pt-1', 'ET section 2', 'BS 2 of 3'
+var PART_RE = /(?<![a-z])(?:part|pt|section|sec)[ _.-]*(?:\d|i{1,3}(?![a-z]))|(?<!\d)\d[ _.-]*of[ _.-]*\d(?!\d)/i;
+var OTHER_EDITION_UP_TO = 1.5;            // a file up to this many times as big as the one that is read is another edition of it
 // Supplements and magazines are read last (ET Wealth came at 63 MB on 14 Dec 2026).
 var SUPPLEMENT_RE = /\b(wealth|magazine|supplement|weekend|lounge|brunch|panache|pullout|special edition)\b/i;
 
@@ -452,9 +464,11 @@ function addMinutes_(hhmm, n) {
 
 function minutesOf_(hhmm) { var p = String(hhmm).split(':'); return Number(p[0]) * 60 + Number(p[1]); }
 
+function shortMorning_() { return minutesOf_(HARD_STOP) - minutesOf_(START_HHMM) <= SHORT_MORNING_MIN; }
+
 // Minutes to wait after the streak-th busy round in a row.
 function transientWait_(streak) {
-  if (minutesOf_(HARD_STOP) - minutesOf_(START_HHMM) <= SHORT_MORNING_MIN) return 0;
+  if (shortMorning_()) return 0;
   return TRANSIENT_WAIT_MIN[Math.max(1, Math.min(streak, TRANSIENT_WAIT_MIN.length)) - 1];
 }
 
@@ -610,7 +624,11 @@ function extrasMayRun_(s, now) { return s.budget - s.requests_used > mainReserve
 // the fewest busy-server answers (G258), so a block that keeps getting 5xx does not hold up the others.
 // mainOnly = true: supplements and magazines wait (extrasMayRun_). skip (P9-1) = {file ID: true}: files that Drive could not open
 // in this run; they wait for the next one, so that a fault of a few seconds never uses all three tries.
-function nextWork_(summary, mainOnly, skip) {
+// LA09-1: how many answers nobody can use this block has got today.
+function badSum_(block) { return Object.keys(block.bad || {}).reduce(function (n, m) { return n + block.bad[m]; }, 0); }
+
+// may (LA09-1) = can this block be asked now? A block whose models have all failed in this run does not hold up the others.
+function nextWork_(summary, mainOnly, skip, may) {
   var papers = (summary && summary.papers) || [], best = null, bestKey = null;
   for (var i = 0; i < papers.length; i++) {
     var p = papers[i];
@@ -620,9 +638,10 @@ function nextWork_(summary, mainOnly, skip) {
       if (blocks[j].status === 'PENDING' && (blocks[j].attempts || 0) < MAX_ATTEMPTS) {
         var part = (p.parts || [])[blocks[j].part] || {};
         if (skip && skip[part.file_id]) continue;
-        var key = (p.rank || 0) * 1e6 + (part.upload_failures || 0) * 1e3 + Math.min(blocks[j].transient || 0, 999);
+        if (may && !may(blocks[j])) { if (blocks[j].probe) break; continue; }
+        var bad = badSum_(blocks[j]), key = (p.rank || 0) * 1e6 + (part.upload_failures || 0) * 1e3 + Math.min((blocks[j].transient || 0) + 10 * bad, 999);
         if (!best || key < bestKey) { best = { paperIndex: i, blockIndex: j }; bestKey = key; }
-        break;
+        if (!bad || blocks[j].probe) break;          // LA09-1: the later pages do not wait for a block that was answered badly
       }
     }
   }
@@ -658,6 +677,14 @@ function fieldList_() {
       return f + (s.enum ? ' (' + s.enum.join('/') + ')' : '') + (s.nullable ? ' or null' : '');
     }).join(', ');
   }).join('\n');
+}
+
+// A second look was refused because this model is out for today (G350, audit #2 A-F12, LA09-2) -> true; the next one is asked.
+function lookRefused_(s, cfg, name, r) {
+  var why = refusal_(r);
+  if (why === 'model') modelRefused_(s, cfg, name, r);
+  else if (why === 'day') modelOff_(s, cfg, name);
+  return why === 'model' || why === 'day';
 }
 
 // 05-1: the second look at pages with stock calls - only the calls and their prices, asked in other words.
@@ -757,7 +784,8 @@ function buildPrompt_(code, first, last) {
     'ACCUMULATE/REDUCE/ADD/BOOK_PROFIT/AVOID, else OTHER; a rating printed as neutral, equal-weight, ' +
     'market-perform or in-line = HOLD (action_text keeps the printed word); entry, target, stop loss, horizon, ' +
     'expert name, firm; call_type technical/fundamental/derivatives/other. A view on a sector or the market is not ' +
-    'a stock call.',
+    'a stock call. A recommendation with its own earlier date printed beside it (a table of past calls or rating changes, ' +
+    '"cut to Hold on 23 Oct") is not a stock call of this issue: write it as company_news.',
     '6. red_flags: a serious negative development for a listed company: type from the allowed list, or "other" ' +
     'with other_text - for example worsening asset quality, falling collection efficiency or rising bad loans at a ' +
     'lender, a large loss or write-off, a rating outlook cut, a probe by a regulator, police or tax authority, or ' +
@@ -901,6 +929,64 @@ function nextModel_(s, cfg) {
   return cfg;
 }
 
+// LA09-1: the models with requests left that have answered this block badly fewer than `times` times today.
+function freshModels_(s, cfg, block, times) {
+  return cfg.models.filter(function (m) { return modelLeft_(s, cfg, m) && ((block.bad || {})[m] || 0) < times; });
+}
+
+// LA09-1: the settings for the next request of one block: from the model the reader stands at, the first one that did not fail in this
+// run and has not seen this block yet; else one that has answered it badly once; else, when no model is left that may be asked a second
+// time, any one (up to MAX_ATTEMPTS). null = all of them have failed in this run: the block waits for the next tick.
+function askModel_(s, cfg, block) {
+  var n = cfg.models.length, at = Math.max(0, cfg.models.indexOf(s.ask_model));
+  var row = cfg.models.map(function (m, i) { return cfg.models[(at + i) % n]; });
+  var now = function (list) { return row.filter(function (m) { return !RUN.vain[m] && list.indexOf(m) >= 0; })[0]; };
+  var twice = freshModels_(s, cfg, block, BAD_TWICE), m = now(freshModels_(s, cfg, block, 1)) || now(twice.length ? twice : freshModels_(s, cfg, block, Infinity));
+  return !m ? null : m === cfg.model ? cfg : Object.assign({}, cfg, { model: m });
+}
+
+// LA09-1: `model` gave no usable answer for this block (broken JSON, no text, a refusal of this question): another model is asked. The
+// block keeps a try as long as one is left that has not answered it badly twice; a refusal to write about a page counts twice, it does not
+// change. After its first such answer of the day a model stands at its
+// place in the chain again at the next tick (RUN.top), after the second one the reader stays with the model that answers.
+function markBad_(s, cfg, block, model, refused) {
+  block.bad = block.bad || {};
+  block.bad[model] = refused ? BAD_TWICE : (block.bad[model] || 0) + 1;
+  if (freshModels_(s, cfg, block, BAD_TWICE).length) block.attempts = Math.min(block.attempts || 0, MAX_ATTEMPTS - 1);
+}
+
+function fromTheTop_(s, model) {
+  s.bad_answers = s.bad_answers || {};
+  s.bad_answers[model] = (s.bad_answers[model] || 0) + 1;
+  if (s.bad_answers[model] < 2) { RUN.top = true; s.from_the_top = true; }
+}
+
+// What a refused request (HTTP 4xx) says: 'key' = nothing can be asked; 'model' = this model is gone or not allowed; 'day' = its free
+// requests of today are used up; 'file' = the uploaded PDF is gone; null = something else (a busy server, or this question).
+function refusal_(r) {
+  var msg = String(r.error || '');
+  if (!(r.code >= 400 && r.code < 500)) return null;
+  if (r.code === 401 || /api[ _]key/i.test(msg)) return 'key';
+  if (/\bfiles?\b|requested entity/i.test(msg) && /not exist|not found|permission/i.test(msg)) return 'file';
+  if (r.code === 429) return isPerDayQuota_(msg) ? 'day' : null;
+  if (r.code === 403 || r.code === 404 || (r.code === 400 && /\bmodels?\b|thinking|not (?:supported|enabled)/i.test(msg))) return 'model';
+  return null;
+}
+
+// LA09-2: Google does not let the key use this model (it was taken away, or is not free any more): it is left out for the day, the first
+// one too, and the others read on. One e-mail for each model says which setting to change (modelMail_).
+function modelRefused_(s, cfg, name, r) {
+  modelOff_(s, cfg, name);
+  s.refused = s.refused || {};
+  s.refused[name] = 'HTTP ' + r.code + ': ' + String(r.error || '').slice(0, 120);
+  note_(s, 'the ' + (name === cfg.model ? 'first' : 'backup') + ' model ' + name + ' refused (' + r.code + ', ' + String(r.error || '').slice(0, 80) + '): not asked again today');
+}
+
+// Why reading stops when no model has a request left: every one was refused (a setting must change), or the day's requests are used up.
+function emptyState_(s, cfg) {
+  return cfg.models.every(function (m) { return (s.refused || {})[m]; }) ? 'CONFIG_MISSING' : 'BUDGET_USED';
+}
+
 // `model` did not answer: the reader goes on to the next one of the chain with requests left that did not fail in this run.
 // -> true when there is one; false = none in this run, and a later tick starts behind `model`.
 function moveOn_(s, cfg, model) {
@@ -1023,12 +1109,26 @@ function mergeNewFiles_(s, files) {
     if (!lost_(p)) known[key(p.code_hint, p.supplement, p.size_bytes)] = p.file_name;
   });
   (files.old || []).forEach(function (f) { skip(f, "not today's edition (the file name says " + f.dated + ') - not read'); });
+  // LA09-11: one edition of a main paper a day. Two cities, or the same paper saved with another size, were both read, and every view, flag
+  // and call counted twice. The biggest file of one look into the folder is taken; a later one is read as well only when it is much bigger
+  // (then the first one was a piece), when the first one was not read in full, or when a name says that the files are parts of one paper.
+  var mine = {};
+  s.papers.forEach(function (p) {
+    if (p.code_hint && !p.supplement && (p.status === 'READ' || p.status === 'PENDING')) (mine[p.code_hint] = mine[p.code_hint] || []).push({ name: p.file_name, size: p.size_bytes });
+  });
+  var edition = function (f, c) {
+    if (!c.code || c.supplement || PART_RE.test(f.name)) return null;
+    return (mine[c.code] || []).filter(function (x) { return !PART_RE.test(x.name) && f.size <= OTHER_EDITION_UP_TO * x.size; })[0];
+  };
   // 05-13: the same PDF uploaded twice (same paper, same size to the byte) is read once
-  var fresh = files.filter(function (f) {
+  var fresh = files.slice().sort(function (a, b) { return b.size - a.size; }).filter(function (f) {
     if (known[f.id]) return false;
     var c = classifyPaper_(f.name), k = key(c.code, c.supplement, f.size);
     if (known[k]) { skip(f, 'the same PDF as ' + known[k] + ' (paper and size) - not read again'); return false; }
+    var first = edition(f, c);
+    if (first) { skip(f, 'another file of today\'s ' + c.code + ' beside ' + first.name + ' - not read, one edition a day is enough'); return false; }
     known[k] = f.name;
+    if (c.code && !c.supplement) (mine[c.code] = mine[c.code] || []).push(f);
     return true;
   });
   if (!fresh.length) return 0;
@@ -1325,7 +1425,7 @@ function readBlock_(folder, s, paper, w, cfg, t0) {
   var timeoutS = Math.max(30, Math.min(175, remaining - 10));
   block.attempts = (block.attempts || 0) + 1;
   block.at = stamp_();
-  var ask = nextModel_(s, cfg), onBackup = ask.model !== cfg.model, useSchema = withSchema_(s, ask.model);
+  var ask = askModel_(s, cfg, block) || nextModel_(s, cfg), onBackup = ask.model !== cfg.model, useSchema = withSchema_(s, ask.model);
   countRequest_(s, cfg, ask.model);
   saveSummary_(folder, s);                          // the request is counted even if this run is stopped
   block.model = ask.model;
@@ -1333,8 +1433,10 @@ function readBlock_(folder, s, paper, w, cfg, t0) {
   var out = { perDay: false, config: false };
   if (r.code === 200) {
     serverAnswered_(s);
-    s.ask_model = ask.model;                         // it stays with the one that answers, with the weakest only for this run
-    s.from_the_top = cfg.models.length > 2 && ask.model === cfg.models[cfg.models.length - 1];
+    // it stays with the one that answers, with the weakest only for this run; the model it stands at keeps its place when it was only
+    // passed over for this block (LA09-1)
+    if (!((block.bad || {})[s.ask_model] && !RUN.vain[s.ask_model] && modelLeft_(s, cfg, s.ask_model))) s.ask_model = ask.model;
+    s.from_the_top = RUN.top || (cfg.models.length > 2 && ask.model === cfg.models[cfg.models.length - 1]);
   }
   if (r.code === 200 && r.finishReason === 'MAX_TOKENS') {
     if (block.last > block.first) {
@@ -1368,47 +1470,67 @@ function readBlock_(folder, s, paper, w, cfg, t0) {
       }
     }
     out.busy = true;
+    out.timeout = busyKind === 'timeout';
     return out;
   }
   var data = r.code === 200 ? parseJsonText_(r.text) : null;
   if (data) { applyBlock_(folder, s, paper, w.blockIndex, data); return out; }
   var msg = r.error || ('unreadable JSON answer (finish ' + (r.finishReason || '?') + ')');
   block.error = String(msg).slice(0, 200);
-  if (onBackup) {
-    out.tryOther = moveOn_(s, cfg, ask.model);
-    if (out.tryOther && !RUN.vain[cfg.model] && modelLeft_(s, cfg, cfg.model)) s.ask_model = cfg.model;      // whatever it is, the first model is asked next
-    out.busy = true;                                 // no other model is left for this run: a later tick
-    var fileGone = /file/i.test(msg) && /not exist|not found/i.test(msg);
-    if (schemaRefused_(s, r, useSchema, true, ask.model)) {
-      block.attempts -= 1;                           // it can still read, without the schema (withSchema_)
-      return out;
-    }
-    if (r.code >= 400 && r.code < 500 && !fileGone && (r.code !== 429 || isPerDayQuota_(msg))) {
-      block.attempts -= 1;                           // the backup's own fault: it costs the paper nothing
-      modelOff_(s, cfg, ask.model);
-      note_(s, 'the backup model ' + ask.model + ' refused (' + r.code + ', ' + String(msg).slice(0, 80) + '): not asked again today');
-      return out;
-    }
-  }
-  if (schemaRefused_(s, r, useSchema, false, ask.model)) {
-    if (block.attempts >= MAX_ATTEMPTS) block.attempts = MAX_ATTEMPTS - 1;   // one more try without the schema
-  } else if (/file/i.test(msg) && /not exist|not found|permission/i.test(msg)) {
-    resetUpload_(part);                              // the upload expired or was refused: upload again next time
-  } else if (r.code === 429) {
-    if (isPerDayQuota_(msg)) {
-      modelOff_(s, cfg, ask.model);                  // G350: this model's day is over; the others may still read
-      if (s.requests_used >= s.budget) { out.perDay = true; return out; }
-      block.attempts -= 1;                           // no reading fault: it costs the paper nothing
-      note_(s, ask.model + ' says its daily limit is reached: ' + nextModel_(s, cfg).model + ' goes on');
-      return out;
-    }
-  } else if (r.code === 401 || r.code === 403 || /api key/i.test(msg) || (r.code === 404 && /model/i.test(msg))) {
-    out.config = true;
-    note_(s, 'Gemini refused the key or the model: ' + block.error);
+  if (schemaRefused_(s, r, useSchema, onBackup, ask.model)) {
+    block.attempts -= 1;                             // it can still read: asked again at once without the schema (withSchema_)
+    out.tryOther = true;
     return out;
+  }
+  var why = refusal_(r);
+  if (why === 'key') {
+    out.config = true;
+    s.key_refused = block.error;
+    note_(s, 'Gemini refused the key: ' + block.error);
+    return out;
+  }
+  if (why === 'file') {
+    resetUpload_(part);                              // the upload expired or was refused: upload again next time
+  } else if (why) {                                  // 'day' or 'model' (G350, LA09-2): this model is out for today; it costs the paper nothing
+    block.attempts -= 1;
+    if (why === 'model') modelRefused_(s, cfg, ask.model, r);
+    else modelOff_(s, cfg, ask.model);
+    if (s.requests_used >= s.budget) { if (emptyState_(s, cfg) === 'CONFIG_MISSING') out.config = true; else out.perDay = true; return out; }
+    if (why === 'day') {
+      note_(s, onBackup ? 'the backup model ' + ask.model + ' refused (' + r.code + ', ' + String(msg).slice(0, 80) + '): not asked again today'
+                        : ask.model + ' says its daily limit is reached: ' + nextModel_(s, cfg).model + ' goes on');
+    }
+    out.tryOther = moveOn_(s, cfg, ask.model) && !!askModel_(s, cfg, block);
+    out.busy = !cfg.models.some(function (m) { return modelLeft_(s, cfg, m) && !RUN.vain[m]; });
+    return out;
+  } else {                                           // LA09-1: an answer nobody can use
+    var refused = r.code === 200 && REFUSED_FINISH_RE.test(r.finishReason || '');
+    markBad_(s, cfg, block, ask.model, refused);
+    note_(s, paper.file_name + ' pages ' + block.first + '-' + block.last + ': no usable answer from ' + ask.model + ' (' + block.error.slice(0, 80) + ')');
+    if (cfg.models.some(function (m) { return m !== ask.model && modelLeft_(s, cfg, m); })) {
+      moveOn_(s, cfg, ask.model);
+      fromTheTop_(s, ask.model);
+      out.busy = !cfg.models.some(function (m) { return modelLeft_(s, cfg, m) && !RUN.vain[m]; });       // all have failed in this run: a later tick
+    }
+    if (refused && cutRefused_(s, cfg, paper, w.blockIndex, r.finishReason)) block = paper.blocks[w.blockIndex];
+    out.tryOther = !out.busy && !!RUN.vain[ask.model] && block.attempts < MAX_ATTEMPTS && !!askModel_(s, cfg, block);
   }
   if (block.attempts >= MAX_ATTEMPTS) block.status = 'FAILED';
   return out;
+}
+
+// LA09-1: a model that will not write about a page (finish RECITATION, SAFETY ...) gives nothing for the whole block. When a second model
+// refuses too, or no other one is left, the block is cut in two, so that in the end only the page itself is lost. Not for a PDF that is
+// blocked as a whole (every question carries the whole file), and at most MAX_REFUSAL_CUTS times a paper: other papers need requests too.
+function cutRefused_(s, cfg, paper, i, why) {
+  var block = paper.blocks[i];
+  if (block.last === block.first) return false;
+  block.refused = (block.refused || 0) + 1;
+  if ((block.refused < 2 && freshModels_(s, cfg, block, 1).length) || (paper.refusal_cuts || 0) >= MAX_REFUSAL_CUTS) return false;
+  paper.refusal_cuts = (paper.refusal_cuts || 0) + 1;
+  splitBlock_(paper, i);
+  note_(s, paper.file_name + ' pages ' + block.first + '-' + block.last + ': the models refuse to write about them (' + why + '), split into two blocks');
+  return true;
 }
 
 // 05-1: the block to look at a second time: read, with stock calls that print a price, not asked again yet. Only while the
@@ -1432,7 +1554,7 @@ function recheckBlock_(folder, s, w, cfg, t0) {
   var paper = s.papers[w.paperIndex], block = paper.blocks[w.blockIndex], part = paper.parts[block.part];
   var timeoutS = Math.max(30, Math.min(120, Math.floor((RUN_LIMIT_MS - (Date.now() - t0)) / 1000) - 10));
   block.recheck = 'ASKED';
-  var ask = nextModel_(s, cfg), onBackup = ask.model !== cfg.model, useSchema = withSchema_(s, ask.model);
+  var ask = askModel_(s, cfg, {}) || nextModel_(s, cfg), onBackup = ask.model !== cfg.model, useSchema = withSchema_(s, ask.model);
   countRequest_(s, cfg, ask.model);
   saveSummary_(folder, s);                          // counted before it is sent, as every request
   var r = generate_(ask, part.gemini_uri, recheckPrompt_(paper.code, block.first - part.offset, block.last - part.offset),
@@ -1443,10 +1565,7 @@ function recheckBlock_(folder, s, w, cfg, t0) {
     block.recheck = 'FAILED';
     note_(s, paper.file_name + ' pages ' + block.first + '-' + block.last + ': no second reading of the stock calls (' +
              String(r.error || 'unreadable answer').slice(0, 80) + ')');
-    if (r.code === 429 && isPerDayQuota_(r.error)) {          // audit #2 A-F12: this model's day is over (as in flagLook_)
-      modelOff_(s, cfg, ask.model);
-      return {};
-    }
+    if (lookRefused_(s, cfg, ask.model, r)) return {};
     if (r.code !== 200) moveOn_(s, cfg, ask.model);
     return { busy: r.code !== 200 };
   }
@@ -1491,7 +1610,7 @@ function flagLook_(folder, s, w, cfg, t0) {
   var where = paper.file_name + ' pages ' + block.first + '-' + block.last;
   var timeoutS = Math.max(30, Math.min(120, Math.floor((RUN_LIMIT_MS - (Date.now() - t0)) / 1000) - 10));
   block.flag_tries = (block.flag_tries || 0) + 1;
-  var ask = nextModel_(s, cfg), onBackup = ask.model !== cfg.model, useSchema = withSchema_(s, ask.model);
+  var ask = askModel_(s, cfg, {}) || nextModel_(s, cfg), onBackup = ask.model !== cfg.model, useSchema = withSchema_(s, ask.model);
   countRequest_(s, cfg, ask.model);
   saveSummary_(folder, s);
   var r = generate_(ask, part.gemini_uri, flagPrompt_(paper.code, block.first - part.offset, block.last - part.offset),
@@ -1500,11 +1619,8 @@ function flagLook_(folder, s, w, cfg, t0) {
   if (!data || !Array.isArray(data.red_flags)) {
     if (schemaRefused_(s, r, useSchema, onBackup, ask.model)) { block.flag_tries -= 1; return { busy: true }; }
     note_(s, where + ': no second look for red flags (' + String(r.error || 'unreadable answer').slice(0, 80) + ')');
-    if (r.code === 429 && isPerDayQuota_(r.error)) {          // G350: this model's day is over
-      modelOff_(s, cfg, ask.model);
-      return {};
-    }
-    if (r.code !== 200) moveOn_(s, cfg, ask.model);
+    if (lookRefused_(s, cfg, ask.model, r)) return {};
+    moveOn_(s, cfg, ask.model);                      // LA09-1: an answer nobody can use: the second try is another model's
     return { busy: r.code !== 200 };
   }
   var found = normaliseChunk_({ red_flags: data.red_flags.map(wholeFlag_).filter(function (x) { return x; }) },
@@ -1627,7 +1743,11 @@ function applyAnswer_(folder, s, paper, blockIndex, data) {
   var saidRead = norm.chunk.page_notes.filter(function (n) { return n.status === 'READ'; });
   var lastNoted = norm.chunk.page_notes.reduce(function (m, n) { return Math.max(m, n.page); }, 0);      // 0 = no page noted
   var allNothing = paper.rank === 0 && !saidRead.length && norm.chunk.page_notes.length >= 8 && extrasMayRun_(s, nowHHMM_());
-  if (!gave && !block.empty_retry && (saidRead.length || allNothing || !lastNoted)) {
+  // LA09-1: asked from another model, and from a third one when the second answer is no better
+  if (!gave && block.model) { block.bad = block.bad || {}; block.bad[block.model] = (block.bad[block.model] || 0) + 1; RUN.top = true; s.from_the_top = true; }
+  var third = block.empty_retry && !block.empty_third && (saidRead.length || !lastNoted) && freshModels_(s, config_(), block, 1).length > 0;
+  if (!gave && (third || (!block.empty_retry && (saidRead.length || allNothing || !lastNoted)))) {
+    block.empty_third = !!block.empty_retry;
     block.empty_retry = true;
     block.attempts = Math.min(block.attempts || 0, MAX_ATTEMPTS - 1);
     block.error = 'no fact came back';
@@ -1637,13 +1757,17 @@ function applyAnswer_(folder, s, paper, blockIndex, data) {
   var isEmpty = !gave && (saidRead.length > 0 || !lastNoted);
   if (isEmpty) {
     norm.chunk.page_notes = norm.chunk.page_notes.filter(function (n) { return n.status !== 'READ'; });
-    note_(s, paper.file_name + ' pages ' + block.first + '-' + effLast + ': no fact came back twice - not counted as read');
+    note_(s, paper.file_name + ' pages ' + block.first + '-' + effLast + ': no fact came back ' + (block.empty_third ? 'three times' : 'twice') + ' - not counted as read');
   }
   var miss = missingPages_(block.first, effLast, norm.chunk.page_notes);
   miss.forEach(function (p) { if (paper.unread_pages.indexOf(p) < 0) paper.unread_pages.push(p); });
   block.priced_calls = norm.chunk.stock_calls.filter(function (c) { return c.entry_text || c.target_text || c.stop_loss_text; }).length;
   block.status = isEmpty ? 'EMPTY' : 'READ';
-  block.error = isEmpty ? 'EMPTY_PAGES: no fact came back in two answers' : null;
+  block.error = isEmpty ? 'EMPTY_PAGES: no fact came back in ' + (block.empty_third ? 'three' : 'two') + ' answers' : null;
+  // LA09-1: a later piece was read before the first one and says how long the file is: it plans the rest, so that no page is left out
+  if (!block.probe && part.pages !== null) paper.blocks.forEach(function (b) {
+    if (b.probe && b.part === block.part && b.status === 'PENDING') { b.probe = false; block.probe = true; }
+  });
   if (block.probe) {
     block.probe = false;
     // AS-5: queued = the other pieces of a first question that was split; they are read before any new block
@@ -1796,7 +1920,8 @@ function stopIfOld_(s, paper) {
 // for good, the next piece takes that over, so the later pages are read or named; without one the reason says they are not known.
 function passProbe_(paper) {
   paper.blocks.forEach(function (b, i) {
-    if (!b.probe || !(b.status === 'FAILED' || (b.status === 'PENDING' && (b.attempts || 0) >= MAX_ATTEMPTS))) return;
+    // LA09-1: also as soon as two answers for the first piece could not be used: the rest of the paper does not wait for it
+    if (!b.probe || !(b.status === 'FAILED' || (b.status === 'PENDING' && ((b.attempts || 0) >= MAX_ATTEMPTS || badSum_(b) >= 2)))) return;
     var next = paper.blocks.filter(function (x, j) {
       return j > i && x.part === b.part && x.status === 'PENDING' && (x.attempts || 0) < MAX_ATTEMPTS; })[0];
     if (next) { b.probe = false; next.probe = true; }
@@ -1894,6 +2019,12 @@ function flagLookCount_(s) {
   return n;
 }
 
+// LA09-8: the same for one paper, for its row on the page; null when the look is off or no block is read.
+function paperLooks_(s, p) {
+  var read = (p.blocks || []).filter(function (b) { return b.status === 'READ'; });
+  return !s.flag_look_on || !read.length ? null : { blocks: read.length, done: read.filter(function (b) { return b.flag_look; }).length };
+}
+
 // The day manifest the engine reads: state, requests, every paper with its facts file ID, every unread block.
 // Pure (node-tested): it never carries a PDF's Drive ID or a Gemini upload link.
 function dayManifest_(s) {
@@ -1906,7 +2037,7 @@ function dayManifest_(s) {
       return { code: p.code, file_index: p.file_index, file_name: p.file_name, status: p.status,
                error: p.error || null, total_pages: p.total_pages, facts_file_id: p.output_file_id || null,
                reason_code: p.reason_code || null, transient_errors: p.transient || null,
-               page_log: p.page_log || null };
+               page_log: p.page_log || null, red_flag_look: paperLooks_(s, p) };
     }),
     unread_blocks: (s.unread_blocks || []).map(function (b) {
       return { code: b.code, file: b.file, first: b.first, last: b.last, reason: b.reason, transient: !!b.transient };
@@ -1924,14 +2055,14 @@ function sharePaperFile_(fileId) {
   DriveApp.getFileById(fileId).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
 }
 
-// P9-10 (D236 (3)): what the engine would get to read, as one text: per paper the blocks read, the flags added, the second readings and the
-// issue dates. Equal to the last sending = nothing new was read. A paper that came after a "no papers" message is something new, also
+// P9-10 (D236 (3)): what the engine would get to read, as one text: per paper the blocks read, the flags added, the second readings, the
+// issue dates and its status (LA09-9: a paper that was sent as PARTIAL and turned out to be complete is sent again). Equal to the last sending = nothing new was read. A paper that came after a "no papers" message is something new, also
 // when it could not be read: "no PDF today" would be wrong.
 function readSoFar_(s) {
   return JSON.stringify([s.papers.length > 0].concat(s.papers.map(function (p) {
     return [p.file_id, p.blocks.filter(function (b) { return b.status === 'READ'; }).map(function (b) { return [b.first, b.last]; }),
             (p.missed_flags || []).length, (p.call_rechecks || []).length, (p.hand || []).length, (p.edition_dates || []).length,
-            p.reason_code === 'NOT_TODAYS_EDITION'];
+            p.reason_code === 'NOT_TODAYS_EDITION', p.status];
   }).filter(function (x) { return x[1].length; })));
 }
 
@@ -1969,12 +2100,12 @@ function sendToEngine_(folder, s) {
   // 200 or 204 = GitHub accepted (G118, 08-17); 401 = token expired or wrong; 403/404 = the token lacks Actions: write on this repo (these
   // three never pass by themselves: fatal, no more tries today)
   s.dispatch = { ok: sent, at: stamp_(), http: code, fatal: code === 401 || code === 403 || code === 404 };
-  if (sent) { s.flags_unsent = 0; s.sent_once = s.sent_once || anyRead_(s); s.sent_read = readSoFar_(s); }
+  if (sent) { s.flags_unsent = 0; s.sent_once = s.sent_once || anyRead_(s); s.sent_read = readSoFar_(s); s.looks_open = looksOpen_(s); }
   note_(s, 'gemini-import workflow ' + (sent ? 'started' : 'NOT started (HTTP ' + code + ')'));
 }
 
 // ---------------------------------------------------------------- triggers and the 5-minute run
-var RUN = { t0: 0, counted: true, skip: {}, vain: {} };
+var RUN = { t0: 0, counted: true, skip: {}, vain: {}, top: false };
 
 function finishRun_(s) {
   if (s && !RUN.counted) { s.runtime_s = (s.runtime_s || 0) + Math.round((Date.now() - RUN.t0) / 1000); RUN.counted = true; }
@@ -2020,7 +2151,7 @@ function sendSoFar_(folder, s, now) {
   s.manifest_file_id = c.manifest_file_id;
   s.notes = c.notes;
   s.so_far = c.dispatch;
-  s.sent_read = c.sent_read;
+  s.sent_read = c.sent_read; s.looks_open = c.looks_open;
   if (c.sent_once) { s.sent_once = true; note_(s, 'the facts read so far were sent; reading goes on'); }
   saveSummary_(folder, s);
 }
@@ -2038,7 +2169,7 @@ function stopTimer_(reason, folder, s) {
   s.state = reason;
   s.unread_blocks = listUnread_(s, reason);
   s.stopped_at = stamp_();
-  if (s.sent_read && s.sent_read === readSoFar_(s)) {
+  if (s.sent_read && s.sent_read === readSoFar_(s) && !(s.looks_open > 0 && !looksOpen_(s))) {
     if (!(s.dispatch && s.dispatch.ok)) s.dispatch = { ok: true, at: stamp_(), nothing_new: true };
     note_(s, 'nothing new was read since the facts were sent: not sent again (D236)');
   } else {
@@ -2084,14 +2215,15 @@ function notReadMainPapers_(s) {
 // The last step of every stop: keep the timer while there is something left to do, else delete it and send at most one
 // e-mail of each kind to Jay's own address (facts not sent; main papers not read, on NSE weekdays only).
 function closeOrWatch_(folder, s) {
-  var now = nowHHMM_(), d = s.dispatch || {};
+  var now = nowHHMM_(), d = s.dispatch || {}, cfg = config_();
+  modelMail_(s, cfg);
   if (d.fatal) mailOnce_(folder, s, 'send', sendMail_(s));
   if (mustSendAgain_(s, now) || mayComeLate_(s, now)) return;
-  if (s.state === 'DONE' && !d.fatal && nextFlagLook_(s, config_(), now)) return;        // G348
+  if (s.state === 'DONE' && !d.fatal && nextFlagLook_(s, cfg, now)) return;        // G348
   if (!d.ok) mailOnce_(folder, s, 'send', sendMail_(s));
   // D213: only BS and FE come every day; a paper outside WAIT_FOR that was not uploaded is no fault
   var unread = notReadMainPapers_(s).filter(function (x) { return !/\(no PDF of today\)$/.test(x) || WAIT_FOR.indexOf(x.split(' ')[0]) >= 0; });
-  if (unread.length && !reminderSkip_(s.date, istDay_())) mailOnce_(folder, s, 'unread', unreadMail_(s, unread));
+  if (unread.length && !reminderSkip_(s.date, istDay_())) mailOnce_(folder, s, 'unread', unreadMail_(s, unread, cfg));
   deleteTriggers_('readerTick');
 }
 
@@ -2121,17 +2253,64 @@ function sendMail_(s) {
                   'Sent at most once a day by your "MarketMind Gemini reader" Apps Script.'].join('\n') };
 }
 
-function unreadMail_(s, unread) {
+// LA09-16: the last words of the e-mail name a step that helps, by the reason why the reader stopped.
+function unreadStep_(s, cfg) {
+  var again = hhmmAtLeast_(nowHHMM_(), HARD_STOP) ? ' It counts from tomorrow: after ' + HARD_STOP + ' IST no paper is read.'
+                                                  : ' Then run restartToday once (before ' + HARD_STOP + ' IST).';
+  var hand = ' By hand it still works: README 5.2 part B, step 3 (the saved question in AI Studio).';
+  var where = '"MarketMind Gemini reader" -> Project Settings -> Script Properties -> ';
+  var badKey = s.key_refused || s.papers.map(function (p) { return p.error; }).filter(function (e) { return /api[ _]key/i.test(String(e)); })[0];
+  if (!cfg.key || badKey) {
+    return 'What to do: ' + (cfg.key ? 'Google refused the Gemini key (' + String(badKey).slice(0, 120) + '). ' : 'The Gemini key is missing. ') +
+           'Make a new free key at https://aistudio.google.com -> Get API key and put it into ' + where + 'GEMINI_API_KEY.' + again;
+  }
+  if (!cfg.model) return 'What to do: put the name of the free model that AI Studio shows into ' + where + 'GEMINI_MODEL.' + again;
+  if (s.state === 'CONFIG_MISSING') {
+    return 'What to do: Google refused every model of the reader: ' + refusedWords_(s, cfg) + '. Put the name of a free model that AI Studio shows now into ' +
+           where + 'GEMINI_MODEL.' + again;
+  }
+  if (hhmmAtLeast_(nowHHMM_(), HARD_STOP)) return 'After ' + HARD_STOP + ' IST no paper is read, so today there is nothing more to do.';
+  if (s.state === 'BUDGET_USED') return 'All free requests of today are used (' + s.requests_used + '), so restartToday reads nothing more today.' + hand;
+  if (s.state === 'RUNTIME_CAP') return 'The time that Google gives this script for one day is used up, so restartToday reads nothing more today.' + hand;
+  return 'To read one that you upload now: run restartToday once (before ' + HARD_STOP + ' IST).';
+}
+
+function settingOf_(cfg, name) { return name === cfg.model ? 'GEMINI_MODEL' : name === cfg.backup ? 'GEMINI_BACKUP_MODEL' : 'GEMINI_MORE_MODELS'; }
+
+function refusedWords_(s, cfg, names) {
+  return (names || Object.keys(s.refused || {})).map(function (m) { return m + ' (setting ' + settingOf_(cfg, m) + ', ' + s.refused[m] + ')'; }).join('; ');
+}
+
+function unreadMail_(s, unread, cfg) {
   return { subject: 'MarketMind: not read today (' + s.date + '): ' + unread.map(function (x) { return x.split(' ')[0]; }).join(', '),
            body: ['Jay,', '', 'The Gemini reader has stopped for today. These main papers were not read:']
              .concat(unread.map(function (x) { return '- ' + x; }))
-             .concat(['', 'If a paper did not come out today, ignore this e-mail. ' + (hhmmAtLeast_(nowHHMM_(), HARD_STOP)
-                        ? 'After ' + HARD_STOP + ' IST no paper is read, so today there is nothing more to do.'
-                        : 'To read one that you upload now: run restartToday once (before ' + HARD_STOP + ' IST).'), '', 'Sent at most once a day by your "MarketMind Gemini reader" Apps Script.']).join('\n') };
+             .concat(['', 'If a paper did not come out today, ignore this e-mail. ' + unreadStep_(s, cfg), '', 'Sent at most once a day by your "MarketMind Gemini reader" Apps Script.']).join('\n') };
+}
+
+// LA09-2: one e-mail for each model that Google refuses, on the first day only (Script Property MODEL_MAIL keeps the names), so that the
+// chain does not get shorter without a word. The papers are read all the same as long as one model is left.
+function modelMail_(s, cfg) {
+  var props = PropertiesService.getScriptProperties(), told = String(props.getProperty('MODEL_MAIL') || '').split(',');
+  var fresh = Object.keys(s.refused || {}).filter(function (m) { return told.indexOf(m) < 0; });
+  if (!fresh.length) return;
+  props.setProperty('MODEL_MAIL', told.concat(fresh).filter(function (m) { return m; }).slice(-20).join(','));      // first: never twice
+  if (s.state === 'CONFIG_MISSING') return;                                // then the e-mail about the papers says it
+  try {
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'MarketMind: Google refused the reader model ' + fresh.join(', '),
+      ['Jay,', '', 'Google does not let the newspaper reader use this model any more: ' + refusedWords_(s, cfg, fresh) + '.',
+       'The reader left it out and went on with the others (' + cfg.models.filter(function (m) { return !s.refused[m]; }).join(', ') + '). Nothing is urgent.', '',
+       'What to do, any day after 09:30 IST: https://aistudio.google.com shows the free models of today. Put the name of a new one into ' +
+       '"MarketMind Gemini reader" -> Project Settings -> Script Properties -> the setting named above, then run checkSetup.', '',
+       'Sent once for each model by your "MarketMind Gemini reader" Apps Script.'].join('\n'));
+  } catch (e) { note_(s, 'e-mail about the model not sent: ' + String(e).slice(0, 120)); }
 }
 
 // G348: the second looks left after the facts were sent; when the last one is done and flags were added, the facts are sent
 // once more (the import starts the morning run again, as for a late paper).
+// LA09-8: the same when none was added, but the page says that a second look was missing: it was not true any more.
+function looksOpen_(s) { var n = flagLookCount_(s); return n ? n.blocks - n.done : 0; }
+
 function lookAfterStop_(folder, s, cfg, t0) {
   for (var i = 0; i < MAX_BLOCKS_PER_RUN && Date.now() - t0 < NEW_BLOCK_BEFORE_MS; i++) {
     var w = nextFlagLook_(s, cfg, nowHHMM_());
@@ -2140,7 +2319,7 @@ function lookAfterStop_(folder, s, cfg, t0) {
     saveSummary_(folder, s);
     if (res.busy) break;
   }
-  if (s.flags_unsent && s.dispatch && s.dispatch.ok && !nextFlagLook_(s, cfg, nowHHMM_())) {
+  if ((s.flags_unsent || (s.looks_open > 0 && !looksOpen_(s))) && s.dispatch && s.dispatch.ok && !nextFlagLook_(s, cfg, nowHHMM_())) {
     s.dispatch = null;
     try { sendToEngine_(folder, s); } catch (e) { sendFailed_(s, e); }
   }
@@ -2195,7 +2374,7 @@ function readerTick() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(1000)) { Logger.log('the previous run is still working: this run does nothing'); return; }
   setTimes_();
-  RUN = { t0: Date.now(), counted: false, skip: {}, vain: {} };      // vain: models that did not answer in this run
+  RUN = { t0: Date.now(), counted: false, skip: {}, vain: {}, top: false };      // vain: models that did not answer in this run; top: fromTheTop_
   var t0 = RUN.t0, asyncSplit = null, folder = null, s = null;
   try {
     var now = nowHHMM_();
@@ -2214,21 +2393,21 @@ function readerTick() {
     if ((s.runtime_s || 0) >= DAILY_RUNTIME_CAP_S) { stopTimer_('RUNTIME_CAP', folder, s); return; }
     var added = mergeNewFiles_(s, listTodaysPdfs_(folder, date));
     if (added) note_(s, added + ' new PDF(s) in the queue');
-    if (s.requests_used >= s.budget) { stopTimer_('BUDGET_USED', folder, s); return; }    // AS-7: after the listing, so the PDFs are named as not read
+    if (s.requests_used >= s.budget) { stopTimer_(emptyState_(s, cfg), folder, s); return; }    // AS-7: after the listing, so the PDFs are named as not read
     if (!s.papers.length) {
       if (hhmmAtLeast_(now, NO_NEW_PAPER_CUTOFF)) { stopTimer_('NO_PAPERS', folder, s); return; }
       finishRun_(s); saveSummary_(folder, s); return;
     }
     if (nextWork_(s)) sendSoFar_(folder, s, now);
-    var blocksSent = 0;
+    var blocksSent = 0, may = function (b) { return !!askModel_(s, cfg, b); };
     while (blocksSent < MAX_BLOCKS_PER_RUN && Date.now() - t0 < NEW_BLOCK_BEFORE_MS && s.requests_used < s.budget &&
            !hhmmAtLeast_(nowHHMM_(), HARD_STOP)) {      // D236: a run that began before the stop asks nothing after it
-      var w = nextWork_(s, !extrasMayRun_(s, now), RUN.skip);
+      var w = nextWork_(s, !extrasMayRun_(s, now), RUN.skip, may);
       if (!w) {
         if (busyWait_(s)) break;
         var again = nextRecheck_(s, now);
-        // G348: before the cutoff the look uses the waiting time; later the facts go first (lookAfterStop_)
-        var look = again || hhmmAtLeast_(now, NO_NEW_PAPER_CUTOFF) ? null : nextFlagLook_(s, cfg, now);
+        // G348: before the cutoff the look uses the waiting time; later the facts go first (lookAfterStop_), unless a paper still waits (LA09-8)
+        var look = again || (hhmmAtLeast_(now, NO_NEW_PAPER_CUTOFF) && !(shortMorning_() && nextWork_(s))) ? null : nextFlagLook_(s, cfg, now);
         if (!again && !look) break;
         var second = again ? recheckBlock_(folder, s, again, cfg, t0) : flagLook_(folder, s, look, cfg, t0);
         blocksSent += 1;
@@ -2254,12 +2433,19 @@ function readerTick() {
       saveSummary_(folder, s);
       if (res.perDay) { note_(s, 'Gemini says the free requests for today are used up'); stopTimer_('BUDGET_USED', folder, s); return; }
       if (res.config) { stopTimer_('CONFIG_MISSING', folder, s); return; }
-      if (res.busy && !res.tryOther) break;             // G258: no second request into a busy model this run (D171)
+      if (res.busy && !res.tryOther) {                  // G258: no second request for a paper into a busy model this run (D171)
+        // LA09-8: in a short morning there is no later: the paper that waits has had its turn, a second look for red flags of a paper
+        // that is read gets one, too
+        var turn = !shortMorning_() || res.timeout || busyWait_(s) || Date.now() - t0 >= NEW_BLOCK_BEFORE_MS ? null : nextFlagLook_(s, cfg, nowHHMM_());
+        var at = s.ask_model;
+        if (turn) { flagLook_(folder, s, turn, cfg, t0); s.ask_model = at; saveSummary_(folder, s); }      // the paper's own order of models stays
+        break;
+      }
     }
     finishRun_(s);
     var left = nextWork_(s);
     if (left && hhmmAtLeast_(nowHHMM_(), HARD_STOP)) { stopTimer_('HARD_STOP', folder, s); return; }     // D236: at once, not at the next tick
-    if (left && s.requests_used >= s.budget) { stopTimer_('BUDGET_USED', folder, s); return; }
+    if (left && s.requests_used >= s.budget) { stopTimer_(emptyState_(s, cfg), folder, s); return; }
     if (left && s.runtime_s >= DAILY_RUNTIME_CAP_S) { stopTimer_('RUNTIME_CAP', folder, s); return; }
     // 10-9: with the papers of WAIT_FOR read there is nothing to wait for (a later PDF still reopens the queue)
     if (!left && (hhmmAtLeast_(nowHHMM_(), NO_NEW_PAPER_CUTOFF) ||
@@ -2369,7 +2555,7 @@ function reopenPaper_(p) {
   if (uncut && (p.size_bytes > 2 * MAX_PDF_BYTES || p.blocks.some(function (b) { return b.status === 'READ'; }))) return;
   p.blocks.forEach(function (b, i) {
     if (b.status !== 'UNREAD' && b.status !== 'EMPTY' && b.status !== 'FAILED') return;
-    b.status = 'PENDING'; b.attempts = 0; b.busy = false; b.empty_retry = false; b.save_failures = 0; b.timeouts = 0; again = true;
+    b.status = 'PENDING'; b.attempts = 0; b.busy = false; b.empty_retry = false; b.empty_third = false; b.save_failures = 0; b.timeouts = 0; b.bad = null; b.refused = 0; again = true;
     // the length of the file is still not known: its last block asks for it again and adds the later ones
     if (p.parts[b.part].pages === null && !p.blocks.some(function (x, j) { return j > i && x.part === b.part; })) b.probe = true;
     p.unread_pages = p.unread_pages.filter(function (n) { return n < b.first || n > b.last; });
@@ -2391,6 +2577,8 @@ function restartToday() {
     s.state = 'RUNNING';
     s.stopping = null;
     s.dispatch = null;              // GR-2: the re-read is sent to the engine again when it stops
+    Object.keys(s.refused || {}).forEach(function (m) { delete (s.off || {})[m]; });      // LA09-2: a setting may be mended now
+    s.refused = {}; s.key_refused = null;
     serverAnswered_(s);             // G258: a restart by hand tries at once, without the busy wait
     s.sent_read = null;             // by hand: sent also when nothing new was read
     if (!hhmmAtLeast_(nowHHMM_(), HARD_STOP)) s.papers.forEach(reopenPaper_);

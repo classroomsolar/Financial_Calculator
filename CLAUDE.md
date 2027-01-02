@@ -71,7 +71,7 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
 6. Never treat a TARGET item as existing: check with `git ls-files` first.
 7. No Claude scheduled task reads the papers or runs a part of the daily chain (the 09:30 reader of D17, D30 ended on Wed 23 Dec 2026). Quality rule D31: read everything completely; one item = one article;
    every fact with paper and page/section; verify before publishing. Since GR-4 (D93, D142; Wed 23 Dec 2026) the papers are read only by the
-   Gemini Apps Script reader (weekends too; four more free models, one after the other, when the first is busy, D171, D261); a Gemini fault is fixed in the Gemini reader, never by Claude reading again.
+   Gemini Apps Script reader (weekends too; four more free models, one after the other, when one is busy, gone or gives a useless answer, D171, D261, D272); a Gemini fault is fixed in the Gemini reader, never by Claude reading again.
    The filings come from the GitHub runner (RU-2 route, RU-3), without waiting for gate P4 (Jay, 22 Dec 2026, D160).
 8. Take design decisions from the decision register; do not hand decided questions back to Jay. Ask him
    only for real choices between options, any spending, anything irreversible, or changing a

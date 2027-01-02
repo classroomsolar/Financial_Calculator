@@ -58,9 +58,9 @@ problem.
 |---|---|---|
 | 06:30 Mon-Fri | `market-data` once more, only when every try of the evening before failed (else it ends in seconds): it takes about 20 minutes, so the list of the morning stands on the right closing prices | timer |
 | 07:00 and 07:30 Mon-Fri | the timer reads the times of the day and sets its four starts of the morning (08:50, 08:55, 09:06, 09:45) | timer |
-| from 07:30 every day | the **Gemini reader** reads each paper as soon as it is there, every page (two free models: when one is busy, the other goes on). BS and FE read = it sends the facts; at 08:40 it sends what it has. **At 09:05 reading stops** (D236, D263): what was read since then is sent at once and makes the last list, on the site by 09:30. A paper that comes later is not read that day | "MarketMind Gemini reader" |
+| from 07:30 every day | the **Gemini reader** reads each paper as soon as it is there, every page (five free models: when one is busy, gone or gives a useless answer, the next one goes on). BS and FE read = it sends the facts; at 08:40 it sends what it has. **At 09:05 reading stops** (D236, D263): what was read since then is sent at once and makes the last list, on the site by 09:30. A paper that comes later is not read that day | "MarketMind Gemini reader" |
 | 08:30 Mon-Fri | an e-mail, only when BS or FE is not in the Drive folder yet | "MarketMind Gemini reader" |
-| when the facts arrive | `gemini-import` stores the facts and starts the morning list | GitHub |
+| when the facts arrive, from 07:30 on | `gemini-import` stores the facts and starts the morning list. A list made before 08:00 is made once more by the timer at 08:50, with the newest filings and headlines | GitHub |
 | **by 09:00 Mon-Fri** | `daily-run` mode morning: **Today's list** with newspaper facts, NSE filings and SEBI / RBI / IBBI red flags. Its prices are those of the last close, because NSE opens at 09:15; the live prices follow at 09:20. The timer starts it at 08:50 when no list is out yet | GitHub |
 | 08:55 Mon-Fri | `health-check` looks whether newspaper facts came | timer |
 | 09:06 Mon-Fri | the timer looks whether the list is out; if not, it mails you and starts it once more | timer |
@@ -89,6 +89,7 @@ Do the steps in this order and stop as soon as one helps.
 1. **Are the papers in the Drive folder?** If not, upload them. Before 09:05 the reader takes a late main paper by itself; from 09:05 on no paper is read (D236).
 2. **Run `restartToday`**: https://script.google.com -> "MarketMind Gemini reader" -> Code.gs -> choose `restartToday` at the top ->
    Run. Wait 15 minutes. It reads only what is still open, also a paper that FAILED. (Uploading that paper once more does the same.) From 09:05 on it reads nothing more: it only sends once more what was read.
+   The e-mail names another step when this one cannot help: a wrong key, no free request left today, or models that Google took away.
 3. **Only when BOTH models fail**, and the three asked after them (`GEMINI_MORE_MODELS`; the log or the mail says "Gemini server busy" and step 2 did not help): ask by hand.
    a. Open the file `tools/apps_script/reader_prompt_manual.md` in the repo (GitHub app or browser). It holds the exact question.
    b. Open https://aistudio.google.com -> Playground. Choose the reader's model `gemini-helium`, or `gemini-4-hydrogen` when that one
@@ -101,9 +102,10 @@ Do the steps in this order and stop as soon as one helps.
 4. Before 13:30 on a trading day the new list comes by itself about 10 minutes later. After that the facts are kept for the next list.
 
 Red flags from a newspaper stay SUSPECTED (no new buy) until an NSE filing confirms them, whoever read the paper.
-If Google ends a model: AI Studio names the new free one -> "MarketMind Gemini reader" -> Project Settings -> Script Properties ->
-change GEMINI_MODEL (or GEMINI_BACKUP_MODEL, GEMINI_MORE_MODELS) -> run `checkSetup`. Only the end of GEMINI_MODEL stops the reading; another
-one that is gone is left out by itself.
+**If Google ends a model** you get one e-mail for it ("Google refused the reader model ..."), and the others read on. Any day after 09:30: AI Studio
+names the new free one -> "MarketMind Gemini reader" -> Project Settings -> Script Properties -> change the setting that the e-mail names
+(GEMINI_MODEL, GEMINI_BACKUP_MODEL or GEMINI_MORE_MODELS) -> run `checkSetup`. Reading stops only when the key is refused or all five are gone.
+Two files of the same paper (two cities, or loaded twice) are no fault: one edition is read. Two halves of one paper need "part 1" and "part 2" in their names.
 
 **C. Numbers and lists with an end date.** You get a mail 14 days and 3 days before a number ends. After that day the part that needs
 it stays blank; nothing is guessed. How to change a file from the phone: https://github.com/classroomsolar/financial_calculator ->

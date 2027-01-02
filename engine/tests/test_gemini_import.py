@@ -638,7 +638,7 @@ def test_morning_run_only_after_the_switch():
 @pytest.mark.parametrize("when,why", [
     ("2026-12-26T10:25:00", "not an NSE session"), ("2026-12-27T10:25:00", "not an NSE session"),   # Saturday, Sunday
     ("2026-12-25T10:25:00", "not an NSE session"),                                                  # Christmas (NSE)
-    ("2026-12-24T18:05:00", "outside"), ("2026-12-24T07:59:00", "outside"), ("2026-12-24T13:30:00", "outside")])
+    ("2026-12-24T18:05:00", "outside"), ("2026-12-24T07:29:00", "outside"), ("2026-12-24T13:30:00", "outside")])
 def test_g273_no_morning_run_on_a_day_without_a_session_or_after_the_morning(when, why):
     ok, reason = gi.morning_dispatch(SWITCHED, dt.datetime.fromisoformat(when).replace(tzinfo=IST))
     assert ok is False and why in reason

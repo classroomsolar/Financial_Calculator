@@ -352,6 +352,17 @@ def _flag_look(man: dict) -> dict | None:
     return {k: raw[k] for k in keys}
 
 
+# LA09-8: on a paper's row when the second look for red flags was left out; health_report.main_papers_read reads it from there
+LOOK_MISSING = "second look for red flags: {done} of {parts} parts done, so a red flag may be missing"
+
+
+def _looks(raw) -> tuple[int, int] | None:
+    """red_flag_look of one paper in the manifest (script R15 on) -> (parts done, parts); None when it is off or not valid."""
+    if not isinstance(raw, dict) or not all(_is_int(raw.get(k)) and 0 <= raw[k] <= 1000 for k in ("blocks", "done")):
+        return None
+    return raw["done"], raw["blocks"]
+
+
 def _shift(chunk: dict, offset: int) -> dict:
     out = {}
     for k, v in chunk.items():
@@ -428,7 +439,7 @@ def _second_readings(doc: dict, offset: int) -> list[dict]:
 
 
 def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unread_blocks: list, report: dict,
-                      fail_share: float, readings: list) -> tuple[dict, dict, list[str], dict]:
+                      fail_share: float, readings: list, editions: list) -> tuple[dict, dict, list[str], dict]:
     """One paper (or extra source) from its files in file_index order.
     -> (paper_rec, kept items, drop lines, {paper page: printed page number or None} (G113))."""
     kept_all = {k: [] for k in facts.LISTS}
@@ -441,6 +452,7 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
     reasons, notes, ranges = [], [], []
     too_big = attempted = old = 0
     name = None
+    starts: dict = {}                                  # LA09-10: file name -> the page before its first one; a file that is not used is not in it
     use = report.setdefault("files_use", {}).setdefault(code, {"used": [], "failed": [], "old": []})      # P9-3
     for e in files:
         name = name or e.get("file_name")
@@ -466,9 +478,11 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
             notes.append(f"{e.get('file_name')}: not today's edition ({edition[1]}) - its facts are not used")
             continue
         attempted += 1
+        starts.setdefault(e.get("file_name"), offset)
         if doc is None:
             use["failed"].append(e.get("file_name"))
-            notes.append(f"{e.get('file_name')}: facts file not downloaded"
+            # LA09-12: no file is named = the reader has read nothing of this paper yet; only a named one can fail to come
+            notes.append(f"{e.get('file_name')}: " + ("facts file not downloaded" if fid else "not read yet" if report.get("gemini_state") == "SO_FAR" else "not read")
                          + (f" ({e.get('error')})" if e.get("error") else ""))
             reasons.append("FILE_NOT_READ")
             total_known = False
@@ -515,6 +529,8 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
                                         f"pages read, the facts file {mine}")
         for k in facts.LISTS:
             kept_all[k] += kept[k]
+        if code in PAPERS and not paperlib.SUPPLEMENT_RE.search(str(e.get("file_name") or "")):
+            editions.append(offset + 1)
         read |= set(pages) - none_back
         readings += _second_readings(doc, offset)
         unreadable |= set(pages.unreadable)
@@ -534,13 +550,19 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
         if len(files) > 1:
             ranges.append(f"{e.get('file_name')} pages {offset + 1}-{offset + n_here}")
         offset += n_here
+    names = {e.get("file_name") for e in files}
     for b in unread_blocks:
         if b.get("code") == code and b.get("first") is not None:
+            # LA09-10: the block counts the pages of its own file; a file that is not used (an older day, a copy) says nothing about today's
+            if b.get("file") in names and b["file"] not in starts:
+                continue
+            at = starts.get(b.get("file"), 0)
+            f, last = b["first"] + at, b["last"] + at
             why = str(b.get("reason") or "")
             if why.startswith("EMPTY_PAGES"):          # 05-2: asked twice, no fact came back
-                empty_pages |= set(range(b["first"], b["last"] + 1))
+                empty_pages |= set(range(f, last + 1))
                 continue
-            notes.append(f"pages {b['first']}-{b['last']} not read ({why[:60]})")
+            notes.append(f"pages {f}-{last} not read ({why[:60]})")
     if (too_big or old) and not attempted:
         return output.paper_rec(code, "MISSING", None, 0, [], "; ".join(notes), name=name), kept_all, drops, printed
     unconfirmed = [p for p in range(1, total + 1) if p not in read and p not in unreadable] if total_known else []
@@ -556,7 +578,9 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
     if set(unconfirmed) - empty_pages:
         silent = set(unconfirmed) - empty_pages
         notes.append(f"{len(silent)} page(s) not reported read ({_ranges(silent)})")
-    notes = ranges + notes
+    looks = [x for e in files if (x := _looks(e.get("red_flag_look"))) and e.get("file_name") in use["used"]]
+    done, parts = sum(x[0] for x in looks), sum(x[1] for x in looks)
+    notes = ([LOOK_MISSING.format(done=done, parts=parts)] if done < parts else []) + ranges + notes
     pages_total = total if total_known else None
     denom = total if total_known else max([*read, *unreadable, 0])
     if not read and attempted:
@@ -601,6 +625,24 @@ def build_items(code: str, date: str, kept: dict, *, resolver, sectors, copy_cfg
                               "source": src,
                               "fact": fact, "derived": facts.derive(kind, fact, resolver, sectors), "copy_check": cc})
     return out, log
+
+
+def _calls_once(calls: list[dict], editions: list[int]) -> list[str]:
+    """LA09-11: two files of one main paper that are no supplement (two cities, a piece and the whole) print the same recommendations. The same
+    share, word, numbers, expert and firm in two of these files is one call, or it would count twice in the experts' record.
+    editions = the first page of each such file. Changes `calls` in place, the first one stays. -> a line for each one dropped."""
+    seen, gone = {}, []
+    for it in list(calls) if len(editions) > 1 else []:
+        f = it["fact"]
+        file = sum(x <= f["page"] for x in editions)
+        who = (it["derived"]["resolution"] or {}).get("nse_symbol") or norm(f.get("company_text") or "")
+        key = (who, f.get("action"), *(tuple(number_checks._numbers(f.get(k))) for _, k in number_checks.PRICE_FIELDS),
+               norm(f.get("expert_name") or ""), norm(f.get("firm") or ""))
+        if seen.setdefault(key, (file, f["page"]))[0] != file:
+            calls.remove(it)
+            gone.append(f"stock_calls: '{str(f.get('company_text'))[:40]}' on p.{f['page']} is the same call as on p.{seen[key][1]} in another "
+                        "file of this paper - counted once")
+    return gone
 
 
 def day_status(rows) -> str:
@@ -683,8 +725,9 @@ def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, secto
             continue
         files = sorted(groups[code], key=lambda e: e["file_index"])
         readings: list = []
+        editions: list = []
         rec, kept, drops, printed = _paper_from_files(code, files, docs, date, report["unread_blocks"], report,
-                                                      fail_share, readings)
+                                                      fail_share, readings, editions)
         if paperlib.is_extra_code(code):
             rec["name"] = _extra_name(files[0].get("file_name"), code)
         papers[code] = rec
@@ -704,6 +747,8 @@ def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, secto
             line = (f"{len(gone)} red flag(s) / call(s) about foreign companies not used (" +
                     ", ".join(dict.fromkeys(gone))[:80] + ")")
             rec["note"] = "; ".join(x for x in (line, rec["note"]) if x)[:300]
+        for line in _calls_once(built["stock_calls"], editions):
+            report["items_dropped"].append(f"{code} {line}")
         for it in built["stock_calls"]:
             number_checks.apply_call_checks(it, store, date, readings, lambda t: resolver.resolve(t)["nse_symbol"])
         for k in facts.LISTS:
@@ -737,6 +782,8 @@ def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, secto
 def convert_and_write(man: dict, docs: dict, date: str, cfg: dict, out_dir, *, now=None, resolver=None,
                       repo: Path = REPO, store=None) -> tuple[int, dict, dict | None]:
     code, report, doc = convert(man, docs, date, cfg, resolver=resolver, now=now, repo=repo, store=store)
+    if doc is not None:
+        _say_unchecked(doc, report)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     if doc is not None:
@@ -746,7 +793,9 @@ def convert_and_write(man: dict, docs: dict, date: str, cfg: dict, out_dir, *, n
 
 
 # ---------------------------------------------------------------- publish and the morning run
-MORNING_FROM, MORNING_UNTIL = T["morning_from"], dt.time(13, 30)      # IST; the script sends its last facts by 13:00
+# IST. From the minute the reader can send facts (LA09-13: with all papers in Drive at 07:30 they came at 07:47 and no list was started); the
+# script sends its last facts by 13:00. = ops/schedule_guard.READER_RUN_FROM (a test keeps both equal)
+MORNING_FROM, MORNING_UNTIL = min(T["reader_start"], T["morning_from"]), dt.time(13, 30)
 
 
 def switched(cfg: dict) -> bool:
@@ -801,6 +850,49 @@ def _why_keep(was: dict, now: dict | None, used: dict, use: dict) -> str | None:
     return None
 
 
+UNCHECKED = "prices of its stock calls not checked (the price store could not be read)"
+_CHECKED_BY = {"stock_calls": ("company_text", "action_text"), "company_news": ("company_text", "category"), "red_flags": ("company_text", "type"),
+               "macro_figures": ("name", "period_text")}
+
+
+def _carry_checks(stored: dict, stored_rep: dict | None, doc: dict, rep: dict) -> int:
+    """LA09-6: this import had no price store (or no list of NSE symbols), an earlier one of the same morning had: every item that both hold
+    stays as it was checked then - a refused price stays away, a symbol found stays. What is new keeps its own reading. Changes doc in
+    place; -> the number of items taken over."""
+    def had(r, *way):
+        for k in way:
+            r = (r or {}).get(k) if isinstance(r, dict) else None
+        return r
+    lost = had(stored_rep, "number_checks", "price_store") == "read" != had(rep, "number_checks", "price_store") \
+        or any(had(stored_rep, "resolver", k) and not had(rep, "resolver", k) for k in ("equity_list_loaded", "master_loaded"))
+    if not lost:
+        return 0
+    n = 0
+    for k, fields in _CHECKED_BY.items():
+        key = lambda it: (it["source"]["paper"], it["source"]["page"], *(it["fact"].get(f) for f in fields))  # noqa: E731
+        before: dict = {}
+        for it in stored["items"][k]:
+            before.setdefault(key(it), []).append(it)
+        for i, it in enumerate(doc["items"][k]):
+            old = before.get(key(it))
+            if old:
+                doc["items"][k][i] = {**old.pop(0), "id": it["id"]}
+                n += 1
+    return n
+
+
+def _say_unchecked(doc: dict, rep: dict) -> None:
+    """The note UNCHECKED on the row of every paper with a printed price that no price of NSE was held against because the store was
+    missing; taken off again when an earlier import had checked them all (_carry_checks)."""
+    if ((rep.get("number_checks") or {}).get("price_store")) != "not available":
+        return
+    open_ = {it["source"]["paper"] for it in doc["items"]["stock_calls"] if (it["derived"].get("price_check") or {}).get("status") == "NO_PRICE_BAR"}
+    for d in (doc, rep):
+        for p in d["papers"] + (d.get("extra_sources") or []):
+            rest = str(p.get("note") or "").removeprefix(UNCHECKED).removeprefix("; ")
+            p["note"] = "; ".join(x for x in (UNCHECKED if p["paper"] in open_ else "", rest) if x)[:300] or None
+
+
 def keep_earlier(stored: dict, stored_rep: dict | None, doc: dict | None, rep: dict) -> list[str]:
     """Audit 1 (P9-3): the facts come more than once a morning (first_facts, then what was read by last_reading), and a later
     import can bring less: Drive refuses a file, or fewer pages were read. Facts that stand in the edition must not vanish then
@@ -840,18 +932,25 @@ def _with_earlier(day_dir: Path, date: str, facts_f: Path, rep_f: Path) -> bool:
     if stored is None or stored.get("date") != date or stored.get("mode") != MODE or validate.validate_def(stored, "facts_file"):
         return True
     doc, rep = _json_or_none(facts_f), _json_or_none(rep_f)
-    kept = keep_earlier(stored, _json_or_none(day_dir / f"run_report_{date}.json"), doc, rep)
-    if not kept:
+    stored_rep = _json_or_none(day_dir / f"run_report_{date}.json")
+    checked = _carry_checks(stored, stored_rep, doc, rep) if doc is not None else 0
+    if checked:
+        rep["checks_kept_from_before"] = checked
+        print(f"publish: no price store or no list of NSE symbols this time: {checked} item(s) stay as the import of "
+              f"{stored['generated_at_ist'][11:16]} IST checked them")
+    kept = keep_earlier(stored, stored_rep, doc, rep)
+    if not kept and not checked:
         return True
     if doc is None:
         print(f"publish: this import could read nothing; the edition of {stored['generated_at_ist'][11:16]} IST stays ({', '.join(kept)})")
         return False
+    _say_unchecked(doc, rep)
     if (errs := validate.validate_def(doc, "facts_file")):          # must not happen; the new facts then go out as they are
         print("publish: the earlier reading could not be kept: " + "; ".join(errs[:3]))
         return True
     for f, d in ((facts_f, doc), (rep_f, rep)):
         f.write_text(json.dumps(d, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    for line in rep["kept_from_before"]:
+    for line in rep.get("kept_from_before") or []:
         print(f"publish: {line}")
     return True
 

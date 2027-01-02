@@ -398,6 +398,40 @@ def futures_fields(call_type, summary: str | None) -> dict:
     return {"call_type": FUTURES, "summary": summary if said else _words(f"Futures or options idea: {summary or ''}".strip())}
 
 
+# LA09-7: the date a recommendation itself carries, in the reader's own words: "cut its price target to Rs 300 on 23 Oct". A date after
+# "after", "since" or "results" is the date of something else.
+_MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+_MON = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
+_CALL_DATE = re.compile(
+    r"\b(?:rat(?:ed|ing)|target|call|cut|lowered|raised|upgraded|downgraded|retained|reiterated|maintained|initiated)\b"
+    r"(?:(?!\b(?:after|following|since|until|till|results?|expiry)\b)(?:[^.;!?]|\.(?=\d))){0,140}?\bon\s+"
+    r"(?:(?:\d{1,2}\s*[\u2013-]\s*)?(?P<d1>\d{1,2})(?:st|nd|rd|th)?\s+" + _MON.replace("(", "(?P<m1>", 1)
+    + r"|" + _MON.replace("(", "(?P<m2>", 1) + r"\s+(?P<d2>\d{1,2})(?!\d))(?:,?\s+(?P<y>20\d\d))?", re.I)
+OLD_CALL_DAYS = 5
+
+
+def older_call(fact: dict | None, edition_date: str | None) -> str | None:
+    """LA09-7: the date of a recommendation that is at least OLD_CALL_DAYS older than the paper (a table of past calls), else None. It is no
+    call of this edition: shown with the paper's other views, never in the experts' record and no reason for a stock."""
+    try:
+        day = dt.date.fromisoformat(str(edition_date)[:10])
+    except ValueError:
+        return None
+    m = _CALL_DATE.search(str((fact or {}).get("summary") or ""))
+    if not m:
+        return None
+    month = _MONTHS.index((m["m1"] or m["m2"]).lower()[:3]) + 1
+    for year in ([int(m["y"])] if m["y"] else [day.year, day.year - 1]):
+        try:
+            said = dt.date(year, month, int(m["d1"] or m["d2"]))
+        except ValueError:
+            continue
+        if said <= day:                                         # without a year the last such day before the edition counts ...
+            old = (day - said).days
+            return said.isoformat() if old >= OLD_CALL_DAYS and (m["y"] or old <= 200) else None      # ... unless it is nearer ahead ("on 15 Jan")
+    return None
+
+
 def entry_session(doc: dict, holidays: dict | None) -> str | None:
     """G251 (Dec10, D109, D132): the session the scorecard prices a call at - scorecard.first_session_after_publication
     on the NSE calendar from the edition date (weekends and nse_holidays.json skipped; a year missing from that file
@@ -454,6 +488,8 @@ def views_for_day(doc: dict | None, holidays: dict | None = None) -> list[dict]:
             row["call_text"] = f.get("action")
         if call_price_status(s, doc.get("date"), trust) != "OK":
             row["price_status"], row["tracked_from"] = "UNVERIFIED", None
+        if older_call(f, doc.get("date")):
+            row["tracked_from"] = None
         futures = futures_fields(f.get("call_type"), row["summary"])
         if futures:
             row.update(futures, tracked_from=None)
@@ -554,12 +590,14 @@ def sector_views(days: list[tuple[str, dict]], expiry_sessions: int, sessions_si
 
 def calls_from(days: list[tuple[str, dict]]) -> list[dict]:
     """Every resolved, directional stock call across facts files (scorecard input). price_status UNVERIFIED = read by
-    Gemini before its pass mark: shown, never scored (scorable_calls)."""
+    Gemini before its pass mark: shown, never scored (scorable_calls). A call with an earlier date of its own is left out (older_call)."""
     out = []
     trust = gemini_verified_from()
     for day, doc in sorted(days, key=lambda x: x[0]):
         for it in (doc.get("items") or {}).get("stock_calls") or []:
             f, d, s = it["fact"], it.get("derived") or {}, it["source"]
+            if older_call(f, day):
+                continue
             out.append({"id": it["id"], "edition_date": day, "paper": s["paper"], "page": s.get("page"),
                         "symbol": ((d.get("resolution") or {}).get("nse_symbol")) or None,
                         "action": f.get("action"), "direction": DIRECTION.get(f.get("action"), 0), "call_type": f.get("call_type"),

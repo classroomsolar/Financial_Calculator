@@ -38,7 +38,7 @@
 // All times in this file are IST.
 // ===================================================================================================================================
 
-var HS_VERSION = 'HS5 2026-12-30';
+var HS_VERSION = 'HS6 2027-01-02';
 var HS_TZ = 'Asia/Kolkata';
 var HS_RAW = 'https://raw.githubusercontent.com/classroomsolar/financial_calculator/';
 var HS_ACTIONS = 'https://github.com/classroomsolar/financial_calculator/actions';
@@ -98,12 +98,15 @@ var HS_NOTES = [
   [/review issue\(s\) open/, null],
   [/was LATE/, 'Nothing for today, the list is out. If it is late again tomorrow: open "MarketMind timer" -> Executions and look for a red line.'],
   [/^renew by /, 'Add the new dated entry before that day: runbook 5.2 part C.'],
+  // this one before "holiday list": its line names that list too (last audit 1, LA08-9)
+  [/may ?be an unlisted holiday/, 'If NSE is closed today, all is well. If it is open, start daily-run, mode morning.'],
   [/holiday list/i, 'Add NSE\'s list of holidays for that year: runbook 5.2 part C.'],
   [/timer slot/, 'Open the Apps Script project "MarketMind timer" -> Executions. GitHub\'s own late start still covers it.'],
   [/NO_PAPERS/, 'Nothing, if you did not upload papers today.'],
   [/could not be read from GitHub/, 'Nothing: the next health check looks again.'],
   [/read until /, 'Nothing to press: the filings are read again in the evening.'],
-  [/may be an unlisted holiday/, 'If NSE is closed today, all is well. If it is open, start daily-run, mode morning.'],
+  [/was in Drive but not read in full/, 'Nothing more from the reader today. By hand it still works before 13:30 IST: runbook 5.2 part B, step 3.'],
+  [/second look for red flags/, 'Nothing to press. Before you buy a stock today, look at its announcements on nseindia.com.'],
   [/included allowance/, 'Nothing while the repo is public: GitHub does not charge for it.']
 ];
 

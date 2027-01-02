@@ -323,9 +323,10 @@ const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '10:00'});
 env.addPdf('Delhi_ET_16-12-2026.pdf', 5000000); env.addPdf('Delhi_ET_16-12-2026 (1).pdf', 5000000);
 env.addPdf('ET Wealth 16-12-2026.pdf', 5000000); env.addPdf('Mumbai_ET_16-12-2026.pdf', 5000001); start(env);
 const ctx = H.load(GS, env); const s = await run(env, ctx, '10:30');
-return {n: s.papers.length, used: s.requests_used, notes: s.notes.filter(x => /same PDF as/.test(x)).length};
+return {n: s.papers.map(p => p.file_name).sort(), used: s.requests_used, notes: [/same PDF as/, /another file of today's ET/].map(re => s.notes.filter(x => re.test(x)).length)};
 """)
-    assert r == {"n": 3, "used": 3, "notes": 1}
+    # the edition of another city is not read beside the first one (last audit 1, LA09-11); ET Wealth is another paper
+    assert r == {"n": ["ET Wealth 16-12-2026.pdf", "Mumbai_ET_16-12-2026.pdf"], "used": 2, "notes": [0, 2]}
 
 
 # ---------------------------------------------------------------- 05-2: an answer without any fact

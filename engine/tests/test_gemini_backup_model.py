@@ -69,7 +69,7 @@ const s = await run(env, ctx, '12:55'); return {first, second: models(env)[1], s
 
 @pytest.mark.parametrize("code,msg", [
     (404, "models/synthetic-backup is not found"), (400, "Thinking level is not supported for this model"),
-    (400, "Unsupported response schema"), (403, "The caller does not have permission to use this model"),
+    (403, "The caller does not have permission to use this model"),
     (429, "Quota exceeded: GenerateRequestsPerDayPerProjectPerModel-FreeTier")])
 def test_a_refused_backup_is_left_out_for_the_day_and_costs_the_paper_nothing(tmp_path, code, msg):
     r = go(tmp_path, r"""
@@ -116,7 +116,7 @@ return env.generateCalls.filter(c => c.recheck).map(c => c.model);
 
 def test_the_script_says_it_is_a_new_version(tmp_path):
     assert go(tmp_path, r"""const env = make(null), ctx = H.load(GS, env); ctx.checkSetup();
-return env.logs.some(l => l === 'script version: R14 2027-01-01');""") is True
+return env.logs.some(l => l === 'script version: R15 2027-01-02');""") is True
 
 
 # ---------------------------------------------------------------- G350: the budget counts per model (Google's daily limit is per model)

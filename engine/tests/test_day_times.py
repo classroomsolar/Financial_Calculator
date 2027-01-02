@@ -84,7 +84,8 @@ def test_a_script_that_cannot_read_the_file_has_the_early_set_built_in():
 # ---------------------------------------------------------------- GitHub's side: every gate reads the same set
 def test_every_python_gate_uses_the_set_in_force():
     t = day_times.T
-    assert g.MORNING_COUNTS_FROM == g.MARKET_GUARD_FROM == run_status.WINDOW_FROM == gi.MORNING_FROM == filings_build.WINDOW_FROM == t["morning_from"]
+    assert g.MORNING_COUNTS_FROM == g.MARKET_GUARD_FROM == run_status.WINDOW_FROM == filings_build.WINDOW_FROM == t["morning_from"]
+    assert g.READER_RUN_FROM == gi.MORNING_FROM == min(t["reader_start"], t["morning_from"])        # last audit 1, LA09-13
     assert g.MORNING_CRON_FROM == t["cron_from"] and H.MORNING_DUE == t["list_due"] and H.FINAL_DUE == t["final_list"]
     assert H.READER_DUE == H.READER_ALERT_DUE == t["reader_alert"] and H.STORE_DUE == t["morning_from"]
 
@@ -116,8 +117,8 @@ def gates(name, times):
 
 def test_the_gates_open_at_the_times_of_each_set():
     """[a run started by the reader, one by a late GitHub timer, publishing the list, the import's own start]"""
-    assert gates("early", ["07:59", "08:00", "08:44", "08:45", "15:30", "15:31"]) == {
-        "07:59": [False, False, False, False], "08:00": [True, False, True, True], "08:44": [True, False, True, True],
+    assert gates("early", ["07:29", "07:30", "08:00", "08:44", "08:45", "15:30", "15:31"]) == {
+        "07:29": [False, False, False, False], "07:30": [True, False, True, True], "08:00": [True, False, True, True], "08:44": [True, False, True, True],
         "08:45": [True, True, True, True], "15:30": [True, True, True, False], "15:31": [False, False, False, False]}
     assert gates("old", ["08:59", "09:00", "10:39", "10:40"]) == {
         "08:59": [False, False, False, False], "09:00": [True, False, True, True], "10:39": [True, False, True, True],
