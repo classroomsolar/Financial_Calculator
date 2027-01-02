@@ -2,12 +2,12 @@
  "schema_version": "news-feeds-1.0",
  "kind": "news_feeds",
  "date": "2027-01-02",
- "generated_at_ist": "2027-01-02T13:59:41+05:30",
+ "generated_at_ist": "2027-01-02T15:20:21+05:30",
  "status": "ok",
  "synthetic": false,
  "window": {
   "from_ist": "2027-01-01T15:30:00+05:30",
-  "to_ist": "2027-01-02T13:59:41+05:30",
+  "to_ist": "2027-01-02T15:20:21+05:30",
   "previous_session": "2027-01-01",
   "rule": "from 15:30 IST of the previous NSE session until the run time"
  },
@@ -26,15 +26,15 @@
    "status": "ok",
    "error": null,
    "items_parsed": 50,
-   "items_in_window": 15,
+   "items_in_window": 16,
    "reads": [
     [
      "2026-12-31T11:13:48+05:30",
-     "2027-01-02T13:59:41+05:30"
+     "2027-01-02T15:20:21+05:30"
     ]
    ],
    "skipped": {
-    "outside_window": 35
+    "outside_window": 34
    }
   },
   {
@@ -46,15 +46,15 @@
    "status": "ok",
    "error": null,
    "items_parsed": 50,
-   "items_in_window": 9,
+   "items_in_window": 10,
    "reads": [
     [
      "2026-12-30T07:03:58+05:30",
-     "2027-01-02T13:59:41+05:30"
+     "2027-01-02T15:20:21+05:30"
     ]
    ],
    "skipped": {
-    "outside_window": 41
+    "outside_window": 40
    }
   },
   {
@@ -80,15 +80,15 @@
    "status": "ok",
    "error": null,
    "items_parsed": 35,
-   "items_in_window": 24,
+   "items_in_window": 26,
    "reads": [
     [
      "2027-01-01T12:30:39+05:30",
-     "2027-01-02T13:59:41+05:30"
+     "2027-01-02T15:20:21+05:30"
     ]
    ],
    "skipped": {
-    "outside_window": 11
+    "outside_window": 9
    }
   },
   {
@@ -100,15 +100,15 @@
    "status": "ok",
    "error": null,
    "items_parsed": 35,
-   "items_in_window": 17,
+   "items_in_window": 19,
    "reads": [
     [
      "2026-12-31T17:57:55+05:30",
-     "2027-01-02T13:59:41+05:30"
+     "2027-01-02T15:20:21+05:30"
     ]
    ],
    "skipped": {
-    "outside_window": 18
+    "outside_window": 16
    }
   },
   {
@@ -120,15 +120,15 @@
    "status": "ok",
    "error": null,
    "items_parsed": 200,
-   "items_in_window": 28,
+   "items_in_window": 33,
    "reads": [
     [
      "2026-12-30T14:04:01+05:30",
-     "2027-01-02T13:59:41+05:30"
+     "2027-01-02T15:20:21+05:30"
     ]
    ],
    "skipped": {
-    "outside_window": 172
+    "outside_window": 167
    }
   },
   {
@@ -140,15 +140,15 @@
    "status": "ok",
    "error": null,
    "items_parsed": 200,
-   "items_in_window": 100,
+   "items_in_window": 113,
    "reads": [
     [
      "2027-01-01T08:59:40+05:30",
-     "2027-01-02T13:59:41+05:30"
+     "2027-01-02T15:20:21+05:30"
     ]
    ],
    "skipped": {
-    "outside_window": 100
+    "outside_window": 87
    }
   },
   {
@@ -160,15 +160,15 @@
    "status": "ok",
    "error": null,
    "items_parsed": 60,
-   "items_in_window": 19,
+   "items_in_window": 22,
    "reads": [
     [
      "2026-12-31T14:15:29+05:30",
-     "2027-01-02T13:59:41+05:30"
+     "2027-01-02T15:20:21+05:30"
     ]
    ],
    "skipped": {
-    "outside_window": 41
+    "outside_window": 38
    }
   },
   {
@@ -179,8 +179,8 @@
    "proven_by": "probe run 53061357739 2027-01-01",
    "status": "ok",
    "error": null,
-   "items_parsed": 139,
-   "items_in_window": 66,
+   "items_parsed": 140,
+   "items_in_window": 67,
    "skipped": {
     "outside_window": 73
    }
@@ -191,10 +191,11 @@
   "ok": 9,
   "empty": 0,
   "failed": 0,
-  "items_in_window": 284,
-  "items": 230,
-  "with_symbol": 38,
-  "suspected_red_flags": 1
+  "items_in_window": 312,
+  "items": 252,
+  "with_symbol": 41,
+  "suspected_red_flags": 1,
+  "kept_from_earlier_runs": 0
  },
  "items": [
   {
@@ -206,9 +207,345 @@
    "feed_ids": [
     "cnbctv18_latest"
    ],
-   "title": "US-Iran war LIVE updates: IRGC bans Gulf oil tankers; Israel believes Khamenei may be dead, Axios reports",
+   "title": "US-Iran war LIVE updates: PM Modi chairs key meet amid Gulf crisis; US embassy in Riyadh hit",
    "link": "https://www.cnbctv18.com/world/us-israel-iran-war-live-updates-donald-trump-gadi-eisenkot-mojtaba-khamenei-operation-true-alliance-liveblog-20064350.htm",
-   "published_ist": "2027-01-02T13:51:51+05:30",
+   "published_ist": "2027-01-02T15:15:44+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "US-Iran tensions: QatarEnergy halts all operations at two major industrial ports",
+   "link": "https://www.cnbctv18.com/world/us-iran-tensions-qatarenergy-halts-all-operations-at-two-major-industrial-ports-20064453.htm",
+   "published_ist": "2027-01-02T15:11:52+05:30",
+   "symbol": null,
+   "redflag_type": "plant_shutdown_or_major_accident"
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "50,000+ patient transfers, 65 ambulances: Albinder Dhindsa shares Blinkit’s 2-year report card",
+   "link": "https://www.cnbctv18.com/business/50000-patient-transfers-65-ambulances-albinder-dhindsa-shares-blinkit-2-year-report-card-20064424.htm",
+   "published_ist": "2027-01-02T15:08:05+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "US-Iran war, Dubai strike impact on Indian OMC Stocks: Indian Oil, BPCL, HPCL in focus on Monday; crude hits $90/barrel",
+   "link": "https://www.livemint.com/market/usiran-war-dubai-strike-impact-on-indian-omc-stocks-indian-oil-bpcl-hpcl-in-focus-on-monday-crude-hits-90barrel-11798877243282.html",
+   "published_ist": "2027-01-02T15:03:24+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "Harrods to Start Removing Fayed Sculptures From London Store",
+   "link": "https://www.livemint.com/companies/harrods-to-start-removing-fayed-sculptures-from-london-store-11798882105542.html",
+   "published_ist": "2027-01-02T14:58:25+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Suryoday Small Finance Bank suspends internet banking after detecting cyber incident",
+   "link": "https://www.cnbctv18.com/personal-finance/suryoday-small-finance-bank-suspends-internet-banking-cyber-incident-20064450.htm",
+   "published_ist": "2027-01-02T14:55:12+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Bank of India Q3 update: Global business crosses ₹19 lakh crore, deposits jump 18.61%",
+   "link": "https://www.cnbctv18.com/market/bank-of-indias-global-business-rises-18-48pc-year-on-year-to-rs19-28-lakh-crore-in-q3-fy27-20064429.htm",
+   "published_ist": "2027-01-02T14:43:57+05:30",
+   "symbol": "BANKINDIA",
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Zepto's pre-IPO fundraising begins: Quick commerce startup raises ₹444 cr from 10 investors - Who are they? Full list",
+   "link": "https://www.livemint.com/market/ipo/zeptos-pre-ipo-fundraising-begins-quick-commerce-startup-raises-rs-444-cr-from-10-investors-who-are-they-full-list-11798878688909.html",
+   "published_ist": "2027-01-02T14:43:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "West Asia airspace closure hits 10 flights at Mangaluru airport",
+   "link": "https://www.cnbctv18.com/india/west-asia-airspace-closure-hits-10-flights-at-mangaluru-airport-20064444.htm",
+   "published_ist": "2027-01-02T14:42:13+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "What went wrong at Mumbai's Sahara Star New Year Eve party",
+   "link": "https://www.cnbctv18.com/india/what-went-wrong-at-mumbai-sahara-star-new-year-party-20064422.htm",
+   "published_ist": "2027-01-02T14:39:28+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "US embassy in Saudi capital is on fire after being struck in attack, 2 officials say",
+   "link": "https://www.cnbctv18.com/world/us-embassy-in-saudi-capital-is-on-fire-after-being-struck-in-attack-2-officials-say-20064440.htm",
+   "published_ist": "2027-01-02T14:35:21+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets",
+    "et_stocks"
+   ],
+   "title": "Concurrent Gainers: 9 stocks that gain for 5 days in a row",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/concurrent-gainers-9-stocks-that-gain-for-5-days-in-a-row/slideshow/137244292.cms",
+   "published_ist": "2027-01-02T14:34:22+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Craftsman Automation, subsidiary hit by ransomware attack; production, dispatch unaffected",
+   "link": "https://www.cnbctv18.com/technology/craftsman-automation-subsidiary-hit-ransomware-attack-production-dispatch-unaffected-20064428.htm",
+   "published_ist": "2027-01-02T14:26:13+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Iran condemns attacks by ‘rogue regimes’ US and Israel, vows to defend country with ‘full force’",
+   "link": "https://www.cnbctv18.com/world/iran-condemns-attacks-by-rogue-regimes-us-and-israel-vows-to-defend-country-with-full-force-20064419.htm",
+   "published_ist": "2027-01-02T14:25:01+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Sri Lanka President expected as chief guest for Republic Day 2027",
+   "link": "https://www.cnbctv18.com/india/sri-lanka-president-expected-as-chief-guest-for-republic-day-2027-20064434.htm",
+   "published_ist": "2027-01-02T14:23:08+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Indian Bank Q3 update: Total business rises 14.9% to ₹16.43 lakh crore, gross advances up 17.5%",
+   "link": "https://www.cnbctv18.com/market/indian-bank-q3-update-total-business-rises-gross-advances-up-deposits-casa-advances-20064430.htm",
+   "published_ist": "2027-01-02T14:16:13+05:30",
+   "symbol": "INDIANB",
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "gdelt_india",
+   "feed_ids": [
+    "gdelt_india"
+   ],
+   "title": "8th Pay Commission: 30 - 34% salary hike, arrears to directly boost consumption, says Carnelian CEO Swati Khemani",
+   "link": "https://www.livemint.com/money/personal-finance/8th-pay-commission-30-34-salary-hike-arrears-to-directly-boost-consumption-says-carnelian-ceo-swati-khemani-11798873765716.html",
+   "published_ist": "2027-01-02T14:15:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "UCO Bank Q3 business rises 18.41% to ₹6.56 lakh crore, advances jump 22.95%",
+   "link": "https://www.cnbctv18.com/market/uco-bank-q3-business-rises-deposits-advances-jump-share-price-20064425.htm",
+   "published_ist": "2027-01-02T14:06:53+05:30",
+   "symbol": "UCOBANK",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "PM Viksit Bharat Rozgar Yojana: PM Modi shares employment and disbursement figures",
+   "link": "https://www.cnbctv18.com/economy/pm-viksit-bharat-rozgar-yojana-pm-modi-employment-disbursement-figures-20064417.htm",
+   "published_ist": "2027-01-02T14:04:36+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Supply disruption in West Asia may see India lean towards Russia, Venezuela",
+   "link": "https://www.thehindubusinessline.com/markets/commodities/supply-disruption-in-west-asia-may-see-india-lean-towards-russia-venezuela/article71882945.ece",
+   "published_ist": "2027-01-02T14:02:17+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "Tata Sons listing: RBI governor Sanjay Malhotra says ‘5 years is enough’ as Tata Trusts oppose IPO | What happens next?",
+   "link": "https://www.livemint.com/companies/news/tata-sons-listing-rbi-governor-sanjay-malhotra-says-5-years-is-enough-as-tata-trusts-oppose-ipo-what-happens-next-11798875378506.html",
+   "published_ist": "2027-01-02T13:58:23+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Today’s Gold Rate in India: Gold prices up in Coimbatore, Nagpur, Visakhapatnam, Surat, Jaipur",
+   "link": "https://www.thehindubusinessline.com/gold-rate-today/gold-price-today-in-coimbatore-nagpur-visakhapatnam-surat-jaipur-lucknow-chandigarh-gold-rates-other-cities-january-2-2027/article71882938.ece",
+   "published_ist": "2027-01-02T13:41:55+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Today’s Gold Rate in India: Gold prices up in Delhi, Mumbai, Kolkata, Chennai, Bengaluru",
+   "link": "https://www.thehindubusinessline.com/gold-rate-today/gold-price-today-in-delhi-mumbai-kolkata-chennai-bengaluru-hyderabad-pune-gold-rates-metro-cities-january-2-2027/article71882937.ece",
+   "published_ist": "2027-01-02T13:40:10+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -2374,6 +2711,22 @@
    "redflag_type": null
   },
   {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets",
+    "gdelt_india"
+   ],
+   "title": "HDFC Bank shares slip on first trading session of 2027",
+   "link": "https://www.thehindubusinessline.com/markets/stock-markets/hdfc-bank-shares-trade-lower-on-first-trading-day-of-2027/article71879687.ece",
+   "published_ist": "2027-01-01T18:48:15+05:30",
+   "symbol": "HDFCBANK",
+   "redflag_type": null
+  },
+  {
    "source": "CNBC-TV18",
    "sources": [
     "CNBC-TV18"
@@ -3336,22 +3689,6 @@
    "sources": [
     "BusinessLine"
    ],
-   "feed_id": "businessline_markets",
-   "feed_ids": [
-    "businessline_markets",
-    "gdelt_india"
-   ],
-   "title": "HDFC Bank shares slip on first trading session of 2027",
-   "link": "https://www.thehindubusinessline.com/markets/stock-markets/hdfc-bank-shares-trade-lower-on-first-trading-day-of-2027/article71879687.ece",
-   "published_ist": "2027-01-01T18:48:15+05:30",
-   "symbol": "HDFCBANK",
-   "redflag_type": null
-  },
-  {
-   "source": "BusinessLine",
-   "sources": [
-    "BusinessLine"
-   ],
    "feed_id": "gdelt_india",
    "feed_ids": [
     "gdelt_india"
@@ -3704,5 +4041,17 @@
    "redflag_type": null
   }
  ],
- "note": "Headlines and links only, as published by each feed (no article text is stored). Research only; not investment advice; no orders. A headline can only raise a SUSPECTED red flag (no new buys, check before deciding), never CONFIRMED."
+ "note": "Headlines and links only, as published by each feed (no article text is stored). Research only; not investment advice; no orders. A headline can only raise a SUSPECTED red flag (no new buys, check before deciding), never CONFIRMED.",
+ "runs": [
+  {
+   "generated_at_ist": "2027-01-02T13:59:41+05:30",
+   "status": "ok",
+   "items": 230
+  },
+  {
+   "generated_at_ist": "2027-01-02T15:20:21+05:30",
+   "status": "ok",
+   "items": 252
+  }
+ ]
 }
