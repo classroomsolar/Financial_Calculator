@@ -306,7 +306,7 @@ def test_a03_workflow_keeps_latest_json_when_the_gate_says_so():
 
 
 # ============================================================================ AUD-A-13 CI timeout
-def test_a13_ci_test_job_has_30_minutes():
+def test_a13_ci_test_job_has_time_enough():
     ci = (REPO / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     head = ci[ci.index("\n  test:\n"):].split("steps:")[0]          # the test job's own settings
     assert "timeout-minutes: 60" in head
