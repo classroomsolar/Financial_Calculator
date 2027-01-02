@@ -5,7 +5,7 @@
 # Triggers: 23:43 IST Monday to Friday (after the price job of 19:05 and most fund houses) and 06:43 IST the next morning
 # (NAVs that came late). GitHub delivers crons late; that does no harm, because every number carries its own date and a second
 # run on the same day changes nothing. A pull request that touches this job runs it without writing anything.
-# Reads: branch market-data (nse_equity_symbols.csv only). Writes: main, the two files only (refused otherwise).
+# Reads: branch market-data (nse_equity_symbols.csv) and, for their dividends, market-data and market-data-all (LA06-2). Writes: main, the two files only (refused otherwise).
 # Two jobs (audit #4 C1, C6; as in benchmarks_weekly.yml): `prices` runs the code with a read-only token and hands the two files
 # over as an artifact; `commit` alone may write, only on main and always on top of main, never on the branch of a manual start.
 # A run in which neither cron came shows as a note in the daily health check (health_report.py own_prices_check, C5).
@@ -50,10 +50,15 @@ jobs:
           git fetch -q --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" market-data
           git show FETCH_HEAD:nse_equity_symbols.csv > /tmp/nse_equity_symbols.csv
           wc -l /tmp/nse_equity_symbols.csv
+          # LA06-2: the dividends the two price stores know. A store that cannot be fetched is named; the file then stays without its news
+          for b in market-data market-data-all; do
+            git clone -q --depth 1 --branch "$b" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "/tmp/stores/$b" \
+              || echo "::warning::branch $b not read: no dividends from it tonight"
+          done
       - name: Fetch the closes and the fund NAVs
         id: fetch
         run: |
-          rc=0; python engine/sources/own_prices.py run --symbols /tmp/nse_equity_symbols.csv > /tmp/own_prices.txt 2>&1 || rc=$?
+          rc=0; python engine/sources/own_prices.py run --symbols /tmp/nse_equity_symbols.csv --store /tmp/stores/market-data --store /tmp/stores/market-data-all > /tmp/own_prices.txt 2>&1 || rc=$?
           cat /tmp/own_prices.txt; cat /tmp/own_prices.txt >> "$GITHUB_STEP_SUMMARY"
           [ "$rc" = 0 ] || [ "$rc" = 3 ] || exit "$rc"
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
@@ -98,7 +103,7 @@ jobs:
         env:
           OWN: /tmp/own
         run: |
-          for f in nse_closes.json fund_navs.json; do cp "$OWN/$f" "website/data/$f"; done
+          python3 engine/sources/own_prices.py hand-over --from "$OWN" --out-dir website/data || exit 1       # an older file never replaces a newer one (LA06-10)
           git config user.name "own-prices-bot"; git config user.email "own-prices-bot@users.noreply.github.com"
           bad=$(git status --porcelain | grep -vE '^.. website/data/(nse_closes|fund_navs)\.json$' || true)
           if [ -n "$bad" ]; then echo "::error::refused: other files changed: $bad"; exit 1; fi

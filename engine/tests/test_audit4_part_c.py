@@ -125,6 +125,8 @@ def test_c1_the_commit_holds_the_two_files_and_nothing_else(remote):
     git(other, "commit", "-qm", "somebody else")
     git(other, "push", "-q", "origin", "main")
     run = step(wf("own_prices.yml")["jobs"]["commit"], "Commit")["run"]
+    assert "python3 engine/sources/own_prices.py hand-over" in run
+    run = run.replace("python3 engine/", f"python3 {REPO}/engine/")        # the little repository of this test has no program
     r = sh(run, job, OWN=own)
     assert r.returncode == 0, r.stdout + r.stderr
     assert git(bare, "show", "--name-only", "--format=%an|%s", "main").split("\n")[2:] == [NAVS, CLOSES]

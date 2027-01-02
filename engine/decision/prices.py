@@ -57,6 +57,7 @@ from __future__ import annotations
 
 import bisect
 import csv
+import datetime as dt
 import json
 from pathlib import Path
 
@@ -674,6 +675,49 @@ def highest_since(points: list[tuple[str, float]], since: str) -> float | None:
     return None
 
 
+TRADING_DAYS = Path(__file__).resolve().parents[1] / "config" / "benchmarks" / "nifty50_price.csv"      # NSE Indices, made longer every week
+_DAYS: dict = {}
+
+
+def _trading_days() -> tuple[set[str], str, dict]:
+    """-> (the days of that file and the announced special sessions, the last day of the file, the holiday list), read once."""
+    if not _DAYS:
+        from decision import calendar as cal
+        try:
+            with open(TRADING_DAYS, encoding="utf-8", newline="") as fh:
+                days = {r["date"] for r in csv.DictReader(fh)}
+        except (OSError, KeyError, csv.Error):
+            days = set()
+        hol = cal.load_holidays()
+        _DAYS["x"] = (days | {d.isoformat() for d in hol.get("special") or {}}, max(days, default=""), hol)
+    return _DAYS["x"]
+
+
+def lost_closes(bars: list[dict], entry: dict, asof: str) -> list[dict]:
+    """Last Audit 1, LA14-7: the closes of trading days the store has no row for, as [{"date", "close"}] in the prices of `bars` (the
+    split/bonus-adjusted series). NSE's service has no row for its special sessions on a weekend (Muhurat trading, the budget), and on some days
+    only one of another paper of the company; but the next row says the close before it (NSE PREVCLOSE). Where that is not the close of the
+    row before, a day is lost, and the highest close of a holder (D22b) may lie on it. Used for the highest close alone, never for a rank.
+    The day = the last trading day between the two rows; no trading day between them, a factor or a flagged jump between them: nothing."""
+    from decision import calendar as cal
+    days, end, hol = _trading_days()
+    breaks, out = break_dates(entry), []
+    rows = [b for b in bars if b.get("date") and b["date"] <= asof and b.get("close")]
+    for p, c in zip(rows, rows[1:]):
+        pc, f = c.get("prev_close"), p.get("adj_factor")
+        if not _good(pc) or f != c.get("adj_factor") or abs(pc - p["close"]) <= store.PREV_CLOSE_TOL * (f or 1.0) + 1e-6 \
+                or any(p["date"] < d <= c["date"] for d in breaks):
+            continue
+        a, z = dt.date.fromisoformat(p["date"]), dt.date.fromisoformat(c["date"])
+        between = [(z - dt.timedelta(days=k)).isoformat() for k in range(1, (z - a).days)]           # newest first
+        day = next((d for d in between if d in days), None)
+        if day is None and c["date"] > end:            # younger than the file: the holiday list, else the day before the row
+            day = next((d for d in between if cal.is_session(d, hol)), between[0] if between else None)
+        if day:
+            out.append({"date": day, "close": pc})
+    return out
+
+
 def cash_adjusted_series(bars: list[dict], read: list[dict], asof: str) -> list[tuple[str, float]]:
     """G158: each split/bonus-adjusted close x the read dividend / rights factors with day < ex-date <= asof (the
     product rules._factor_after takes for the engine's own peak and wealth_core.js highestCloseSince for the
@@ -718,6 +762,7 @@ def peak_staircases(ps: PriceStore, symbols: list[str], asof: str) -> dict:
         cut = series_cut(e, asof)
         start = cut or bars[0]["date"]
         read = cash_adjustments(ps, sym, e)["read"]
+        bars = sorted(bars + lost_closes(bars, e, asof), key=lambda b: b["date"])              # LA14-7
         series = [x for x in cash_adjusted_series(bars, read, asof) if x[0] >= start]
         if not series:
             out["skipped"][sym] = f"SERIES_REVIEW: no bar on or after the flagged date {start}"

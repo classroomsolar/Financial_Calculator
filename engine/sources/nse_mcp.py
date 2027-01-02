@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import urllib.parse
 
 from sources import net
 
@@ -199,7 +200,23 @@ class NseMcpClient:
         return self.call("get_market_mood", {"date": date})
 
     def corporate_actions(self, symbol: str, from_date: str, to_date: str) -> list[dict]:
-        data = self.call("get_corporate_actions", {"symbol": symbol.upper(), "fromDate": from_date, "toDate": to_date})
+        return corporate_events(self.call, symbol, from_date, to_date)
+
+
+def event_symbols(symbol: str) -> list[str]:
+    """Last Audit 1, LA06-1: NSE's tool for corporate actions puts the symbol into a web address as it is, so "M&M" is read as "M" and
+    gives an empty list without an error. Written for an address ("M%26M") it gives all events. -> the ways to ask, best first;
+    the plain one second, for the day on which NSE mends its tool. Prices and quotes take the plain symbol."""
+    s = symbol.strip().upper()
+    q = urllib.parse.quote(s, safe="")
+    return [s] if q == s else [q, s]
+
+
+def corporate_events(call, symbol: str, from_date: str, to_date: str) -> list[dict]:
+    """The one reader of NSE's list of splits, bonuses, dividends and other events. call(tool, arguments) -> reply. Anything but a list is a
+    failed lookup (SourceDataError), never "no events"."""
+    for ask in event_symbols(symbol):
+        data = call("get_corporate_actions", {"symbol": ask, "fromDate": from_date, "toDate": to_date})
         # audit 1, P6-3: NSE's tool says itself that a reply with "error" is a failed lookup, also beside an empty list
         if data.get("error"):
             raise SourceDataError(f"corporate actions {symbol}: lookup failed ({data['error']})")
@@ -207,7 +224,9 @@ class NseMcpClient:
             raise SourceDataError(f"corporate actions {symbol}: incomplete ({data['warning']})")
         if not isinstance(data.get("actions"), list):
             raise SourceDataError(f"corporate actions {symbol}: the reply holds no list")
-        return data["actions"]
+        if data["actions"]:
+            return data["actions"]
+    return []
 
 
 def _usable(rows: list[dict], what: str, series: str | None = None) -> list[dict]:

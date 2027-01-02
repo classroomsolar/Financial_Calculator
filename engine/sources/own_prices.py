@@ -20,7 +20,10 @@ nse_closes.json
           and the site asks for a check by hand - never a false Sell.
           c = dividends, [[ex-date, factor | null], ...], factor = 1 - dividend / last close before it, read as for the 500
           (store.unadjusted_cash_events, G158); null = NSE's text gives no amount. The site takes them off the buying price, so a
-          payout is no loss (ST13-B2-6; audit 1, P6-5). Those up to 29 Dec 2026 were put in once from the two price stores.
+          payout is no loss (ST13-B2-6; audit 1, P6-5). Every night the ones that the two price stores know and this file lacks are put in
+          (fill_dividends; LA06-2): those from before the file began, from before a change of symbol, and the small ones nobody asked about.
+  renamed  {OLD SYMBOL: symbol now}, the reviewed rows of engine/config/symbol_renames.json (LA06-5): the row of the old symbol is carried
+          over to the new one, and the site reads his old symbol as the new one. A symbol that is traded again under its old name is left out.
   ask_again  {SYMBOL: its row before a question NSE did not answer, + "n": the closes since}. The share itself stands under stocks as
           "check by hand" meanwhile; the next run asks again and puts the true row back (audit #4 B5). The site does not read this part.
 fund_navs.json
@@ -35,12 +38,18 @@ highest close by about 2%. Measured on the 59 dividends of 3% or more in 2026: 5
 NSE keeps ONE row per symbol and day, and on some days that is not the share but its preference share or a block deal (AARTISURF 29 Jun
 2026: series P1 at 244.35, the share stood at 373.75). The quote does not say its series, the history does. So before a corporate action
 is asked for, and when the quote's previous close is not the last close of this file, the history is asked: a day on which it holds only
-another paper is a day without a close, and the old one stays with its date (audit 1, P6-1).
+another paper is a day without a close, and the old one stays with its date (audit 1, P6-1). After a night without a run nearly every
+previous close differs, so only a quote with one single price (open = high = low = close, as a block deal has) is asked as well; and when
+the history shows that the last close of the file was another paper, that one goes and the closes since the one before it are read (LA06-9).
+
+A session the file never saw - a night without a run, a special session on a weekend - gets its day in `dates`, and the quote's previous
+close is the close of that day (LA14-7): it can be the highest one.
 
 FAIL CLOSED, per file: a source that does not answer, too few rows, or a file that fails its own check = the old file stays, exit 3.
 A damaged nse_closes.json is never replaced by a new one: the highest closes stand nowhere else. The message says how to repair it.
 
-CLI: python engine/sources/own_prices.py run --symbols FILE [--out-dir website/data] [--only closes|funds]
+CLI: python engine/sources/own_prices.py run --symbols FILE [--out-dir website/data] [--only closes|funds] [--store DIR ...]
+     python engine/sources/own_prices.py hand-over --from DIR [--out-dir website/data]     copies the files that are not older (LA06-10)
 """
 from __future__ import annotations
 
@@ -60,6 +69,7 @@ if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 
 from decision import calendar as cal  # noqa: E402
+from decision.ledger import rename_map  # noqa: E402
 from sources import mf_nav  # noqa: E402
 from sources.nse_mcp import BULK_MAX, DEFAULT_URL, NseMcpClient, SourceDataError  # noqa: E402
 from universe import store  # noqa: E402
@@ -173,6 +183,10 @@ def _actions(client, symbol: str, after: str, upto: str, closes: list) -> tuple[
     return sorted((d, f) for d, f in by.items() if f != 1.0), paid, None
 
 
+def _own(base: dict) -> dict:
+    return {k: base[k] for k in ("f", "p", "e", "c") if k in base}
+
+
 def _push(p: list, i: int, c: float) -> list:
     """Suffix maxima: every close that is not higher than the new one goes; the new one stands last."""
     p = list(p)
@@ -227,14 +241,15 @@ def _damaged(why: str) -> OwnPricesError:
                           'again from today: write {"schema":"' + CLOSES_SCHEMA + '","asof":null,"since":null,"dates":[],"stocks":{}} into it.')
 
 
-def update_closes(old: dict | None, quotes: dict, client, *, now: dt.datetime, holidays=None, source: str = "") -> tuple[dict, dict]:
+def update_closes(old: dict | None, quotes: dict, client, *, now: dt.datetime, holidays=None, source: str = "", names: dict | None = None) -> tuple[dict, dict]:
     """The next nse_closes.json. -> (doc, log). Pure but for the client's two questions. old: None or the starting file = begin today."""
     today = now.astimezone(IST).date().isoformat()
     rows = {}
     for s, q in quotes.items():
         c, d = _num(q.get("close")), _iso(q.get("date"))
         if c is not None and d is not None and d <= today:
-            rows[s] = {"c": c, "d": d, "pc": _num(q.get("prev_close")), "o": _num(q.get("open"))}
+            rows[s] = {"c": c, "d": d, "pc": _num(q.get("prev_close")), "o": _num(q.get("open")),
+                       "flat": _num(q.get("open")) == _num(q.get("high")) == _num(q.get("low")) == c}
     if not rows:
         raise OwnPricesError("no usable close in the replies")
     asof = Counter(r["d"] for r in rows.values()).most_common(1)[0][0]
@@ -248,12 +263,19 @@ def update_closes(old: dict | None, quotes: dict, client, *, now: dt.datetime, h
             raise _damaged("; ".join(bad[:2]))
         dates, stocks, waiting = list(old["dates"]), old["stocks"], old.get("ask_again") or {}
     log = {"asof": asof, "ca_asked": 0, "ca_failed": [], "events": [], "unexplained": [], "bad_rows": [], "new": 0, "dropped": [],
-           "older_than_file": 0, "other_paper": [], "dividends": []}
+           "older_than_file": 0, "other_paper": [], "dividends": [], "renamed": [], "wrong_close": []}
     if dates and asof < dates[-1]:
         raise OwnPricesError(f"the replies are of {asof}, older than the file ({dates[-1]})")
-    # only this run's session is added: a close of an earlier day (a share that did not trade) keeps its own date when it is known
-    if not dates or asof > dates[-1]:
+    stocks, names, log["renamed"] = follow_renames(stocks, waiting, dates, names or {}, {s for s, r in rows.items() if r["d"] == asof})
+    lost = []
+    if not dates:
         dates.append(asof)
+    elif asof > dates[-1]:
+        # a close of an earlier day (a share that did not trade) keeps its own date when it is known
+        odd = sum(1 for s, r in rows.items() if r["d"] == asof and s in stocks and stocks[s]["p"][-2] == len(dates) - 1 and r["pc"]
+                  and abs(r["pc"] / stocks[s]["p"][-1] - 1) > 1e-4)
+        lost = _lost_days(dates[-1], asof, odd > MAX_OTHER_PREV, holidays)
+        dates += lost + [asof]
     at = {d: i for i, d in enumerate(dates)}
     n = len(dates) - 1
 
@@ -276,8 +298,8 @@ def update_closes(old: dict | None, quotes: dict, client, *, now: dt.datetime, h
     # quotes whose previous close is not the last close of the file: another paper, or a session the file never saw (then nearly all)
     other_prev = {s for s, r in rows.items() if r["d"] == asof and s in stocks and stocks[s]["p"][-2] < n and r["pc"]
                   and abs(r["pc"] / stocks[s]["p"][-1] - 1) > 1e-4}
-    if len(other_prev) > MAX_OTHER_PREV or (n and cal.next_session(dt.date.fromisoformat(dates[n - 1]), holidays).isoformat() != asof):
-        other_prev = set()
+    if lost or len(other_prev) > MAX_OTHER_PREV:
+        other_prev = {s for s in other_prev if rows[s]["flat"]} if lost else set()                    # LA06-9
     out, again, silent = {}, {}, 0
 
     def share_rows(s, base_day):
@@ -286,6 +308,27 @@ def update_closes(old: dict | None, quotes: dict, client, *, now: dt.datetime, h
             raise OwnPricesError("not asked")
         log["ca_asked"] += 1
         return _share_rows(client, s, base_day, asof)
+
+    def read_closes(s, base):
+        """NSE's history against a row of the file -> (the row without last closes that were another paper | None when none is left, the closes
+        of the share after it [session, close, ...], the history). Closes stand in the shares of the file's last day."""
+        p, back = base["p"], [(d, f) for d, f in (base.get("e") or []) + (base.get("c") or []) if f is not None]
+        seen = share_rows(s, dates[p[-2]])
+        while p and seen.get(dates[p[-2]], 0) is None:            # LA06-9
+            log["wrong_close"].append(f"{s} {dates[p[-2]]} {p[-1]:g}")
+            p = p[:-2]
+            seen = share_rows(s, dates[p[-2] if p else base["f"]])
+        i0, c0, closes = (p[-2], p[-1], []) if p else (-1, None, [])
+        for d, x in sorted(seen.items()):
+            i = at.get(d)
+            if not x or i is None or i <= i0:
+                continue
+            k = math.prod(f for ex, f in back if ex > d)
+            if c0 and x["pc"] and i0 < i - 1 and abs(x["pc"] * k / c0 - 1) > 1e-4 and JUMP_LOW <= x["pc"] * k / c0 <= JUMP_HIGH:
+                closes += [i - 1, x["pc"] * k]                   # LA14-7: a day for which NSE's service has no row of the share
+            i0, c0 = i, x["c"] * k
+            closes += [i0, c0]
+        return ({**base, "p": p} if p else None), closes, seen
 
     def first_close(s, r):
         """May this quote begin a row? On the first day of the file nothing is asked. No answer = no row yet, the next run asks again."""
@@ -324,7 +367,7 @@ def update_closes(old: dict | None, quotes: dict, client, *, now: dt.datetime, h
         if o["p"][-2] == n and not w:                            # the same session again: a second run changes nothing
             out[s] = o
             continue
-        base = w or o
+        base = _own(w or o)
         since = list(w["n"]) if w else []                        # the closes after base, as traded
         if not since or since[-2] < n:
             since += [n, r["c"]]
@@ -337,33 +380,38 @@ def update_closes(old: dict | None, quotes: dict, client, *, now: dt.datetime, h
         worth = opened / m_open < ASK_OPEN or abs(move / m_move - 1) > ASK_CLOSE or (missed and move / m_move < ASK_MISSED)
         if w or worth or s in other_prev:
             try:
-                seen = share_rows(s, dates[last_i])
-                days = [dates[i] for i in since[::2]]
-                if any(d not in seen for d in days):
+                good, closes, seen = read_closes(s, base)
+                if any(dates[i] not in seen for i in since[::2]):
                     raise SourceDataError("the history does not reach the day of the quote")
-                # audit 1, P6-1: only the days on which NSE's row is the share itself
-                since = [x for i, d in zip(since[::2], days) if seen[d] for x in (i, seen[d]["c"])]
-                if len(since) < 2 * len(days):
+                if any(seen[dates[i]] is None for i in since[::2]):
                     log["other_paper"].append(s)
-                if since:
-                    move = since[-1] / last_c
-                    splits, paid, ex = _actions(client, s, dates[last_i], dates[since[-2]], [(dates[last_i], last_c)] + [
-                        (d, x["c"]) for d, x in sorted(seen.items()) if x and d > dates[last_i]])
+                    since = [x for i, c in zip(since[::2], since[1::2]) if seen[dates[i]] for x in (i, c)]
+                base = good or base
+                if closes and closes[-2] > last_i:
+                    splits, paid, ex = _actions(client, s, dates[last_i], dates[closes[-2]],
+                                                ([(dates[last_i], last_c)] if good else []) + [(d, x["c"]) for d, x in sorted(seen.items()) if x])
+                    done = {x[0] for x in (base.get("e") or []) + (base.get("c") or [])}        # no event is taken twice
+                    splits, paid = splits and [x for x in splits if x[0] not in done], [x for x in paid if x[0] not in done]
                 silent = 0
             except Exception as e:  # noqa: BLE001 - audit #4 B5: no answer is not "nothing happened": by hand now, asked again next run
                 silent += not isinstance(e, (SourceDataError, OwnPricesError))    # = an answer about one share, or no call at all
                 log["ca_failed"].append(f"{s}: {type(e).__name__}")
                 log["unexplained"].append(s)
-                out[s] = by_hand(base, since[-2:])
-                again[s] = {k: base[k] for k in ("f", "p", "e", "c") if k in base} | {"n": since}
+                out[s] = by_hand(base, (since or base["p"])[-2:])
+                again[s] = base | {"n": since}
                 continue
-            if not since:                                        # no close of the share since then: the last one stays, with its date
-                out[s] = {k: base[k] for k in ("f", "p", "e", "c") if k in base}
+            if good is None and not closes:                      # not one close of the share is known: no row until it has one
                 continue
+            if good is None:                                     # the row begins again with the first one
+                good, closes = {**base, "f": closes[0], "p": closes[:2]}, closes[2:]
+            base, since = good, closes                           # since may be empty: then the last close stays, with its date
+            move = (since or base["p"])[-1] / base["p"][-1]
+        elif lost and missed and last_i < n - 1 and JUMP_LOW <= r["pc"] / last_c <= JUMP_HIGH:
+            since = [n - 1, r["pc"], n, r["c"]]                  # LA14-7: the close of the last day the file never saw
         known = [(d, f) for d, f in paid if f is not None]
         if splits is None or not JUMP_LOW <= move / math.prod(f for _, f in splits + known) <= JUMP_HIGH:
             log["unexplained"].append(s)
-            out[s] = by_hand(base, since[-2:], ex)
+            out[s] = by_hand(base, (since or base["p"])[-2:], ex)
             continue
         e = list(base.get("e") or []) + [[d, round(f, 6)] for d, f in splits]
         c = list(base.get("c") or []) + [[d, f] for d, f in paid]
@@ -372,7 +420,7 @@ def update_closes(old: dict | None, quotes: dict, client, *, now: dt.datetime, h
         row = {"f": base["f"], "p": _scaled(base["p"] + since, dates, splits + known)} | ({"e": e} if e else {}) | ({"c": c} if c else {})
         if not _row_ok(s, row, n + 1):                           # audit #4 B2: one bad share never stops the file for all others
             log["bad_rows"].append(s)
-            row = by_hand(base, since[-2:])
+            row = by_hand(base, (since or base["p"])[-2:])
         out[s] = row
     for s, r in rows.items():
         # audit #4 B4: a share that left must not come back, this night or the next, with its old close and without its highest one
@@ -386,8 +434,74 @@ def update_closes(old: dict | None, quotes: dict, client, *, now: dt.datetime, h
     doc = {"schema": CLOSES_SCHEMA, "asof": asof, "since": dates[0],
            "updated_at_ist": now.astimezone(IST).isoformat(timespec="seconds"), "source": source or f"NSE official MCP endpoint {DEFAULT_URL}",
            "note": "Every share of NSE's equity list; nobody's holdings. Official closes, splits, bonuses and dividends applied.",
-           "dates": dates} | ({"ask_again": dict(sorted(again.items()))} if again else {}) | {"stocks": dict(sorted(out.items()))}
+           "dates": dates} | ({"renamed": dict(sorted(names.items()))} if names else {}) | ({"ask_again": dict(sorted(again.items()))} if again else {}) | {"stocks": dict(sorted(out.items()))}
     return doc, log
+
+
+def _lost_days(last: str, asof: str, unseen: bool, holidays) -> list[str]:
+    """The sessions between the last day of the file and this one: by the calendar; when it knows none and the market's previous closes are not
+    those of the file (`unseen`), a special session: the day before."""
+    d, out = cal.next_session(dt.date.fromisoformat(last), holidays), []
+    while d.isoformat() < asof:
+        out.append(d.isoformat())
+        d = cal.next_session(d, holidays)
+    eve = (dt.date.fromisoformat(asof) - dt.timedelta(days=1)).isoformat()
+    return out or ([eve] if unseen and eve > last else [])
+
+
+def follow_renames(stocks: dict, waiting: dict, dates: list, names: dict, live: set) -> tuple[dict, dict, list]:
+    """LA06-5: a row under an old symbol is carried over to the new one. names {old: now}; live = symbols with a price of this session.
+    -> (stocks, {old: now} without the old symbols that are traded again, ["OLD -> NEW", ...])"""
+    stocks, done = dict(stocks), []
+    names = {o: n for o, n in names.items() if o not in live}
+    for old, new in names.items():
+        o, n = stocks.get(old), stocks.get(new)
+        if o is None or old in waiting or new in waiting or (n and n["f"] <= o["p"][-2]):      # both on one day: no change of symbol
+            continue
+        row = _own(o)
+        if n:
+            e, c = n.get("e") or [], n.get("c") or []
+            done_e, done_c = {x[0] for x in o.get("e") or []}, {x[0] for x in o.get("c") or []}        # the old row's closes hold these
+            e, c = [x for x in e if x[0] not in done_e], [x for x in c if x[0] not in done_c]
+            row = {"f": o["f"], "p": _scaled(o["p"] + n["p"], dates, [(d, f) for d, f in e + c if f is not None]),
+                   "e": (o.get("e") or []) + e, "c": sorted((o.get("c") or []) + c)}
+            if any(f is None for _, f in e):                      # a jump nobody explains: the closes before it stay out
+                row.update(f=n["f"], p=list(n["p"]))
+            row = {k: v for k, v in row.items() if v != []}
+        del stocks[old]
+        stocks[new] = row
+        done.append(f"{old} -> {new}")
+    return stocks, names, done
+
+
+def fill_dividends(doc: dict, stores) -> list[str]:
+    """LA06-2: the dividends that a price store (a checkout of market-data or market-data-all) knows and the file lacks go in, as
+    unadjusted_cash_events reads them for the 500; closes of the file before such an ex-date are multiplied by its factor. An amount the
+    file could not read is replaced. A store that cannot be read is named and changes nothing. -> ["SYMBOL ex-date", ...]"""
+    dates, out = doc["dates"], []
+    for root in map(Path, stores):
+        man = (_load(root / "manifest.json") or {}).get("symbols") or {}
+        if not man:
+            print(f"OWN_PRICES dividends: {root.name} cannot be read; nothing taken from it")
+        for s, e in man.items():
+            ca = e.get("corporate_actions") or {}
+            if not (ca.get("dividend_events") or ca.get("other_events")) or s not in doc["stocks"]:
+                continue
+            paid = None
+            for row in (doc["stocks"][s], doc.get("ask_again", {}).get(s)):
+                if row is None:
+                    continue
+                if paid is None:
+                    bars, _ = store.read_bars_checked(store.raw_path(root, s))          # a damaged file gives no dividend, and stops nothing
+                    paid = {c["ex_date"]: None if c["share"] is None or not 0 <= c["share"] < 1 else round(1 - c["share"], 6) for c in
+                            store.unadjusted_cash_events(bars, ca.get("dividend_events"), ca.get("other_events"), 0.0) if c["kind"] == "DIVIDEND"}
+                mine = dict(row.get("c") or [])
+                new = {d: f for d, f in paid.items() if d <= dates[row["p"][-2]] and (d not in mine or (mine[d] is None and f is not None))}
+                if new:
+                    row["c"] = [[d, f] for d, f in sorted({**mine, **new}.items())]
+                    row["p"] = _scaled(row["p"], dates, [(d, f) for d, f in new.items() if f is not None])
+                    out += [f"{s} {d}" for d in sorted(new)]
+    return out
 
 
 def check_closes(d) -> list[str]:
@@ -405,6 +519,9 @@ def check_closes(d) -> list[str]:
     waiting = d.get("ask_again", {})
     if not isinstance(waiting, dict):
         return out + ["ask_again is no list of shares"]
+    ren = d.get("renamed", {})
+    if not isinstance(ren, dict) or any(not (isinstance(n, str) and SYMBOL_RE.match(o) and SYMBOL_RE.match(n)) or o == n or n in ren for o, n in ren.items()):
+        out.append("renamed is no list of symbols")
     return out + [f"{s}: bad waiting row {json.dumps(r)[:80]}" for s, r in waiting.items() if s not in stocks or not _wait_ok(s, r, len(dates))]
 
 
@@ -505,7 +622,7 @@ def _write(path: Path, doc: dict) -> int:
     return len(text.encode())
 
 
-def run_closes(out_dir: Path, symbols: list[str], client, now: dt.datetime, holidays=None, min_symbols: int = MIN_SYMBOLS) -> str:
+def run_closes(out_dir: Path, symbols: list[str], client, now: dt.datetime, holidays=None, min_symbols: int = MIN_SYMBOLS, stores=()) -> str:
     if len(symbols) < min_symbols:
         raise OwnPricesError(f"symbol list has {len(symbols)} rows, fewer than {min_symbols}")
     path = out_dir / CLOSES
@@ -513,14 +630,16 @@ def run_closes(out_dir: Path, symbols: list[str], client, now: dt.datetime, holi
     quotes, errors = fetch_quotes(symbols, client)
     if len(quotes) < MIN_SHARE * len(symbols):
         raise OwnPricesError(f"closes for {len(quotes)} of {len(symbols)} symbols; {errors[:2]}")
-    doc, log = update_closes(old, quotes, client, now=now, holidays=holidays)
+    doc, log = update_closes(old, quotes, client, now=now, holidays=holidays, names=rename_map())
+    filled = fill_dividends(doc, stores)
     bad = check_closes(doc)
     if bad:
         raise OwnPricesError(f"{len(bad)} bad row(s): {bad[:2]}")
     size = _write(path, doc)
     return (f"closes of {doc['asof']} for {len(doc['stocks'])} shares (asked {len(symbols)}, answered {len(quotes)}), highest close since "
             f"{doc['since']}, {size} bytes | splits and bonuses {log['events'] or 'none'} | dividends {log['dividends'] or 'none'} | "
-            f"unexplained jumps {log['unexplained'] or 'none'} | not the share but another paper {log['other_paper'] or 'none'} | "
+            f"dividends taken from the price stores {len(filled)} {filled[:5] if filled else ''} | new symbols {log['renamed'] or 'none'} | "
+            f"unexplained jumps {log['unexplained'] or 'none'} | last closes that were another paper {log['wrong_close'] or 'none'} | not the share but another paper {log['other_paper'] or 'none'} | "
             f"new {log['new']} dropped {len(log['dropped'])} | corporate actions asked {log['ca_asked']}, not answered {log['ca_failed'][:3]} | "
             f"check by hand until answered {len(doc.get('ask_again', {}))} | rows reset {log['bad_rows'] or 'none'}")
 
@@ -544,6 +663,22 @@ def run_funds(out_dir: Path, get, now: dt.datetime, min_funds: int = MIN_FUNDS) 
     raise OwnPricesError(err)
 
 
+def hand_over(src: Path, out_dir: Path) -> int:
+    """LA06-10: "Re-run failed jobs" on a run of some days ago brings its old files back: one that is older than the file on main (its day, then
+    the time it was made) is not copied, or the highest closes of the days between are gone. -> 0, or 1 when a file cannot be read."""
+    for name in (CLOSES, FUNDS):
+        new, old = _load(src / name), _load(out_dir / name)
+        if not isinstance(new, dict):
+            print(f"::error::{name}: what the run handed over cannot be read")
+            return 1
+        age = [(str((d or {}).get("asof") or ""), str((d or {}).get("updated_at_ist") or "")) for d in (new, old)]
+        if age[0] < age[1]:
+            print(f"::warning::{name} of this run ({' '.join(age[0])}) is older than the one on main ({' '.join(age[1])}): not copied")
+            continue
+        (out_dir / name).write_bytes((src / name).read_bytes())
+    return 0
+
+
 def main(argv=None, *, client=None, get=None, now=None) -> int:
     ap = argparse.ArgumentParser(description="Closes of every NSE share and NAVs of every growth fund, for the browser")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -551,9 +686,15 @@ def main(argv=None, *, client=None, get=None, now=None) -> int:
     r.add_argument("--symbols", required=True)
     r.add_argument("--out-dir", default=str(REPO / "website" / "data"))
     r.add_argument("--only", choices=["closes", "funds"])
+    r.add_argument("--store", action="append", default=[], help="a checkout of market-data or market-data-all: its dividends go in too")
+    h = sub.add_parser("hand-over")
+    h.add_argument("--from", dest="src", required=True)
+    h.add_argument("--out-dir", default=str(REPO / "website" / "data"))
     a = ap.parse_args(argv)
+    if a.cmd == "hand-over":
+        return hand_over(Path(a.src), Path(a.out_dir))
     now, out, rc = now or dt.datetime.now(IST), Path(a.out_dir), 0
-    jobs = {"closes": lambda: run_closes(out, read_symbols(a.symbols), client or NseMcpClient(), now, cal.load_holidays()),
+    jobs = {"closes": lambda: run_closes(out, read_symbols(a.symbols), client or NseMcpClient(), now, cal.load_holidays(), stores=a.store),
             "funds": lambda: run_funds(out, get or mf_nav._default_get, now)}
     for name, job in jobs.items():
         if a.only and a.only != name:

@@ -265,7 +265,7 @@
     // audit 1 (P11-7): a line with a name and nothing else is a note under the table; with a number, a day or an ISIN beside it, it is a row
     function isNote(name, others) { return !name || isSumRow(name) || others.every(function (x) { return x === ''; }); }
     // audit #4 D7: the ISIN decides, never the name: a company that was split or merged keeps its name and gets another ISIN
-    function symbolOf(isin) { var x = (opts.isinMap || {})[isin] || (opts.symbols || {})[isin] || ((opts.known || {}).isins || {})[isin]; return x ? String(x).toUpperCase() : null; }
+    function symbolOf(isin) { var x = (opts.isinMap || {})[isin] || (opts.symbols || {})[isin] || ((opts.known || {}).isins || {})[isin]; return x ? symbolNow(opts.closes, x) : null; }
     function stockRow(line, at, col, unsure) {
       var name = at('name').replace(/\s+/g, ' '), isin = at('isin').toUpperCase(), q = number(at('quantity')), p = number(at('price')), rawDay = at('buy_date');
       if (!/^IN[A-Z0-9]{10}$/.test(isin)) {
@@ -386,14 +386,14 @@
    * of the old file, a fund report every fund; the other kind stays as it was. A lot that is in both keeps the notes he wrote
    * himself (cost_basis, algo_strategy, account, cost_basis_checked, dividends).
    * audit 1 (P11-5): so does what is left of a lot after a part of it was sold: same share, day and price, fewer shares; of the dividends
-   * the part of those shares. -> { text, kept: [{id, buy_date, before, quantity, notes}] such lots,
+   * the part of those shares. closes = nse_closes.json: a lot under the old symbol of a share is the same lot (LA06-5). -> { text, kept: [{id, buy_date, before, quantity, notes}] such lots,
    *   lost: [{id, buy_date, quantity, notes}] lots whose notes found no lot in the new file } - a share that is gone from it was sold. */
   var NOTES = ['cost_basis', 'algo_strategy', 'cost_basis_checked', 'account', 'dividends'];
   function notesOf(o) { var n = {}; NOTES.forEach(function (k) { if (o[k]) n[k] = o[k]; }); return n; }
   function partOfDividends(cell, share) {
     return cell.split(';').map(function (x) { var m = /^(.*:)\s*(\d+(?:\.\d+)?)\s*$/.exec(x), a = m && Math.round(m[2] * share * 100) / 100; return m ? (a > 0 ? m[1] + a : '') : x; }).filter(Boolean).join(';');
   }
-  function mergeHoldings(old, parts) {
+  function mergeHoldings(old, parts, closes) {
     var t = old ? W.csvRows(old).rows : [], head = t.length ? t[0].cells.map(function (x) { return x.toLowerCase(); }) : [], isNew = {}, still = {}, lots = [], keep = [], kept = [];
     parts.forEach(function (p) {
       p.rows.forEach(function (r) { isNew[r.type] = 1; });
@@ -401,6 +401,7 @@
     });
     t.slice(1).forEach(function (r) {
       var o = {}; head.forEach(function (h, j) { o[h] = r.cells[j] === undefined ? '' : r.cells[j]; });
+      if (String(o.type).toUpperCase() === 'STOCK') o.id = symbolNow(closes, o.id);
       if (isNew[String(o.type).toUpperCase()]) lots.push(o); else keep.push(o);
     });
     var fresh = [].concat.apply([], parts.map(function (p) {
@@ -446,6 +447,12 @@
   var MAX_PRICE_AGE_DAYS = 10;       // an older last close = not traded, suspended or a job that stands still: no price
   function closesOk(d) { return !!d && d.schema === 'nse-closes-1' && Array.isArray(d.dates) && d.dates.length > 0 && !!d.stocks && typeof d.stocks === 'object'; }
   function fundsOk(d) { return !!d && d.schema === 'fund-navs-1' && Array.isArray(d.funds) && d.funds.length > 0; }
+  /* Last Audit 1, LA06-5: the symbol a share has now. nse_closes.json names the reviewed changes of symbol, {old: new}: his file, and the ISIN
+   * he confirmed once, still say the old one, and NSE gives no price for it any more. */
+  function symbolNow(d, sym) {
+    var s = String(sym || '').toUpperCase(), m = closesOk(d) && d.renamed && typeof d.renamed === 'object' ? d.renamed : {};
+    return Object.prototype.hasOwnProperty.call(m, s) && /^[A-Z0-9][A-Z0-9&_.\-]{0,19}$/.test(m[s]) ? m[s] : s;
+  }
   function stockOf(d, sym) {
     var r = closesOk(d) && Object.prototype.hasOwnProperty.call(d.stocks, sym) ? d.stocks[sym] : null, p = r && r.p;
     if (!Array.isArray(p) || p.length < 2 || p.length % 2) return null;
@@ -490,7 +497,7 @@
   }
 
   var api = { readXlsx: readXlsx, readGroww: readGroww, mergeHoldings: mergeHoldings, knownShares: knownShares, suggestSymbols: suggestSymbols, checkSymbol: checkSymbol, onlyOnOtherSheets: onlyOnOtherSheets, fundKey: fundKey, findFund: findFund,
-    outsideRow: outsideRow, outsideHigh: outsideHigh, fundNav: fundNav, closesOk: closesOk, fundsOk: fundsOk, dayOrder: dayOrder, MAX_PRICE_AGE_DAYS: MAX_PRICE_AGE_DAYS };
+    symbolNow: symbolNow, outsideRow: outsideRow, outsideHigh: outsideHigh, fundNav: fundNav, closesOk: closesOk, fundsOk: fundsOk, dayOrder: dayOrder, MAX_PRICE_AGE_DAYS: MAX_PRICE_AGE_DAYS };
   root.GrowwFiles = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

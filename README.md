@@ -68,7 +68,7 @@ problem.
 | 09:45 Mon-Fri | `health-check` looks at the whole chain | timer |
 | **10:05 Mon-Fri, 11:50 Sat** | **the daily health e-mail (HS-1)**, not on an NSE holiday (part E) | "MarketMind Gemini reader" |
 | 19:05 Mon-Fri, again 22:05 | `market-data` stores the closing prices; then `daily-run` mode evening makes ranks, sell rules, algo signals and the paper portfolio | GitHub |
-| 23:43 Mon-Fri and 06:43 Tue-Sat (GitHub can be hours late; that does no harm) | `own-prices` makes the prices of the My money page: the last close of every NSE share and the NAV of every growth fund (D212). The list does not need it; when it is red, My money shows the older day | GitHub |
+| 23:43 Mon-Fri and 06:43 Tue-Sat (GitHub can be hours late; that does no harm) | `own-prices` makes the prices of the My money page: the last close of every NSE share and the NAV of every growth fund (D212). The list does not need it; when it is red, My money shows the older day. Dividends come from NSE's answer of the night and from the two price stores (`market-data`, `market-data-all`); a share with a new symbol is followed as soon as its reviewed row stands in `engine/config/symbol_renames.json` | GitHub |
 | 21:30 Mon-Fri and 23:45 every day (23:15 until the timer script of 2 Jan 2027 is pasted) | `filings-fetch` reads the NSE company filings (once more in every morning run). At every start, also those that come at another hour, it reads RBI's list of press releases and the headline feeds, on weekends and holidays too (D268) | GitHub |
 | 09:05 Sat | `daily-run` mode weekly: the weekly check for Monday | GitHub |
 | 10:43 and 11:13 Sat | `algo-stats` (strategy statistics) and `benchmarks-weekly` (index files) | GitHub |

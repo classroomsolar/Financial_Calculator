@@ -3377,7 +3377,7 @@
     if (origin === 'USER' && S.profileOrigin === 'SAMPLE') { S.profile = null; S.profileOrigin = null; status('The SAMPLE profile was removed. Load your own user_profile.json to see tax, planner and BUY sizes.', false, 'p'); }
     if (!fromBroker) S.openRows = null;
     if (!fromBroker && el('brokerImport')) { S.brokerCsv = null; el('brokerImport').innerHTML = ''; }   // PF-2: a new holdings file replaces the import
-    S.holdings = r.rows; S.holdErrors = r.errors; S.holdSkipped = W.skippedHoldings(r); S.holdNotRead = W.skippedHoldings(r, true); S.filesOrigin = origin;
+    S.holdings = r.rows; S.holdErrors = r.errors; S.holdSkipped = W.skippedHoldings(r); S.holdNotRead = W.skippedHoldings(r, true); S.filesOrigin = origin; followSymbols();
     status(r.rows.length + ' holdings loaded' + (origin === 'SAMPLE' ? ' (SAMPLE, fictional)' + (S.kept.file ? '. Your own file stays remembered on this device: reload the page to see it again' : '') : ' from your file' + (S.remember ? '' : ', in this tab only')) + (r.errors.length ? '; ' + r.errors.length + ' row(s) skipped' : '') + '.' +
       (origin === 'SAMPLE' ? '' : ' Now set the date of this file (holdings as-of) below the file picker.'), r.errors.length > 0 && !r.rows.length, 'h');
     S.holdingsAsOf = null; if (el('holdingsAsOf')) el('holdingsAsOf').value = '';
@@ -3411,9 +3411,12 @@
     if (S.ownPricesP) return S.ownPricesP;
     S.ownPricesBusy = true; S.ownPricesDay = todayIst();
     S.ownPricesP = Promise.all([getJson('data/nse_closes.json').catch(function () { return null; }), getJson('data/fund_navs.json').catch(function () { return null; })])
-      .then(function (x) { S.closes = G.closesOk(x[0]) ? x[0] : S.closes || null; S.funds = G.fundsOk(x[1]) ? x[1] : S.funds || null; S.ownPricesOk = G.closesOk(x[0]) && G.fundsOk(x[1]); S.ownPricesBusy = false; });
+      .then(function (x) { S.closes = G.closesOk(x[0]) ? x[0] : S.closes || null; S.funds = G.fundsOk(x[1]) ? x[1] : S.funds || null; S.ownPricesOk = G.closesOk(x[0]) && G.fundsOk(x[1]); S.ownPricesBusy = false; followSymbols(); });
     return S.ownPricesP;
   }
+  // LA06-5: a share of his own file that got a new symbol is shown, priced and checked under the new one; the file itself is not changed.
+  // A symbol without a row in the list makes the page read nse_closes.json (needOwnPrices), which names the changes.
+  function followSymbols() { if (S.filesOrigin === 'USER') S.holdings.forEach(function (h) { if (h.type === 'STOCK') h.id = G.symbolNow(S.closes, h.id); }); }
   // audit #4 D10: a new day, or a file that did not load, is asked for again: with every read of the live list, and when he loads a file
   function askOwnPricesAgain() { if (S.ownPricesP && !S.ownPricesBusy && (!S.ownPricesOk || S.ownPricesDay !== todayIst())) S.ownPricesP = null; }
   // his own file holds a share or fund that latest.json has no price for: fetch the two files, then draw again
@@ -3545,7 +3548,7 @@
       // audit #4 D1: a kind is replaced only when a row of it came in (as in mergeHoldings). A stocks file with nothing but
       // questions leaves the old stocks, so their day stays too: a newer day would switch the split check off.
       var has = function (type) { return function (g) { return g.rows.some(function (r) { return r.type === type; }); }; }, newStocks = gs.filter(has('STOCK'))[0], newFunds = gs.filter(has('MF'))[0];
-      var merged = G.mergeHoldings(was.own ? was.own.text : '', gs.filter(function (g) { return g.kind; })), text = merged.text, typed = was.loaded ? S.holdingsAsOf : null;
+      var merged = G.mergeHoldings(was.own ? was.own.text : '', gs.filter(function (g) { return g.kind; }), S.closes), text = merged.text, typed = was.loaded ? S.holdingsAsOf : null;
       setHoldings(text, 'USER', true); S.brokerCsv = text;
       // the day of the file is the day of its shares: Groww writes it in the file
       var kept = !newStocks && S.holdings.some(function (h) { return h.type === 'STOCK'; });

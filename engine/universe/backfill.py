@@ -61,7 +61,7 @@ if str(ENGINE) not in sys.path:
 
 from sources import net  # noqa: E402
 from sources.nse_mcp import (BULK_MAX, IST, McpError, NseMcpClient, SourceDataError,  # noqa: E402
-                             adjust_for_corporate_actions)
+                             adjust_for_corporate_actions, corporate_events, event_symbols)
 from universe import ca_overrides, constituents, renames, store  # noqa: E402
 
 HISTORY_MONTHS = 60
@@ -207,6 +207,12 @@ def _rev_ok(e: dict) -> bool:
     return e.get("store_rev") == STORE_REV
 
 
+def _events_open(e: dict, target: str) -> bool:
+    """LA06-4: NSE's answer for `target` lacked events the store knows, and the share is asked again."""
+    kept = (e.get("corporate_actions") or {}).get("events_kept") or {}
+    return bool(kept.get("ask_again")) and e.get("last_date") == target and e.get("ca_checked_through") != target
+
+
 def _complete(e: dict, target: str) -> bool:
     """The symbol has its bar for `target` and its corporate actions are checked through it."""
     return e.get("last_date") == target and e.get("ca_checked_through") == target and _rev_ok(e)
@@ -271,7 +277,7 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str, whole_
         if merged[0]["date"] < old[0]["date"]:
             notes.append(f"EARLIER_BARS: {sum(1 for b in merged if b['date'] < old[0]['date'])} session(s) before {old[0]['date']} found")
         return _store_and_adjust(st, man, f, sym, target, start, merged, entry, notes, repairs)
-    if old and old[-1]["date"] >= target and _dividends_pending(entry, target):
+    if old and old[-1]["date"] >= target and _dividends_pending(entry, target, sym):
         # batch B2 (contract 6C-M1): an entry stored before dividend rows were kept gets ONE full-window
         # corporate-action re-read, so the next market-data run fills dividend_events for every symbol
         return _dividend_refresh(st, man, f, sym, target, [b for b in old if b["date"] <= target], entry)
@@ -342,12 +348,14 @@ def _keep_pc_backfill(old: list[dict], merged: list[dict], entry: dict) -> list[
     return [by[d] for d in sorted(by)]
 
 
-def _dividends_pending(entry: dict, target: str) -> bool:
-    """A stored, adjusted entry whose manifest has no dividend list yet (written before batch B2) and that has not
+def _dividends_pending(entry: dict, target: str, sym: str) -> bool:
+    """A stored, adjusted entry whose manifest has no dividend list yet (written before batch B2), or whose symbol has an "&" and whose
+    events were never asked for in the way NSE's tool understands (LA06-1, no `asked_as`), and that has not
     been re-read for this target: it needs one corporate-action lookup (6C-M1). A failed lookup is not retried for
     the same target (the backtest shows it as DIVIDENDS_NOT_INCLUDED, never as 'no dividends')."""
     ca = entry.get("corporate_actions") or {}
-    return (entry.get("status") == "ok" and bool(ca) and "dividend_events" not in ca
+    never = "dividend_events" not in ca or (len(event_symbols(sym)) > 1 and "asked_as" not in ca)
+    return (entry.get("status") == "ok" and bool(ca) and never
             and entry.get("dividend_refresh_tried_for") != target)
 
 
@@ -392,6 +400,9 @@ def _store_and_adjust(st: Path, man: dict, f: Fetcher, sym: str, target: str, st
                  updated_at_ist=now_ist(), status="ok", store_rev=STORE_REV, **repairs)
     # ---- corporate actions -> adjusted series (D15) ----
     ca = {"checked_from": merged[0]["date"], "checked_to": target, "source": store.SOURCE + " tool get_corporate_actions"}
+    if len(event_symbols(sym)) > 1:
+        ca["asked_as"] = event_symbols(sym)[0]
+    before, kept = entry.get("corporate_actions") or {}, None
     try:
         actions = actions_main if actions_main is not None else _corporate_actions(f, sym, merged[0]["date"], target)
         sf = entry.get("stitched_from")
@@ -405,12 +416,63 @@ def _store_and_adjust(st: Path, man: dict, f: Fetcher, sym: str, target: str, st
                     seen.add(k)
                     actions.append(a)
             ca["also_checked_old_symbol"] = sf["old"]
+        actions, kept = _with_known_events(actions, before, merged[0]["date"], target)
     except (SourceDataError, McpError, net.HttpError) as e:
         actions = None
         ca.update(status="CORPORATE_ACTIONS_UNVERIFIED", error=str(e)[:300])
     _adjusted(st, sym, merged, actions, entry, ca, target)
+    if kept:
+        ca["events_kept"] = kept
+        if kept["ask_again"] and merged[-1]["date"] == target:
+            entry["ca_checked_through"] = None               # not answered: asked again in this run and at the next slot
+    if ca.get("status") != "ok":
+        ca["last_known"] = known_events(before)              # a failed lookup must not make the next empty list believable
     man["symbols"][sym] = entry
     return entry
+
+
+KEPT_EVENT_DAYS = 7
+PRICE_EVENT_TEXT = re.compile(r"demerg|spin.?off|arrangement|amalgam|reduction|consolidation", re.I)
+
+
+def _event_class(a: dict) -> str | None:
+    """What an event does to the price: F = split or bonus, D = dividend, R = rights, O = demerger and the like; None = nothing (a meeting)."""
+    kind = a.get("actionType")
+    if kind in ("SPLIT", "BONUS"):
+        return "F"
+    if store.is_dividend_event(a):
+        return "D"
+    if kind == "RIGHTS" or store.is_rights_event(a):
+        return "R"
+    return "O" if PRICE_EVENT_TEXT.search(str(a.get("purpose") or "")) else None
+
+
+def known_events(ca: dict) -> list[dict]:
+    """NSE's events as the store last knew them, also after a night on which the lookup failed."""
+    return saved_actions(ca) or [dict(a) for a in ca.get("last_known") or []]
+
+
+def _with_known_events(actions: list[dict], before: dict, frm: str, to: str) -> tuple[list[dict], dict | None]:
+    """Last Audit 1, LA06-4: NSE answered an empty list for a share whose events it had given before (TCIEXP on 30 Dec 2026, from the day
+    of its new symbol on), and every split and dividend was gone. An event does not un-happen: one that the store knows and the answer lacks
+    (same ex-date, same effect on the price) is kept and named, and the share is asked again (`ask_again`) for KEPT_EVENT_DAYS. After
+    that NSE's list is believed when it still holds other known events of the share (then it was corrected); an empty one never is.
+    -> (events to use, {"since", "answer", "ask_again", "events"} | None)"""
+    key = lambda a: (str(a.get("exDate") or "")[:10], _event_class(a))  # noqa: E731
+    have = {key(a) for a in actions}
+    known = [a for a in known_events(before) if _event_class(a) and frm < key(a)[0] <= to]
+    gone = [a for a in known if key(a) not in have]
+    if not gone:
+        return actions, None
+    was = before.get("events_kept") or {}
+    same = {key(a) for a in was.get("events") or []} & {key(a) for a in gone}
+    since = was["since"] if same else to
+    old = (dt.date.fromisoformat(to) - dt.date.fromisoformat(since)).days >= KEPT_EVENT_DAYS
+    some = len(gone) < len(known)
+    if old and some:
+        return actions, None
+    return list(actions) + gone, {"since": since, "answer": "others are there" if some else "none of them", "ask_again": not old,
+                                  "events": [{k: a.get(k) for k in ("exDate", "actionType", "purpose")} for a in gone]}
 
 
 _RENAMES: dict | None = None
@@ -594,7 +656,7 @@ def _release_quarantined(st: Path, sym: str, entry: dict, target: str) -> None:
     entry["status"] = "ok"
     ca = entry.get("corporate_actions") or {}
     if ca.get("status") == "ok":
-        base = {k: ca[k] for k in ("checked_from", "checked_to", "source", "also_checked_old_symbol") if k in ca}
+        base = {k: ca[k] for k in ("checked_from", "checked_to", "source", "also_checked_old_symbol", "asked_as", "events_kept") if k in ca}
         _adjusted(st, sym, store.read_bars(store.raw_path(st, sym)), saved_actions(ca), entry, base, target)
 
 
@@ -675,21 +737,12 @@ CA_RETRY_WAITS = (20, 60)  # NSE's MCP fetches corporate actions live from NSE a
 def _corporate_actions(f: Fetcher, sym: str, frm: str, to: str) -> list[dict]:
     for wait in CA_RETRY_WAITS + (None,):
         try:
-            return _corporate_actions_once(f, sym, frm, to)
+            return corporate_events(f.call, sym, frm, to)
         except SourceDataError as e:
             if wait is None or "try again" not in str(e).lower():
                 raise
             f.sleep(wait)
     raise AssertionError("unreachable")
-
-
-def _corporate_actions_once(f: Fetcher, sym: str, frm: str, to: str) -> list[dict]:
-    data = f.call("get_corporate_actions", {"symbol": sym, "fromDate": frm, "toDate": to})
-    if data.get("error"):
-        raise SourceDataError(f"corporate actions {sym}: lookup failed ({data['error']})")
-    if data.get("warning"):
-        raise SourceDataError(f"corporate actions {sym}: incomplete ({data['warning']})")
-    return data.get("actions", [])
 
 
 def update_index(st: Path, man: dict, f: Fetcher, name: str, target: str) -> dict:
@@ -768,13 +821,28 @@ def new_manifest() -> dict:
             "symbols": {}, "indices": {}}
 
 
-def _quoted_on(f: Fetcher, symbols: list[str], target: str) -> set[str]:
-    """P6-6: which of these symbols NSE's quote has a price for on the target session (one call for 50 of them)."""
-    out = set()
+def _quoted_on(f: Fetcher, symbols: list[str], target: str) -> tuple[set[str], dict[str, str]]:
+    """P6-6: did these symbols trade on the target session? NSE's quote is asked (one call for 50 of them). -> (symbols with a price of that
+    day, {symbol: why it is not known}). LA06-6: "did not trade" is only a quote with an older date, or NSE's own "not found"; an error,
+    a symbol that is missing in the answer and a call that failed say nothing."""
+    traded, open_ = set(), {}
     for i in range(0, len(symbols), BULK_MAX):
-        got = f.call("get_bulk_quote", {"symbols": symbols[i:i + BULK_MAX]})
-        out |= {q.get("symbol") for q in got.get("quotes") or [] if q.get("date") == target and q.get("close")}
-    return out & set(symbols)
+        part = symbols[i:i + BULK_MAX]
+        try:
+            got = f.call("get_bulk_quote", {"symbols": part})
+            why, rows = str(got.get("error") or "not in the answer"), {q.get("symbol"): q for q in got.get("quotes") or []}
+        except (McpError, net.HttpError, SourceDataError) as ex:
+            why, rows = str(ex), {}
+        for s in part:
+            q = rows.get(s) or {}
+            if q.get("error"):
+                if not re.search(r"not found|no data", str(q["error"]), re.I):        # NSE's quote says "not found"
+                    open_[s] = str(q["error"])[:120]
+            elif q.get("date") == target and q.get("close"):
+                traded.add(s)
+            elif not q.get("date") or q["date"] >= target:
+                open_[s] = why[:120]
+    return traded, open_
 
 
 def latest_session(f: Fetcher) -> str:
@@ -827,7 +895,7 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
         elif whole_walk and _walk_pending(e):
             pass                                   # P6-7: the quarters behind two empty ones were never asked
         elif (_complete(e, target) or (len(marked) <= limit and _no_bar(e, target))) \
-                and not _dividends_pending(e, target):
+                and not _dividends_pending(e, target, sym):
             continue                               # batch B2: an entry without dividend rows is read once more
         (retry if e.get("attempted_target") == target else fresh).append(sym)
     retry.sort(key=lambda s: int(man["symbols"].get(s, {}).get("attempt_seq") or 0))     # oldest attempt first
@@ -850,8 +918,8 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
         e["tries"] = {"key": run_key, "n": int(t.get("n") or 0) + 1 if t.get("key") == run_key else 1}
         _hold_quarantined(st, sym, e)
         e.pop("short_answer_for", None)
-        if target in (e.get("series_repair_pending") or []) and e.get("last_date") != target:
-            e["short_answer_for"] = target         # P6-6: the lookup of the share's own row of the day failed
+        if (target in (e.get("series_repair_pending") or []) and e.get("last_date") != target) or _events_open(e, target):
+            e["short_answer_for"] = target         # P6-6: the lookup of the share's own row of the day failed; LA06-4: of its events
         if e.get("short_answer_for"):
             e.pop("no_bar_for_target", None)
         elif (e.get("status") in ("ok", QUARANTINED) and _rev_ok(e) and e.get("ca_checked_through") == target
@@ -880,13 +948,15 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
     # (series_unresolved_dates) is known already; a symbol is asked about in the pass that fetched it, never twice for nothing.
     ask = [s for s in symbols if _no_bar(e := man["symbols"].get(s, {}), target) and int(e.get("attempt_seq") or 0) > seq0
            and target not in (e.get("series_unresolved_dates") or [])]
-    try:
-        for s in sorted(_quoted_on(f, ask, target)):
-            man["symbols"][s].pop("no_bar_for_target")
-            man["symbols"][s]["short_answer_for"] = target
-            log(f"{s}: SHORT ANSWER: NSE's quote has a price of {target}, its history ends {man['symbols'][s]['last_date']}; asked again")
-    except (McpError, net.HttpError, SourceDataError) as ex:
-        log(f"::warning::NSE's quote did not answer ({str(ex)[:120]}): not known whether {', '.join(ask[:20])} traded on {target}")
+    traded, not_known = _quoted_on(f, ask, target)
+    for s in sorted({*traded, *not_known}):
+        man["symbols"][s].pop("no_bar_for_target")
+        man["symbols"][s]["short_answer_for"] = target
+        log(f"{s}: SHORT ANSWER: " + (f"NSE's quote has a price of {target}, its history ends {man['symbols'][s]['last_date']}; asked again"
+                                      if s in traded else f"not known whether it traded on {target} ({not_known[s]}); asked again"))
+    if not_known:
+        log(f"::warning::NSE's quote did not say whether {', '.join(sorted(not_known)[:20])} traded on {target}: "
+            f"{next(iter(not_known.values()))}")
     no_bar = [s for s in symbols if _no_bar(man["symbols"].get(s, {}), target)]
     accepted = len(no_bar) <= limit
     pending = [s for s in symbols if not _complete(man["symbols"].get(s, {}), target)
@@ -912,7 +982,7 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
     # 11 Dec 2026 fix: the one-time dividend re-read (batch B2) must also keep the pass loop alive, else only the
     # first batch of a run gets it (the run of 11 Dec filled 40 of 500). Kept apart from `pending` (the skip gate and
     # VERIFIED-OK read that); an entry whose re-read failed is marked tried for this target, so this list ends.
-    div_left = [s for s in symbols if _dividends_pending(man["symbols"].get(s, {}), target)]
+    div_left = [s for s in symbols if _dividends_pending(man["symbols"].get(s, {}), target, s)]
     man["dividend_pending"] = div_left
     store.save_json(st / "manifest.json", man)
     if div_left:
@@ -1056,8 +1126,10 @@ def verify_failures(rep: dict) -> list[str]:
     second wrong close out of 20 means a wrong store, not a wrong bar. A row without a `status` (before G271) keeps the
     old rule: not matched = mismatch. An offline report has no spot checks."""
     bad, n_bad, limit = _bad_symbols(rep)
-    out = [_symbol_line(m) for m in bad] if bad and (limit is None or n_bad > limit) else []
-    if out and limit is not None:
+    # LA06-3: an evening on which no share at all has a price of the day has no "failed" symbol, only days without a bar
+    over = bool(bad) if limit is None else n_bad > (limit if bad else max(1, limit))
+    out = [_symbol_line(m) for m in bad] if over else []
+    if over and limit is not None:
         out.insert(0, f"TOO_MANY_BAD_SYMBOLS {n_bad} (not ok or no bar on the target session), limit {limit}")
     sc = rep.get("spot_checks") or {}
     rows = sc.get("rows") or []
@@ -1094,6 +1166,8 @@ def verify_warnings(rep: dict) -> list[str]:
     for c in (rep.get("spot_checks") or {}).get("rows") or []:
         if c.get("status") in STORE_ERRORS + ("LOOKUP_DISAGREES",) and f" {_mismatch_line(c)}" not in failed:
             out.append(f"SPOT_CHECK_{c['status']} " + _mismatch_line(c))
+    out += [f"EVENTS_KEPT {r['symbol']}: since {r['since']} NSE's list lacks {len(r['events'])} event(s) the store knows ({r['answer']}): "
+            + ", ".join(f"{a['exDate']} {a['purpose']}" for a in r["events"][:5]) for r in rep.get("events_kept") or []]
     out += [f"QUARANTINE_RELEASED {x}" for x in rep.get("quarantine_released") or []]
     out += [f"UNEXPLAINED_MOVE {m['symbol']} {m['date']}: close {m['prev_close']} on {m['prev_date']} -> open {m['open']}, close {m['close']}; "
             f"NSE's previous close x{m.get('nse_base_move')}; "
@@ -1484,6 +1558,8 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20, 
     report["demergers_unadjusted"] = demergers
     report["symbols_missing_or_failed"] = missing_syms
     report["corporate_actions_unverified"] = unverified
+    report["events_kept"] = [{"symbol": s, **k} for s in symbols
+                             if (k := ((man["symbols"].get(s) or {}).get("corporate_actions") or {}).get("events_kept"))]
     report["jump_check"] = {"limit_pct": store.JUMP_LIMIT * 100, "series": "adjusted",
                             "raw_jumps_explained_by_applied_split_bonus": raw_jumps_explained,
                             "adjusted_jumps": jump_rows, "count": len(jump_rows)}

@@ -113,8 +113,14 @@ def bars_by_date(ps, sym, asof):
     return {b["date"]: b for b in ps.adj(sym) if b["date"] <= asof}
 
 
-def position_marks(pos: dict, by: dict, asof: str) -> dict | None:
-    """Adjusted entry open, close on asof, highest close since entry, current value (rupees)."""
+def lost_closes(ps, sym, asof) -> list[dict]:
+    entry_of = getattr(ps, "entry", None)
+    return price_mod.lost_closes(ps.adj(sym), (entry_of(sym) if entry_of else None) or {}, asof)
+
+
+def position_marks(pos: dict, by: dict, asof: str, lost: list[dict] = ()) -> dict | None:
+    """Adjusted entry open, close on asof, highest close since entry, current value (rupees). lost: prices.lost_closes, the closes of
+    days without a bar (LA14-7), for the highest close alone."""
     e = by.get(pos["entry_date"])
     if not e or not e.get("open"):
         return None
@@ -122,7 +128,7 @@ def position_marks(pos: dict, by: dict, asof: str) -> dict | None:
     if not closes:
         return None
     last_d, last_c = closes[-1]
-    high = max(c for _, c in closes)
+    high = max([c for _, c in closes] + [b["close"] for b in lost if b["date"] >= pos["entry_date"]])
     value = pos["invested_inr"] * pos["fraction"] * last_c / e["open"]
     return {"entry": e["open"], "close": last_c, "close_date": last_d, "high": high, "value": value,
             "fresh": last_d == asof}
@@ -150,7 +156,7 @@ def nav(state: dict, ps, asof: str) -> tuple[float | None, dict]:
     entry_of = getattr(ps, "entry", None)          # a store without a manifest has no demerger flags
     for sym, pos in state["positions"].items():
         by = bars_by_date(ps, sym, asof)
-        m = position_marks(pos, by, asof)
+        m = position_marks(pos, by, asof, lost_closes(ps, sym, asof))
         if m is not None and entry_of is not None:
             _estimate_across_demerger(pos, by, m, entry_of(sym) or {}, asof)
         marks[sym] = m
@@ -664,8 +670,9 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
         high_adj = m["high"]
         if read:
             # the peak since entry: each close x the factors of the read ex-dates after it (up to today)
-            high_adj = max(b["close"] * _factor_after(read, d, asof) for d, b in bars_by_date(ps, sym, asof).items()
-                           if d >= pos["entry_date"] and b.get("close"))
+            high_adj = max(b["close"] * _factor_after(read, b["date"], asof)
+                           for b in [*bars_by_date(ps, sym, asof).values(), *lost_closes(ps, sym, asof)]
+                           if b["date"] >= pos["entry_date"] and b.get("close"))
         adj_txt = ("; ".join(f"{c['ex_date']} {c['kind']} x{c['factor']:.6f}" for c in read) if read else "")
         e_stop = entry_adj * (1 - sr["stop_loss_from_entry_pct"] / 100)
         t_stop = high_adj * (1 - sr["stop_loss_from_high_pct"] / 100)

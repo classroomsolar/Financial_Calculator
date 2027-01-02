@@ -1388,6 +1388,13 @@ def groww_files_scenario(browser, base_doc: dict, problems: list[str]) -> list[s
             page.wait_for_function("() => document.getElementById('mmPlain').textContent.includes('1,204')", timeout=10000)
         except Exception as e:                                           # noqa: BLE001
             bad.append(f"{w}: after a reload: {type(e).__name__}: {page.inner_text('#mmPlain')[:300]!r}")
+        # last audit 1 (LA06-5): the share gets a new symbol; the file remembered on his device still says the old one
+        closes["stocks"]["ZZQREXG"], closes["renamed"] = closes["stocks"].pop(sym), {sym: "ZZQREXG"}
+        page.reload()
+        try:
+            page.wait_for_function("() => window.MM.state().holdings === 4 && document.getElementById('mmPlain').textContent.includes('1,204')", timeout=10000)
+        except Exception as e:                                           # noqa: BLE001
+            bad.append(f"{w}: after a change of symbol: {type(e).__name__}: {page.inner_text('#mmPlain')[:300]!r}")
         page.evaluate(OPEN_FOLDS_JS)
         page.set_input_files("#holdingsFile", {"name": "Stocks.xlsx", "mimeType": X, "buffer": stocks})      # the other picker takes it too, and asks nothing again
         try:
@@ -1404,9 +1411,11 @@ def groww_files_scenario(browser, base_doc: dict, problems: list[str]) -> list[s
         want("x.xlsx: " in page.inner_text("#brokerImport") and page.evaluate("window.MM.state().holdings") == 4, f"a damaged file: {page.inner_text('#brokerImport')!r}")
         sw, cw = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
         want(sw <= cw and not errors, f"sideways scroll {sw}/{cw} or console errors {errors[:2]}")
+        closes["stocks"][sym] = closes["stocks"].pop("ZZQREXG")
+        closes.pop("renamed")
         ctx.close(); srv.shutdown()
     problems += [f"Groww files: {b}" for b in bad]
-    return [f"Groww's own xlsx files, both at once (D212): one question, price, stop-loss, NAV, reload, second file, 2 widths: {'OK' if not bad else 'FAIL'}"]
+    return [f"Groww's own xlsx files, both at once (D212): one question, price, stop-loss, NAV, reload, new symbol, second file, 2 widths: {'OK' if not bad else 'FAIL'}"]
 
 
 def audit1_step4_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
