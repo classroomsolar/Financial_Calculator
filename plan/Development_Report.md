@@ -2363,6 +2363,12 @@ does not).
 * **New:** `engine/ops/branch_push.py`, one way to put a change on top of a data branch, used by the archive of the official lists and by the headlines; commands `feeds.py read` and `feeds.py merge`.
 * **New in `latest.json`, optional:** source `red_flags_lookback`, `not_read` of source `news_feeds`, `todays_list.news_status.lookback_unread`.
 
+### 3A.80 Last Audit 1, Block 2: prices, dividends, highest close, 2 Jan 2027 (D269)
+
+* **What:** LA06-1 to LA06-6, LA06-9, LA06-10 and LA14-7 fixed; table, limits and the comparison on the real data: `plan/Audit_report.md` 19.5. Files: `engine/sources/nse_mcp.py`, `engine/sources/own_prices.py`, `engine/universe/backfill.py`, `past_members.py`, `engine/decision/prices.py`, `rules.py`, `.github/workflows/own_prices.yml`, `website/assets/groww.js`, `app.js`.
+* **New:** `nse_mcp.corporate_events`, the one reader of NSE's list of splits and dividends for all programs; `prices.lost_closes`; `own_prices.py run --store` (dividends from the price stores) and `own_prices.py hand-over`.
+* **New in the data:** `renamed` in `nse_closes.json`; `asked_as`, `events_kept` and `last_known` under `corporate_actions` in the manifest of a price store. `latest.json` keeps its shape.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.
