@@ -2,11 +2,11 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2027-01-01",
- "updated_at_ist": "2027-01-01T19:20:16+05:30",
+ "updated_at_ist": "2027-01-02T09:06:44+05:30",
  "counts": {
-  "items": 3,
+  "items": 4,
   "by_source": {
-   "sebi_rss": 3
+   "sebi_rss": 4
   }
  },
  "items": [
@@ -48,6 +48,19 @@
    "category": "legal/circulars",
    "subject": null,
    "first_seen_ist": "2027-01-01T19:20:16+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Conviction by the Special Court in the prosecution cases",
+   "link": "https://www.sebi.gov.in/media-and-notifications/press-releases/jan-2027/conviction-by-the-special-court-in-the-prosecution-cases_106615.html",
+   "published_ist": "2027-01-01T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Conviction by the Special Court in the prosecution cases",
+   "category": "media-and-notifications/press-releases",
+   "subject": null,
+   "first_seen_ist": "2027-01-02T09:06:44+05:30"
   }
  ],
  "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
