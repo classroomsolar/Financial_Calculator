@@ -309,12 +309,15 @@ def test_p6_6_a_share_that_did_not_trade_is_done_and_asked_about_once(stored):
 
 @pytest.mark.parametrize("down", [SourceDataError("x"), McpError("x")])
 def test_p6_6_no_quote_is_said_and_the_evening_goes_on(stored, down):
+    """Changed 2 Jan 2027 (LA06-6): no answer of the quote is no "did not trade": Y stays open for the next slot, the others are done."""
     lines = []
     n = Nse(quote_down=down)
     n.holes = {("Y", LAST)}
-    rc = backfill.run(stored, ["X", "Y", "Z"], tus.F(n), run_id="2", log=lines.append)
-    m = tus.manifest(stored)
-    assert rc == 0 and m["no_bar_for_target"] == ["Y"] and any("::warning::" in x and "Y" in x for x in lines)
+    for want in (10, 0):                                     # one more attempt in the same run, then the evening goes on
+        rc = backfill.run(stored, ["X", "Y", "Z"], tus.F(n), run_id="2", log=lines.append)
+        m = tus.manifest(stored)
+        assert rc == want and m["no_bar_for_target"] == [] and m["pending"] == m["short_answers"] == ["Y"]
+    assert any("::warning::" in x and "Y" in x for x in lines)
 
 
 def test_p6_6_another_paper_on_the_day_is_no_short_answer(stored):

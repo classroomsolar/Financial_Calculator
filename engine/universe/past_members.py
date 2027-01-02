@@ -178,6 +178,9 @@ def fetch_symbol(d: Path, man: dict, f: backfill.Fetcher, sym: str, spans: list,
           "source": store.SOURCE + " tool get_corporate_actions"}
     try:
         actions = backfill._corporate_actions(f, sym, merged[0]["date"], merged[-1]["date"])
+        # LA06-4: after a change of symbol the old one's list is empty: what the store knows stays
+        actions, kept = backfill._with_known_events(actions, entry.get("corporate_actions") or {}, merged[0]["date"], merged[-1]["date"])
+        ca.update({"events_kept": kept} if kept else {})
     except (SourceDataError, McpError, net.HttpError) as ex:
         actions = None
         ca.update(status="CORPORATE_ACTIONS_UNVERIFIED", error=str(ex)[:300])
