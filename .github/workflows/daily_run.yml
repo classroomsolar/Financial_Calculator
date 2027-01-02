@@ -469,6 +469,8 @@ jobs:
       - name: Push headline feeds to news-feeds branch (archive; never deploys)
         if: always() && env.MODE != 'weekly'
         continue-on-error: true
+        env:
+          TOKEN: ${{ github.token }}
         run: |
           cd .data/news-feeds || exit 0
           # Vercel must never build a data branch (audit 9 Dec 2026, WEB-03; engine/ops/nodeploy.py)
@@ -479,11 +481,10 @@ jobs:
           fi
           if git diff --cached --quiet; then echo "news feeds unchanged"; exit 0; fi
           git commit -q -m "news feeds $MODE $(date -u +%FT%TZ) run $GITHUB_RUN_ID"
-          for i in 1 2 3; do
-            git push -q origin HEAD:refs/heads/news-feeds && exit 0
-            sleep 10
-            if ! git pull -q --rebase origin news-feeds; then echo "pull before retry failed"; fi
-          done
+          git push -q origin HEAD:refs/heads/news-feeds && exit 0
+          # last audit 1 (LA09-3): the job headlines of filings_fetch.yml writes here too, into the same day file: this run's
+          # headlines go on top of the newest state
+          cd ../.. && python engine/news/feeds.py merge --from .data/news-feeds && exit 0
           echo "::warning::news-feeds push failed (the engine run itself is not affected)"
       # OPS-10 (audit 9 Dec 2026): the official red-flag items read by this run (SEBI, RBI, IBBI; titles, links,
       # dates and the short PAN-free description only) are kept per publication date on branch redflag-archive, with

@@ -111,6 +111,9 @@ NEWS_STATUS = obj({
     "official_failed_feeds": arr(STR, description="Additive (audit 02-5, 22 Dec 2026): the official red-flag feeds "
                                                   "(SEBI, RBI, IBBI) not read in this run. Not empty = every row's "
                                                   "RED_FLAGS pill is NOT_CHECKED and names them, never 'clear'."),
+    "lookback_unread": arr(STR, description="Additive (last audit 1 LA03-1, 2 Jan 2027): the stored days whose file is there and "
+                                            "cannot be read, so their red flags are missing. Not empty = every row without a flag "
+                                            "has the RED_FLAGS pill NOT_CHECKED, never 'clear'."),
     "claude_free": dict(BOOL, description="true when neither the newspaper facts nor the NSE filing facts of the "
                                           "edition were published (W9: the list is built from the quant rank alone)."),
     "note": dict(STR, description="The plain banner line shown on Today.")},

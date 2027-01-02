@@ -31,10 +31,7 @@ import datetime as dt
 import json
 import os
 import re
-import subprocess
 import sys
-import tempfile
-import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -42,7 +39,7 @@ if str(Path(__file__).resolve().parents[1]) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from decision import latest21
-from ops import nodeploy
+from ops import branch_push
 from redflags import sources as rf_sources
 from validate_latest_json import percent_decoded
 
@@ -304,40 +301,13 @@ def write_files(root, files: dict) -> list[str]:
 # ---------------------------------------------------------------- reads between the daily runs (audit 1, P1-12)
 def push_items(remote: str, items: list[dict], now: dt.datetime, cfg: dict, *, runs: dict | None = None, message: str,
                tries: int = 5, pause_s: float = 10) -> str:
-    """Put items (and run reports {relative path: text}) on top of the newest state of the branch and push it, without force. Every
-    try starts from a fresh copy, so two jobs that write at the same time lose nothing. -> what was done; raises after the last try."""
-    def git(cwd, *a):
-        return subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True, check=True).stdout
-    last = None
-    for k in range(tries):
-        if k:
-            time.sleep(pause_s)
-        with tempfile.TemporaryDirectory() as t:
-            try:
-                git(t, "clone", "-q", "--depth", "1", "--branch", BRANCH, remote, "b")
-                b = Path(t) / "b"
-                write_files(b, merge_live(b, items, now, cfg))
-                for rel, text in (runs or {}).items():
-                    (b / rel).parent.mkdir(parents=True, exist_ok=True)
-                    (b / rel).write_text(text, encoding="utf-8")
-                nodeploy.write(b)
-                git(b, "add", "-A")
-                if not git(b, "status", "--porcelain"):
-                    return "nothing new"
-                git(b, "-c", "user.name=redflag-bot", "-c", "user.email=redflag-bot@users.noreply.github.com", "commit", "-q", "-m", message)
-                git(b, "push", "-q", "origin", f"HEAD:refs/heads/{BRANCH}")
-                return "pushed: " + ", ".join(git(b, "show", "--name-only", "--format=", "HEAD").split())
-            except subprocess.CalledProcessError as e:
-                last = (e.stderr or "").strip().splitlines()[-1:] or [str(e.returncode)]
-    raise RuntimeError(f"branch {BRANCH} not pushed after {tries} tries: {re.sub(r'//[^@/]*@', '//', last[0])[:200]}")
-
-
-def _remote() -> str:
-    if os.environ.get("ARCHIVE_REMOTE"):
-        return os.environ["ARCHIVE_REMOTE"]
-    if os.environ.get("TOKEN") and os.environ.get("GITHUB_REPOSITORY"):
-        return f"https://x-access-token:{os.environ['TOKEN']}@github.com/{os.environ['GITHUB_REPOSITORY']}.git"
-    raise SystemExit("set ARCHIVE_REMOTE, or TOKEN and GITHUB_REPOSITORY")
+    """Put items (and run reports {relative path: text}) on top of the newest state of the branch and push it (ops/branch_push.py)."""
+    def change(b):
+        write_files(b, merge_live(b, items, now, cfg))
+        for rel, text in (runs or {}).items():
+            (b / rel).parent.mkdir(parents=True, exist_ok=True)
+            (b / rel).write_text(text, encoding="utf-8")
+    return branch_push.push_on_top(remote, BRANCH, change, message=message, bot="redflag-bot", tries=tries, pause_s=pause_s)
 
 
 def main(argv=None, *, http=None) -> int:
@@ -364,7 +334,7 @@ def main(argv=None, *, http=None) -> int:
         runs = {str(p.relative_to(root)): p.read_text(encoding="utf-8") for p in root.glob("*/run_*.json")
                 if p.parent.name >= (now - dt.timedelta(days=2)).date().isoformat()}
     try:
-        print(push_items(_remote(), items, now, cfg, runs=runs, message=f"red-flag archive {a.cmd} {now.isoformat(timespec='seconds')}",
+        print(push_items(branch_push.remote_of("ARCHIVE_REMOTE"), items, now, cfg, runs=runs, message=f"red-flag archive {a.cmd} {now.isoformat(timespec='seconds')}",
                          pause_s=float(os.environ.get("ARCHIVE_SLEEP_S", 10))))
     except RuntimeError as e:
         print(f"::warning::{e}")

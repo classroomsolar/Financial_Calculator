@@ -88,7 +88,7 @@
     fundamentals_file: 'Fundamentals file (not used by the ranks)', fundamentals_financials_file: 'Bank and NBFC fundamentals file (not used by the ranks)',
     newspaper_reader: 'Newspaper reader', news_feeds: 'Headline feeds', red_flags_sebi_rss: 'Red flags: SEBI', red_flags_rbi_press_releases: 'Red flags: RBI press releases',
     red_flags_ibbi_public_announcements: 'Red flags: IBBI public announcements', red_flags_nse_rss_announcements: 'Red flags: NSE announcements RSS (direct)',
-    red_flags_nse_rss_encumbrance: 'Red flags: NSE pledge RSS (direct)', red_flags_official: 'Red flags: official sources together', red_flags_nse_filings_facts: 'Red flags: NSE filings facts',
+    red_flags_nse_rss_encumbrance: 'Red flags: NSE pledge RSS (direct)', red_flags_official: 'Red flags: official sources together', red_flags_nse_filings_facts: 'Red flags: NSE filings facts', red_flags_lookback: 'Red flags: stored days of the last 30 days',
     red_flags_loader: 'Red-flag check for today', nse_mcp_index: 'NIFTY 50 index history (market light)', paper_ledger: 'Paper ledger (model portfolio)', algo_engine: 'Algo engine',
     amfi_nav: 'Fund NAVs (AMFI)', mfapi: 'Fund NAVs (MFapi.in backup)', nse_holiday_calendar: 'NSE holiday calendar', rss_business_standard: 'Business Standard RSS (direct)',
     nse_filings_rss: 'NSE filings RSS (direct)', engine_mode: 'Engine run',

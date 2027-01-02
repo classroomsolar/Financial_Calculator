@@ -578,8 +578,9 @@ def scorable_calls(calls: list[dict]) -> tuple[list[dict], int]:
     return ok, len(calls) - len(ok)
 
 
-def load_window(root, upto: str, days_back: int) -> list[tuple[str, dict]]:
-    """(day, facts doc) for every readable facts file with upto - days_back < day <= upto."""
+def load_window(root, upto: str, days_back: int, bad: list | None = None) -> list[tuple[str, dict]]:
+    """(day, facts doc) for every readable facts file with upto - days_back < day <= upto. The others are added to `bad` as
+    "<day>: why" (last audit 1, LA03-1)."""
     lo = (dt.date.fromisoformat(upto) - dt.timedelta(days=days_back)).isoformat()
     out = []
     for d in available_days(root):
@@ -587,4 +588,6 @@ def load_window(root, upto: str, days_back: int) -> list[tuple[str, dict]]:
             doc, _, err = load_day(root, d)
             if doc is not None:
                 out.append((d, doc))
+            elif bad is not None:
+                bad.append(f"{d}: {err}")
     return out

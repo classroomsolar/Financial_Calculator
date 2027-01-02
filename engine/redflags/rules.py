@@ -133,6 +133,9 @@ _STOPS = [r"\bsupervisory action against\b", r"\baction against [^.;]{2,120}? un
           rf"{_REGULATOR}[^.;]{{0,200}}?\b(?:direct(?:s|ed|ing)?|ask(?:s|ed)?|order(?:s|ed)?|tells?|told|advis(?:es|ed)) (?!{_FOR_ALL})[^.;]{{0,120}}?"
           r"\b(?:to (?:immediately )?(?:cease|stop|halt|desist|suspend)|cease and desist)\b",
           rf"{_REGULATOR} (?:has |have )?(?:bars?|barred|bans?|banned|prohibits?|prohibited) (?!{_FOR_ALL})"]
+# last audit 1 (LA03-5): "SEBI has barred the Company from accessing the securities market": as debarred. Only from the market itself: the
+# usual notice on the trading window says that its people are "prohibited from dealing in the securities of the Company"
+_KEPT_OUT = r"\b(?:barr(?:ed|ing)|prohibit(?:ed|s|ing))\b(?: (?!from\b)[\w&.,'()-]+){0,8} from\b[^.;]{0,60}\b(?:securities|capital) markets?\b"
 # last audit 1 (LA01-10): a payment that did not come, without the word default
 _MISSED = (r"\bmiss(?:ed|es|ing) (?:an? |its |the )?(?:(?:interest|coupon|principal|loan|debt|bond|ncd|debenture) )+(?:payments?|repayments?|redemptions?)\b")
 _NOT_PAID = (r"\b(?:unable|inability|not (?:been )?able|fail(?:s|ed|ure|ing)?) to (?:re)?pay (?:\w+ ){0,4}?"
@@ -147,7 +150,7 @@ KEYWORDS = {
         r"fake invoices", r"money laundering"],
     "sebi_or_regulator_order": [
         r"\b(?:interim|ad[- ]interim|confirmatory|final|adjudication)(?: ex[- ]?parte)? order", r"\border (?:in the matter of|against|in respect of)",
-        r"show[- ]cause notice", r"\bdebar", r"\brestrain\w* from", r"barred from (?:the )?(?:securities|capital) market",
+        r"show[- ]cause notice", r"\bdebar", r"\brestrain\w* from", _KEPT_OUT,
         # audit #2 A-F8: "SEBI order restraining X from ..." names the company between the two words. Only a regulator's
         # restraint: a court order that restrains a rival from using the company's brand is good news
         _RESTRAINT,
@@ -156,7 +159,7 @@ KEYWORDS = {
         r"enforcement directorate", r"directions? under section 35 ?a\b", r"\bsection 35 ?a directions?\b", r"business restrictions",
         _CANCELS,
         *_TAKEN_OVER, r"attach\w* (?:of )?(?:the )?(?:assets|properties|bank accounts?)",
-        r"\bsebi (?:bars|orders|slaps|fines|penalises|penalizes|probe)", r"\bsettlement order", r"monetary penalty",
+        r"\bsebi (?:bars|orders|slaps|fines|penalises|penalizes|probe|raid(?:s|ed)|search(?:es|ed)(?! for))", r"\bsettlement order", r"monetary penalty",
         # audit 21 Dec 2026 (06-6): true events the table had no word for
         r"directorate of enforcement", # G346: not NSE's fixed subject line "Granting/withdrawal/surrender/cancellation/suspension of key licenses"
         r"(?:(?<!cancellation/)|(?!suspension of key licen))\b(?:revok|cancel|suspen[ds])\w* (?:of )?(?:the |its )?(?:\w+ ){0,2}?licen[cs]e",
@@ -359,7 +362,7 @@ CONTRAST_SPLIT = re.compile(r",?\s+(?=(?:but|while|however|although|whereas|yet(
 MINOR = [r"\bsettlement order", r"\bsettled\b", r"\bconsent order", r"monetary penalty", r"\bcompounding\b",
          r"\badjudication order", r"\bpenalty\b", r"show[- ]cause notice",
          r"\bfined\b", r"\bfines\b", r"\bfine (?:of|on)\b", r"\b(?:issue[sd]?|sends?|sent|serve[sd]?) (?:an? )?(?:\w+ ){0,2}?notices? to\b"]            # a fine is a monetary penalty (audit 9 Dec 2026)
-STRONG = [r"\bdebar", r"\brestrain\w* from", _RESTRAINT, r"barred from", r"\bimpound", r"\b(?:interim|ad[- ]interim|confirmatory)(?: ex[- ]?parte)? order",
+STRONG = [r"\bdebar", r"\brestrain\w* from", _RESTRAINT, r"barred from", _KEPT_OUT, r"\bimpound", r"\b(?:interim|ad[- ]interim|confirmatory)(?: ex[- ]?parte)? order",
           r"search and seizure", r"enforcement directorate", r"section 35 ?a\b", r"business restrictions",
           _CANCELS, *_TAKEN_OVER, r"\bcease and desist\b",
           r"attach\w* (?:of )?(?:the )?(?:assets|properties)", r"\bconviction\b"]
@@ -506,8 +509,8 @@ _OURS_AT = re.compile(r"\b(?:(?:licen[cs]e|board(?: of directors)?|properties|as
 _BY_ELSE = re.compile(rf"(?:an? )?(?!(?:the )?(?:company|firm)\b){_ELSE_ROLE}", _I)           # "fraud by a former director"
 _LOOSE_AT = re.compile(r"\b(against|upon|on)\s+", _I)
 # "Mr. X and Acme are debarred", "Acme debarred from ...". Not "SEBI has debarred Mr. X": there the party stands behind (P1-1)
-_DONE_TO = re.compile(r"\s(?:(?:is|are|was|were|be|been|being|stands?|gets?|got)\s+(?:also |hereby |now |further )?(?:debarred|restrained|barred)\b|"
-                      r"(?<!has )(?<!have )(?<!had )(?:debarred|restrained|barred)\s+(?:from|by|for|till|until)\b)", _I)
+_DONE_TO = re.compile(r"\s(?:(?:is|are|was|were|be|been|being|stands?|gets?|got)\s+(?:also |hereby |now |further )?(?:debarred|restrained|barred|prohibited)\b|"
+                      r"(?<!has )(?<!have )(?<!had )(?:debarred|restrained|barred|prohibited)\s+(?:from|by|for|till|until)\b)", _I)
 _DONE_FROM = re.compile(rf"@C@|\b{_TITLE}", _I)
 # audit 1 (R1): "Acme reports that Mr. X is debarred": who tells it is not whom it is about
 _TOLD = re.compile(r"@C@\s+(?:has |have |had )?(?:reports?|reported|informs?|informed|says?|said|states?|stated|announces?|announced|"
@@ -742,9 +745,24 @@ _SPEAKS = [re.compile(rf"^\W*(?P<said>{_ALL_OF_THEM}.*?)\s*(?::|[,;-] ?says?|[,;
 _OF_ITSELF = re.compile(r"@C@|\b(?:our|we|us|its|own|ourselves|itself)\b", _I)
 
 
+# last audit 1 (LA03-4): "Cyber frauds to rise in 2027, warns Yes Bank MD": it warns of fraud in general. Nobody was caught, no amount, no
+# place where it happened; a word of the company's own books or people, and the flag stays
+_WARNS = r"(?:warns?|warned|cautions?|cautioned|alerts?|alerted|flags?|flagged|says?|said|urges?|urged|advises?|advised|sees|expects)"
+_WARNED_BY = [re.compile(rf"^(?P<said>.*?\bfraud\w*\b.*?)(?:,? {_WARNS}:?|:) {_SPEAKER}\s*$", _I),
+              re.compile(rf"^\W*{_SPEAKER} {_WARNS}\b(?P<said>.*?\bfraud\w*\b.*)$", _I)]
+_IN_GENERAL = re.compile(r"\b(?:ris(?:e|es|ing)|surg(?:e|es|ing)|grow(?:s|ing)|increas(?:e|es|ing)|spate|wave|watch out|beware|be (?:careful|alert|vigilant|cautious)|"
+                         r"stay (?:alert|safe|vigilant)|threats?|awareness|scamsters?|fraudsters)\b", _I)
+_IT_HAPPENED = re.compile(r"[\u20b9$]|\b(?:rs|inr|usd)\b|\b(?:crores?|lakhs?|million|billion)\b|\b(?:fir|police|cbi|sfio|sebi|rbi|court|forensic|audit\w*|probe\w*|"
+                          r"investigat\w*|arrest\w*|detect\w*|unearth\w*|found|caught|booked|accus\w*|alleg\w*|hit|lost|loss(?:es)?|provision\w*|employees?|staff|"
+                          r"officials?|branch(?:es)?|unit|arm|subsidiary|portfolio|books?|accounts?|microfinance|borrowers?|case)\b", _I)
+
+
 def only_speaks(title: str, names=()) -> bool:
-    """Headlines only: the company is the speaker of a sentence about all banks, lenders or companies."""
+    """Headlines only: the company is the speaker of a sentence about all banks, lenders or companies, or of a warning about fraud."""
     marked = subject.mark(title or "", names)
+    if any(m and _IN_GENERAL.search(m["said"]) and not _IT_HAPPENED.search(m["said"]) and not _OF_ITSELF.search(m["said"])
+           for m in (p.match(marked) for p in _WARNED_BY)):
+        return True
     return any(m and not _OF_ITSELF.search(m["said"]) for m in (p.match(marked) for p in _SPEAKS))
 
 
@@ -772,7 +790,39 @@ _OLD_GRADE = re.compile(rf"\bfrom\s+{_ONE_GRADE}{_ANY_GRADE}(?:\s*(?:/|,|&|\band
 
 
 def _without_old_grade(typ: str, text: str) -> str:
-    return _OLD_GRADE.sub("from an earlier grade", text) if typ == "debt_default_or_downgrade" else text
+    return _OLD_GRADE.sub("from an earlier grade", _without_better_grade(text)) if typ == "debt_default_or_downgrade" else text
+
+
+# last audit 1 (LA03-2): "revised from CARE D to CARE BB-" is a better grade: a company that climbs out of default was sold. A move counts only
+# when the new grade is lower than every old one beside it, or when no old one is named
+_LETTERS = r"(?:a{1,3}|b{1,3}|c{1,3}|d|a[1-4])[+-]?(?![a-z0-9+-])"
+_LIST = rf"{_ONE_GRADE}{_ANY_GRADE}(?:\s*(?:/|,|&|\band\b)\s*{_ONE_GRADE}{_ANY_GRADE})*"
+_MOVES = [re.compile(rf"\bfrom\s+(?P<old>{_LIST})[^.;]{{0,60}}?\bto\s+(?P<new>{_LIST})", _I),
+          re.compile(rf"\bto\s+(?P<new>{_LIST})[^.;]{{0,60}}?\bfrom\s+(?P<old>{_LIST})", _I)]
+
+
+def _grades(text: str) -> list[tuple[bool, float]]:
+    """The grades of a list as (short-term scale, place on the scale: 0 = best); D ends both scales."""
+    out = []
+    for g in re.findall(rf"(?<![\w\[]){_LETTERS}|(?<=\]){_LETTERS}", re.sub(_AGENCY, " ", text, flags=_I), _I):
+        g, sign = g.rstrip("+-").lower(), {"+": -0.3, "-": 0.3}.get(g[-1], 0)
+        if g == "d":
+            out += [(False, 99), (True, 99)]
+        elif g[-1].isdigit():
+            out.append((True, int(g[1]) + sign))
+        else:
+            out.append((False, "abc".index(g[0]) * 3 + 3 - len(g) + sign))
+    return out
+
+
+def _without_better_grade(text: str) -> str:
+    def same_or_better(m):
+        old, new = _grades(m["old"]), _grades(m["new"])
+        pairs = [(n, o) for s, n in new for t, o in old if s == t]
+        return "to a better grade" if pairs and all(n <= o and n != 99 for n, o in pairs) else m.group(0)        # D to D: still in default
+    for p in _MOVES:
+        text = p.sub(same_or_better, text)
+    return text
 
 
 HARD_TEXT = {
@@ -948,7 +998,7 @@ def classify(text: str, *, headline: bool = False, names=()) -> dict:
     names: the ways the text may write the listed company (subject.names_of), so a cue can tell the company from the
     other parties."""
     found, live = {}, False
-    names = _undot_names(tuple(names))
+    names, text = _undot_names(tuple(names)), _without_better_grade(text or "")
     parts = [_undot(c) for c in clauses(text, firm_ends=True)]
     for cl in parts:
         unverified_clause = bool(_any(UNVERIFIED, cl))
@@ -1016,7 +1066,8 @@ FILING_CONFIRMS = {
         # audit 1 (P1-8): RBI takes the bank over
         r"\bsupers(?:ed|ess)\w* (?:of )?(?:the )?board\b[^.;]{0,120}\b(?:rbi|reserve bank)\b", r"\b(?:rbi|reserve bank)\b[^.;]{0,120}\bunder (?:a )?moratorium\b",
         r"\bunder (?:a )?moratorium\b[^.;]{0,60}\b(?:by|of) (?:the )?(?:rbi|reserve bank)\b",
-        r"\b(?:debarred|restrained|barred)\b[^.;]{0,60}\b(?:by|from)\b[^.;]{0,40}\b(?:sebi|rbi|securities market|capital market)"],
+        r"\b(?:sebi|regulator)\b[^.;]{0,80}" + _KEPT_OUT,                                                    # LA03-5
+        r"\b(?:debarred|restrained|barred|prohibited)\b[^.;]{0,60}\b(?:by|from)\b[^.;]{0,40}\b(?:sebi|rbi|securities market|capital market)"],
     "fraud_or_forensic": [
         r"\b(?:sebi|rbi|sfio|cbi|enforcement directorate|serious fraud investigation office)\b[^.;]{0,80}\bfraud",
         r"\bfraud\b[^.;]{0,40}\b(?:alleged|found|established) by (?:the )?(?:sebi|rbi|sfio|cbi|enforcement directorate|serious fraud)"],
@@ -1360,7 +1411,7 @@ def headline_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list
     if m["status"] != "resolved":
         return [], [{**base, "types": [typ], "reason": m["how"]}], []
     return [{**base, "symbol": s, "type": typ, "keyword": found[typ]["keyword"], "minor": False,
-             "person_level": False, "unverified": True, "hard": False, "resolved_by": "headline feed symbol"}
+             "person_level": False, "unverified": True, "hard": False, "resolved_by": "headline on the group" if item.get("at_group") else "headline feed symbol"}
             for s in m["symbols"]], [], []
 
 
@@ -1601,7 +1652,8 @@ def level_for(evs: list[dict]) -> tuple[str, bool, list[str]]:
     if heads:
         srcs = sorted({e["source"] for e in heads})
         reasons.append("headline only (" + ", ".join(srcs[:4]) + "): SUSPECTED - check before deciding, no new "
-                       "buys; a headline never confirms (9 Dec 2026)")
+                       "buys; a headline never confirms (9 Dec 2026)"
+                       + ("; at the group, the headline does not name this company" if all(e.get("resolved_by") == "headline on the group" for e in heads) else ""))
     return SUSPECTED, hard, reasons
 
 

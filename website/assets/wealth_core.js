@@ -1956,6 +1956,8 @@
     else if (i.red_flag_check_complete === false) out.push(pill('RED_FLAGS', 'NOT_CHECKED', 'Red flags: check incomplete'));
     // audit 02-5: never "clear" (nor PASS) with an official feed (SEBI, RBI, IBBI) not read
     else if (Array.isArray(i.official_failed) && i.official_failed.length) out.push(pill('RED_FLAGS', 'NOT_CHECKED', 'Red flags: none found, but not checked today at ' + i.official_failed.map(String).join(', ')));
+    // last audit 1 (LA03-1): a stored day that cannot be read was not looked at
+    else if (Array.isArray(i.lookback_unread) && i.lookback_unread.length) out.push(pill('RED_FLAGS', 'NOT_CHECKED', 'Red flags: none found, but stored news cannot be read: ' + i.lookback_unread.map(String).join('; ')));
     else if (i.filings === 'OK' && !cut.length) out.push(pill('RED_FLAGS', 'PASS', 'Red flags: clear'));
     // AUD-A-01: never "clear" for a check that could not run (the NSE_FILINGS pill carries the state)
     else out.push(pill('RED_FLAGS', 'PASS', 'Red flags: none found' + (i.filings === 'PARTIAL' || i.filings === 'OK' ? ' (NSE filings partly checked)' : ' (NSE filings not checked today)')));
@@ -2042,6 +2044,7 @@
         ? ns.filings_failed_feeds.map(String) : null };
     if (ns && Array.isArray(ns.filings_truncated_feeds) && ns.filings_truncated_feeds.length) out.filings_truncated = ns.filings_truncated_feeds.map(String);
     if (ns && Array.isArray(ns.official_failed_feeds) && ns.official_failed_feeds.length) out.official_failed = ns.official_failed_feeds.map(String);
+    if (ns && Array.isArray(ns.lookback_unread) && ns.lookback_unread.length) out.lookback_unread = ns.lookback_unread.map(String);
     return out;
   }
 
@@ -3887,6 +3890,7 @@
     var gaps = [];
     if (inp.newspapers === 'PARTIAL') gaps.push('the papers were read only in part'); else if (inp.newspapers !== 'READ') gaps.push('the papers were not read');
     if (inp.red_flag_check_complete === false || (inp.official_failed || []).length) gaps.push('an official source did not answer');
+    if ((inp.lookback_unread || []).length) gaps.push('stored news of an earlier day cannot be read');
     if (inp.filings !== 'OK') gaps.push('the company notices at NSE were ' + (inp.filings === 'PARTIAL' ? 'read only in part' : 'not read'));
     var tail = gaps.length ? ' But ' + (gaps.length > 1 ? gaps.slice(0, -1).join(', ') + ' and ' + gaps[gaps.length - 1] : gaps[0]) + '.' : '';
     if (inp.news === 'NEGATIVE') return { level: 'CHECK', text: 'The papers had bad news on it. No warning sign beyond that.' + tail };

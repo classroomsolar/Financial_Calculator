@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 from pathlib import Path
 
 from decision import latest21
@@ -547,6 +548,18 @@ def archive_status(summary: dict) -> dict:
             "files": a.get("files", 0), "items": a.get("items", 0), "added_to_live": a.get("added_to_live", 0),
             "new_day_files": len(summary.get("archive_files") or {}),
             "source": "branch redflag-archive (official items of the last 30 days)"}
+
+
+def lookback_status(unread: dict, summary: dict, today: str) -> dict:
+    """last audit 1 (LA03-1): pipeline_status entry for the stored days the red flags of the last 30 days (headlines: 7) come from. A day
+    whose file is there and cannot be read takes its flags with it: it is named, and no stock is then "clear" (todays_list.checks_passed).
+    unread: {kind: ["... <YYYY-MM-DD> ...", ...]}; the filings and the official lists name theirs in `summary`."""
+    every = {**unread, "NSE filings": (summary.get("filings") or {}).get("bad") or [],
+             "SEBI, RBI and IBBI lists": (summary.get("archive") or {}).get("rejected") or []}
+    days = {k: sorted({m[0] for x in v for m in [re.search(r"\d{4}-\d{2}-\d{2}", x)] if m}) for k, v in every.items()}
+    said = [f"{k} of {', '.join(f'{dt.date.fromisoformat(d):%d %b %Y}' for d in v)}" for k, v in days.items() if v]
+    return {"status": "failed" if said else "ok", "asof": today, "unread": said,
+            "error": "the stored file cannot be read, so its red flags are missing: " + "; ".join(said) if said else None}
 
 
 def load_cfg(path) -> dict:

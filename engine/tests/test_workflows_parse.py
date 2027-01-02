@@ -40,7 +40,8 @@ def test_filings_fetch_workflow_parses_as_the_light_evening_fetch():
     assert [c["cron"] for c in on["schedule"]] == ["23 16 * * *", "7 18 * * *", "3 0,3,6,9,12,15,21 * * *"]
     assert set(on) == {"schedule", "workflow_dispatch"}
     assert doc["permissions"] == {"contents": "read"}
-    assert set(doc["jobs"]) == {"fetch", "rbi"}                        # rbi: audit 1 (P1-12), test_audit_1_part_03.py
+    # rbi: audit 1 (P1-12), test_audit_1_part_03.py; headlines: last audit 1 (LA09-3), test_last_audit_1_block_1.py
+    assert set(doc["jobs"]) == {"fetch", "rbi", "headlines"}
     assert doc["jobs"]["rbi"]["permissions"] == {"contents": "write"}
     job = doc["jobs"]["fetch"]
     assert job["runs-on"] == "ubuntu-slim" and job["timeout-minutes"] == 5
