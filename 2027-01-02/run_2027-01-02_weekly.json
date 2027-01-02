@@ -3,14 +3,14 @@
  "kind": "redflag_run_report",
  "date": "2027-01-02",
  "mode": "weekly",
- "generated_at_ist": "2027-01-02T09:06:44+05:30",
+ "generated_at_ist": "2027-01-02T16:06:54+05:30",
  "counts": {
   "official_items": 391,
   "newspaper_facts": 85,
   "filing_items": 49,
-  "headlines": 6,
+  "headlines": 7,
   "not_adverse": 86,
-  "evidence": 41,
+  "evidence": 42,
   "duplicates_merged": 8,
   "flags": 16,
   "confirmed": 0,
@@ -50,7 +50,7 @@
  "archive": {
   "state": "OK",
   "files": 29,
-  "items_in_window": 390,
+  "items_in_window": 391,
   "added_to_live": 341,
   "rejected": []
  },
