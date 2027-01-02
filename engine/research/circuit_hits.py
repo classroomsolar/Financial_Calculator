@@ -12,8 +12,9 @@ and the market-data store keeps only date, series, OHLC, prev_close, volume, tra
   EXACT day: a bar that carries its own band (`price_band_pct`, or the `bands` map {date: pct}) - only that band.
 
 Tick: NSE tick sizes are price-dependent and revised by circular (e.g. CMTR67133), and the store has no tick column,
-so no tick is typed here. The caller may pass `tick` (rupees); without one the tolerance is
-TOL_SHARE_OF_PREV_CLOSE x prev_close - a research tolerance, labelled in the output, not an NSE number.
+so no tick is typed here. The caller may pass `tick` (rupees); without one it is read off the stock itself (price_step): the
+largest step in which every stored price of the days around that day moves. LA05-10: the earlier tolerance of 0.05% of the
+price was up to nine ticks wide and counted ordinary days as circuits.
 """
 from __future__ import annotations
 
@@ -21,7 +22,8 @@ import math
 
 BANDS_PCT = (2.0, 5.0, 10.0, 20.0)
 SESSIONS_6M = 126
-TOL_SHARE_OF_PREV_CLOSE = 0.0005
+STEPS_PAISE = (500, 100, 50, 10, 5, 1)      # steps looked for, largest first
+STEP_SPAN, STEP_MIN_PRICES = 10, 20         # bars before and after the day; fewer prices than this prove no step: one paisa
 LABEL_PROXY = ("PROXY (no NSE price-band field in the store or the NSE MCP reply): close at the high / low on a move "
                "equal to a 2/5/10/20% band within one tick - information only")
 LABEL_EXACT = "EXACT (the bar's own price band) - information only"
@@ -31,11 +33,18 @@ def _num(x):
     return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) else None
 
 
+def price_step(rows: list[dict], i: int) -> float:
+    """The step (rupees) in which the stored prices of rows[i - STEP_SPAN .. i + STEP_SPAN] move; one paisa when they are too few."""
+    ps = [round(100 * _num(b.get(k))) for b in rows[max(0, i - STEP_SPAN):i + STEP_SPAN + 1] for k in ("open", "high", "low", "close")
+          if _num(b.get(k)) is not None]
+    return next(s for s in STEPS_PAISE if s == 1 or (len(ps) >= STEP_MIN_PRICES and all(p % s == 0 for p in ps))) / 100
+
+
 def _is_hit(prev, close, high, low, bands, tol):
     for b in bands:
-        if abs(close - prev * (1 + b / 100.0)) <= tol and abs(close - high) <= 1e-9:
+        if abs(close - prev * (1 + b / 100.0)) <= tol + 1e-9 and abs(close - high) <= 1e-9:
             return "upper", b
-        if abs(close - prev * (1 - b / 100.0)) <= tol and abs(close - low) <= 1e-9:
+        if abs(close - prev * (1 - b / 100.0)) <= tol + 1e-9 and abs(close - low) <= 1e-9:
             return "lower", b
     return None, None
 
@@ -57,9 +66,9 @@ def circuit_hit_share(bars: list[dict], bands: dict | None, *, sessions: int = S
     bands = bands or {}
     exact = bool(bands) or any(_num(b.get("price_band_pct")) is not None for b in rows)
     hits, up, dn, n = [], 0, 0, 0
-    for b in rows:
+    for i, b in enumerate(rows):
         prev, close, high, low = (float(b[k]) for k in ("prev_close", "close", "high", "low"))
-        tol = float(tick) if tick is not None else TOL_SHARE_OF_PREV_CLOSE * prev
+        tol = float(tick) if tick is not None else price_step(rows, i)
         if exact:
             own = _num(bands.get(b["date"])) if b["date"] in bands else _num(b.get("price_band_pct"))
             if own is None:
@@ -81,8 +90,7 @@ def circuit_hit_share(bars: list[dict], bands: dict | None, *, sessions: int = S
             "upper_hits": up, "lower_hits": dn, "share": len(hits) / n, "from": rows[0]["date"],
             "to": rows[-1]["date"], "hit_days": hits,
             "tolerance": {"kind": "tick", "inr": float(tick)} if tick is not None else
-            {"kind": "relative", "share_of_prev_close": TOL_SHARE_OF_PREV_CLOSE,
-             "note": "research tolerance: NSE ticks are price-dependent and not in the store"},
+            {"kind": "price_step", "note": "the step in which the stock's own stored prices move around that day (NSE's tick is not in the store)"},
             "label": LABEL_EXACT if exact else LABEL_PROXY}
 
 

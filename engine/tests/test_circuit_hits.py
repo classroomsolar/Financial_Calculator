@@ -49,12 +49,13 @@ def test_window_is_the_last_six_months_and_short_input_is_missing():
     assert r["sessions"] == 3 and r["hits"] == 2 and r["from"] == "2026-11-01"
 
 
-def test_relative_tolerance_without_a_tick():
-    # no tick given: tolerance = TOL_SHARE_OF_PREV_CLOSE x prev_close (a research tolerance, labelled)
-    r = ch.circuit_hit_share([_bar("2026-01-01", 1000.0, 1050.3, 1050.3, 1000.0)], None)
-    assert r["hits"] == 1 and r["tolerance"]["kind"] == "relative"
-    r = ch.circuit_hit_share([_bar("2026-01-01", 1000.0, 1052.0, 1052.0, 1000.0)], None)
-    assert r["hits"] == 0
+def test_without_a_tick_the_step_of_the_stock_s_own_prices_counts():
+    # last audit 1 (LA05-10): no tick given = the step in which the stored prices of the days around it move; too few prices = one paisa
+    one = lambda c: ch.circuit_hit_share([_bar("2026-01-01", 1000.0, c, c, 1000.0)], None)  # noqa: E731
+    assert one(1050.01)["hits"] == 1 and one(1050.01)["tolerance"]["kind"] == "price_step" and one(1050.3)["hits"] == 0
+    days = [_bar(f"2026-01-{i:02d}", 1000.0, 1000.0 + 0.1 * i, 1003.0, 999.9) for i in range(1, 13)]          # moves in steps of 10 paise
+    at = lambda c: ch.circuit_hit_share(days + [_bar("2026-01-20", 1000.4, c, c, 1000.0)], None)["hits"]  # noqa: E731
+    assert at(1050.4) == 1 and at(1050.6) == 0                                                            # 1,000.40 + 5% = 1,050.42
 
 
 def test_exact_mode_counts_only_days_with_a_band():

@@ -227,8 +227,22 @@ def load_verdict(path=VERDICT_FILE) -> dict | None:
     return doc if isinstance(doc, dict) and doc.get("schema") == "backtest-verdict-1.0" else None
 
 
-def honesty_block(verdict: dict | None) -> dict:
-    """The sentences Today's list shows where it explains itself. Built only from the verdict file's fields."""
+def _random_entries(algo: dict | None) -> str:
+    """LA05-12: how often random entries pass the screen of the BUY strategies that pass it today, from this list's own algo part
+    (the weekly test writes it); "" when no strategy passes or the statistics do not have the figure."""
+    rows = [(s["evidence"]["placebo_pass_share_pct"], s["evidence"].get("placebo_runs")) for s in (algo or {}).get("strategies") or []
+            if s.get("side") == "BUY" and s.get("status") == "ACTIVE" and _num((s.get("evidence") or {}).get("placebo_pass_share_pct")) is not None]
+    if not rows:
+        return ""
+    lo, hi, runs = min(r[0] for r in rows), max(r[0] for r in rows), min(r[1] or 0 for r in rows)
+    share = f"{lo:g}%" if lo == hi else f"{lo:g} to {hi:g}%"
+    return (f" Random entries passed the screen of today's {'strategy' if len(rows) == 1 else 'strategies'} in {share} of {runs} runs "
+            f"(test to {((algo or {}).get('stats_window') or {}).get('to')}).")
+
+
+def honesty_block(verdict: dict | None, algo_part: dict | None = None) -> dict:
+    """The sentences Today's list shows where it explains itself. Built only from the verdict file's fields and, for the random
+    entries, from the list's own algo part."""
     src = "engine/config/backtest_verdict.json"
     m = (verdict or {}).get("rank_model")
     a = (verdict or {}).get("algo")
@@ -258,11 +272,8 @@ def honesty_block(verdict: dict | None) -> dict:
                         "after costs. It is not proof of an edge. Algo signals are research only (Algo Lab page) and "
                         "are not part of Today's list."}
     else:
-        share = a.get("random_entry_pass_share_pct")
-        extra = (f" Random entries pass the same screen {share[0]}-{share[1]}% of the time."
-                 if isinstance(share, list) and len(share) == 2 and all(_num(x) is not None for x in share) else "")
         algo = {"available": True, "source": a.get("source") or src,
-                "line": a["label_note"] + extra + " Algo signals are research only (Algo Lab page) and are not part "
+                "line": a["label_note"] + _random_entries(algo_part) + " Algo signals are research only (Algo Lab page) and are not part "
                                                   "of Today's list."}
     return {"rank_model": model, "algo": algo,
             "checks": "The checks are facts about the stock and the data on the signal close - not a probability of "
@@ -1205,18 +1216,22 @@ def missed_weekly_check(text: str | None) -> str | None:
 RANK_SELLS_MISSED = " The rank sells (a rank worse than the hold rank) were not checked for that week either."
 
 
-def weekly_check_text(asof, session, runs=None, ranks_date=None) -> str:
+def weekly_check_text(asof, session, runs=None, ranks_date=None, too_few=False) -> str:
     """Why the paper portfolio buys nothing on this list's close (10-6; D195: the Buy list itself is made every trading
     day). session = the session this list is for (actions_valid_from.session_date): when the last week-end close before it
     is newer than this list's own close, that weekly check is missing, and the text says so. runs = the paper-ledger
     anchor's run list (rows {data_asof, mode, weekly_check}, one per persisted run): on a later list of the week it shows
     whether a run that records the weekly buys (evening, or the morning catch-up) ever used that close. No run list, or one
     that does not reach back before that close = not known, and nothing is claimed.
-    ranks_date (P12-2, D250) = the date of latest.json weekly_ranks: when it is that check, its rank sells are on the list."""
+    ranks_date (P12-2, D250) = the date of latest.json weekly_ranks: when it is that check, its rank sells are on the list.
+    too_few (last audit 1, LA03-7) = this is the week's last close, but too few stocks could be ranked for a check."""
     text = (f"Not a weekly-check list: the signal close {asof} is not the week's last session, so the paper portfolio "
             "buys nothing on it. It buys only once a week, at the weekly check. The Buy list itself is made every trading "
             "day.")
     try:
+        if too_few and cal.is_week_end_session(str(asof)[:10], cal.load_holidays()):
+            return (f"The weekly check of {asof} was missed: too few stocks could be ranked on that close, so the paper portfolio makes no buys on "
+                    "this list. A later run on the same close can still make the check." + (RANK_SELLS_MISSED if ranks_date != str(asof)[:10] else ""))
         last = cal.week_end_on_or_before(dt.date.fromisoformat(str(session)[:10]) - dt.timedelta(days=1), cal.load_holidays()).isoformat()
         if dt.date.fromisoformat(str(asof)[:10]).isoformat() < last:
             text += (f" The weekly check of {last} was missed: this list uses the close of {asof}, so the paper portfolio "
@@ -1226,8 +1241,10 @@ def weekly_check_text(asof, session, runs=None, ranks_date=None) -> str:
             if any(r["data_asof"] < last for r in rows) and not any(
                     r["data_asof"] == last and r.get("mode") in ("evening", "morning") and r.get("weekly_check") is not False
                     for r in rows):
-                text += (f" The weekly check of {last} was missed: no run of the paper portfolio was made on that close, so it "
+                text += (f" The weekly check of {last} was missed: no run of the paper portfolio made it on that close, so it "
                          "makes no buys this week." + (RANK_SELLS_MISSED if ranks_date != last else ""))
+            elif ranks_date and ranks_date < last:            # LA03-8: older ranks are never on a list without a word
+                text += f" The weekly check of {last} was missed: its ranks are not stored, those of {ranks_date} are used." + RANK_SELLS_MISSED
     except (TypeError, ValueError):
         pass                                          # no session date: nothing is claimed about a missed check
     return text
@@ -1780,7 +1797,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
         blocked_text = ("No new buys today: " + "; ".join(BLOCK_TEXT.get(c, c) for c in gblock)
                         + ". Every candidate is listed under WATCH with its blocking codes.")
     weekly_text = None if weekly else weekly_check_text(asof, (doc.get("actions_valid_from") or {}).get("session_date"), weekly_runs,
-                                                             (doc.get("weekly_ranks") or {}).get("date"))
+                                                             (doc.get("weekly_ranks") or {}).get("date"), too_few="UNIVERSE_TOO_SMALL" in gblock)
     ur_total = doc.get("red_flags_unresolved_total")
     unresolved = {"shown": len(doc.get("red_flags_unresolved") or []),
                   "total": ur_total if _num(ur_total) is not None else len(doc.get("red_flags_unresolved") or []),
@@ -1823,7 +1840,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
             "previous_list": previous,
             "buy": buy, "watch": watch, "counts": counts, "rules": rules, "hard_rules_evidence": hard_ev,
             "expert_called": ec_rows, "expert_called_total": ec_total,
-            "honesty": honesty_block(verdict),
+            "honesty": honesty_block(verdict, doc.get("algo")),
             **({"case_against_fault": ca_fault} if ca_fault else {}),
             "setup_grade_config": grade_cfg,
             "unresolved_red_flags": unresolved, "browser_side": browser,
@@ -1933,6 +1950,16 @@ DATA_CODES = ("NEEDS_DATA", "NOT_IN_MODEL_DATA", "COST_BASIS_CHECK", "DEMERGER_C
 ALGO_CLOSED = ("STOPPED", "TARGET_HIT", "EXITED", "EXPIRED")
 
 
+def algo_own_signal(rows: list[dict], symbol, marked, buy) -> dict | None:
+    """LA05-1: the one tracked signal a marked row was bought on (wealth_core.algoOwnSignal). Of the signals of its strategy on the
+    stock that were alive on the buying day (not closed before it): the newest from before that day, else the one of its close."""
+    if not marked or not isinstance(buy, str) or not buy:
+        return None
+    live = [o for o in rows if o.get("symbol") == symbol and o.get("strategy") == marked and str(o.get("signal_at") or "9999") <= buy
+            and (o.get("state") == "VALID" or buy <= str(o.get("since") or ""))]
+    return max(live, key=lambda o: (str(o["signal_at"]) < buy, str(o["signal_at"])), default=None)
+
+
 def algo_position_alerts(position: dict, algo: dict | None, asof: str | None) -> list[dict]:
     """Algo alerts for one held stock: position = {"id", "buy_date", "algo_strategy"} (algo_strategy = the strategy
     id Jay wrote in the optional column; None / "" = not an algo position). Same rule as
@@ -1940,9 +1967,10 @@ def algo_position_alerts(position: dict, algo: dict | None, asof: str | None) ->
 
       * an ACTIVE EXIT signal on the symbol today: algo_position True on a marked position, else False;
       * an INFORMATION_ONLY EXIT signal: information, never a sale;
-      * the marked strategy's tracked signal closed (STOPPED / TARGET_HIT / EXITED / EXPIRED) with
-        signal_at <= buy_date <= since: algo_position True; any other closed tracked signal on the symbol is a
-        WATCH note.
+      * an ACTIVE EXIT signal of an earlier close, on or after the buying day (algo.exit_signals, LA05-2): algo_position True on
+        a marked position, until it is gone from the file; nothing for others;
+      * the marked strategy's own tracked signal (algo_own_signal, LA05-1) closed (STOPPED / TARGET_HIT / EXITED / EXPIRED):
+        algo_position True; any other closed tracked signal on the symbol is a WATCH note.
     The verdict turns an alert into SELL only when algo_position is True."""
     out = []
     a = algo or {}
@@ -1964,12 +1992,18 @@ def algo_position_alerts(position: dict, algo: dict | None, asof: str | None) ->
                         "strategy": s.get("strategy"),
                         "text": f"Algo exit signal {s.get('strategy')} of an information-only strategy (it did not "
                                 "pass the activation screen). A watch note, never a sale."})
+    past = next((x for x in a.get("exit_signals") or [] if x.get("symbol") == sym), None)
+    if past and marked and isinstance(buy, str) and buy and buy <= str(past.get("since") or "") and not any(x["code"] == "ALGO_EXIT" for x in out):
+        out.append({"code": "ALGO_EXIT", "rule": "W5", "severity": "SELL", "algo_position": True, "strategy": past.get("strategy"),
+                    "text": f"Algo exit signal {past.get('strategy')} ({PASSED_SCREEN}) at the close of {past.get('since')}: this row is marked as "
+                            "an algo position and was bought on or before that day, so its exit applies until it is sold."})
     old = [{**o, "old": True} for o in a.get("closed_signals") or []]        # audit 1 (P5-2): closed more than 10 sessions ago
-    for o in sorted((a.get("open_signals") or []) + old, key=lambda o: (str(o.get("strategy")), str(o.get("since")))):
+    rows = (a.get("open_signals") or []) + old
+    own = algo_own_signal(rows, sym, marked, buy)
+    for o in sorted(rows, key=lambda o: (str(o.get("strategy")), str(o.get("since")))):
         if o.get("symbol") != sym or o.get("state") not in ALGO_CLOSED:
             continue
-        mine = bool(marked) and o.get("strategy") == marked and isinstance(buy, str) and bool(buy) \
-            and str(o.get("signal_at") or "") <= buy <= str(o.get("since") or "")
+        mine = o is own
         if o.get("old") and not mine:
             continue                                                             # an old signal of others is no news
         out.append({"code": "ALGO_" + str(o.get("state")), "rule": "W5", "severity": "SELL" if mine else "WATCH",

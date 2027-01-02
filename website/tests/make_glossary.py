@@ -1503,7 +1503,7 @@ t("algo_strategy", "Algo strategy", "algo", "learn-algo",
   "Rules written down in advance remove guesswork and can be tested on the past.")
 t("algo_status_active", "Passed screen (not proven)", "algo", "learn-algo",
   "The strategy passed the backtest screen after costs. That is not proof of an edge; its signals are research only.",
-  "Decision 4 (batch 6A.3): the label of the internal status ACTIVE. Design choice 9 Dec 2026 (W5), on the next-open variant after costs: expectancy per trade above 0, profit factor at least 1.2, at least 60 trades, maximum drawdown no worse than 35%, and the last 12 months positive. An exit/avoid strategy passes when stocks did worse than the eligible universe in the 20 sessions after its signal, over at least 60 events and in the last 12 months. The audit found that random entries pass the same screen part of the time, so a pass is not proof.",
+  "Decision 4 (batch 6A.3): the label of the internal status ACTIVE. Design choice 9 Dec 2026 (W5), on the next-open variant after costs: expectancy per trade above 0, profit factor at least 1.2, at least 60 trades, maximum drawdown no worse than 35%, and the last 12 months positive without the interest on idle cash (Jay, 2 Jan 2027). An exit/avoid strategy passes when stocks did worse than the eligible universe in the 20 sessions after its signal, over at least 60 events and in the last 12 months. The audit found that random entries pass the same screen part of the time, so a pass is not proof.",
   "Illustration: 244 trades, profit factor 1.33, expectancy Rs 1,571 per trade, drawdown -19.9%, last 12 months +4.8% -> passed screen (not proven).",
   "A label must not claim more than its rule states.",
   formula="passed screen = expectancy > 0 AND profit factor >= 1.2 AND trades >= 60 AND max drawdown >= -35% AND last-12-months return > 0")
@@ -1530,7 +1530,7 @@ t("algo_outside_screen", "Outside the liquidity screen", "algo", "learn-algo",
   formula="No formula - rule: exit rules run on every universe stock with clean data; a row outside the screen carries this tag")
 t("algo_exit_not_checked", "Exit signals not checked", "algo", "learn-algo",
   "Stocks whose algo exit rules could not be checked at the last close, with the reason.",
-  "Reasons are the stock's own data faults (for example missing sessions), no close on the day, a demerger inside the look-back, or a failed check; for the signal you bought on also a day without a price or an unreadable file of tracked signals. On a holding it is a note; on a row you marked as an algo position the verdict is WATCH. It is never a sale.",
+  "Reasons are the stock's own data faults (for example missing sessions), no close on the day, a demerger inside the look-back, or a failed check; for the signal you bought on also a day without a price, an unreadable file of tracked signals, or no tracked signal at all. On a holding it is a note; on a row you marked as an algo position the verdict is WATCH. It is never a sale.",
   "Illustration: PRICE_GAPS_IN_LOOKBACK (days missing in the price history) on a stock you hold -> look at its chart and exit rule yourself.",
   "Silence is not an all-clear when nothing was checked.",
   formula="No formula - rule: listed = universe stock with a data fault, no bar on the close, a demerger window or a failed check")
@@ -1622,9 +1622,9 @@ t("algo_max_drawdown", "Max drawdown (strategy)", "algo", "learn-algo",
   "Illustration: peak 13.2 lakh, later low 10.7 lakh -> -18.9%.",
   "Tells you how painful the strategy can get.")
 t("algo_last_12m", "Last 12 months", "algo", "learn-algo",
-  "The account's return over the last 12 months of the backtest, after costs.",
-  "Pre-tax account value at the end / value 12 months earlier - 1. Must be positive to pass the screen (a strategy that stopped working recently is shown only for information).",
-  "Illustration: +4.8% over Dec 2025 - Dec 2026.",
+  "What the strategy made in the last 12 months of the backtest, after costs: with and without the bank interest on money that lay idle.",
+  "Pre-tax account value at the end / value 12 months earlier - 1. The account earns T-bill interest on idle cash, so a strategy can show a plus while its trades lost money. The screen reads the figure without that interest: it must be positive (a strategy that stopped working recently is shown only for information).",
+  "Illustration: +0.5% with interest, -1.5% without it -> not passed.",
   "An edge that faded recently should not drive new orders.")
 t("algo_trades_per_year", "Trades per year", "algo", "learn-algo",
   "How many trades the strategy closed per year in the backtest.",
@@ -1649,7 +1649,7 @@ t("algo_fill_vwap", "Next-open vs VWAP fill", "algo", "learn-algo",
   formula="VWAP = traded value / traded volume")
 t("algo_open_signals", "Open signals", "algo", "learn-algo",
   "Earlier actionable BUY signals still being tracked until they exit.",
-  "The evening run tracks each actionable BUY of a strategy that passed its screen in branch paper-ledger algo/open_signals.json from the next open after the signal: VALID until the close hits the stop (STOPPED), the target (TARGET_HIT), the strategy's exit signal (EXITED) or its time limit (EXPIRED). Never your holdings.",
+  "The evening run tracks each actionable BUY of a strategy that passed its screen in branch paper-ledger algo/open_signals.json from the next open after the signal, also one that only the morning list showed. A second signal of the same strategy on the same stock has a row and a stop of its own. VALID until the close hits the stop (STOPPED), the target (TARGET_HIT), the strategy's exit signal (EXITED) or its time limit (EXPIRED). Never your holdings.",
   "Illustration: a signal from 2 Dec is VALID on 8 Dec with trailing stop 595; it becomes STOPPED when a close is at or below 595.",
   "If you followed a signal, you see when the strategy would get out.")
 t("algo_state", "Signal state", "algo", "learn-algo",
@@ -2020,7 +2020,7 @@ t("verdict_not_rated", "Verdict: NOT RATED", "today", "learn-sells",
   "The site does not pretend to rate what its rules do not cover.")
 t("algo_strategy_column", "Algo position (algo_strategy)", "portfolio", "learn-algo",
   "An optional column in your holdings.csv: the algo strategy id you bought the stock on.",
-  "Blank (the default) = not an algo position: an algo exit signal on the stock is only a watch note. With a strategy id (for example donchian_55), an algo exit signal (of a strategy that passed its screen) on the stock, or that strategy's tracked signal closed by its stop, target or exit rule on or after your buy date, gives SELL on Today's list. The id must be one of the strategy ids on the Algo signals page. The column stays in this tab like the rest of your file.",
+  "Blank (the default) = not an algo position: an algo exit signal on the stock is only a watch note. With a strategy id (for example donchian_55), an algo exit signal (of a strategy that passed its screen) on the stock, or that strategy's tracked signal closed by its stop, target or exit rule on or after your buy date, gives SELL on Today's list. Of several signals the newest from before your buying day counts. If this site follows none, the row says so (WATCH). The id must be one of the strategy ids on the Algo signals page. The column stays in this tab like the rest of your file.",
   "Illustration: STOCK,ABC,ABC Ltd,10,500,2026-11-23,,,donchian_55",
   "Only you know which holdings you bought on an algo signal; the exit rule of a signal applies only to those.")
 t("cost_basis_checked_column", "Cost basis checked (cost_basis_checked)", "portfolio", "learn-sells",
@@ -2050,7 +2050,7 @@ t("todays_group_rank", "Rank model candidates", "today", TL,
   "The rank model is the core ranking; its candidates are the list.")
 t("alert_algo_exit", "Algo exit signal (passed screen)", "today", "learn-algo",
   "An exit strategy marked 'Passed screen (not proven)' fired on a stock you hold.",
-  "On a row you marked as an algo position (column algo_strategy) the exit applies: SELL at the next open, or during the session at the live price (decision 26). On any other row it is a watch note only - the stock's own sell rules decide.",
+  "On a row you marked as an algo position (column algo_strategy) the exit applies: SELL at the next open, or during the session at the live price (decision 26). It stays on every list until the holding is gone from your file, for up to 250 trading days, when you bought on or before the day of the signal. On any other row it is a watch note only - the stock's own sell rules decide.",
   "Illustration: a trend-break exit on a holding you bought on an algo signal -> SELL.",
   "An algo position is closed by algo rules; a long-term holding is not.")
 t("alert_algo_exit_info", "Algo exit signal (information only)", "today", "learn-algo",
@@ -2060,7 +2060,7 @@ t("alert_algo_exit_info", "Algo exit signal (information only)", "today", "learn
   "A strategy that failed its screen should not move your holdings.")
 t("alert_algo_closed", "Tracked algo signal closed", "today", "learn-algo",
   "A BUY signal the engine was tracking on this stock has hit its stop, its target or its exit rule.",
-  "The engine tracks each actionable signal until the close hits the stop (STOPPED), the target (TARGET_HIT), the opposite signal (EXITED) or the time limit (EXPIRED). If you marked the row with the same strategy and bought on or after the signal and before it closed, the exit applies to you: SELL. Otherwise it is a watch note. The SELL stays until the holding is gone from your file, for up to 250 trading days.",
+  "The engine tracks each actionable signal until the close hits the stop (STOPPED), the target (TARGET_HIT), the opposite signal (EXITED) or the time limit (EXPIRED). If you marked the row with the same strategy and bought on that signal (of several, the newest from before your buying day), the exit applies to you: SELL. Otherwise it is a watch note. The SELL stays until the holding is gone from your file, for up to 250 trading days.",
   "Illustration: you bought on the signal three days after it fired; it is STOPPED today -> SELL.",
   "The exit is part of the signal you acted on.")
 t("alert_news_negative", "Negative news on a holding", "today", TL,
@@ -2879,7 +2879,7 @@ FORMULA_FILL = {
     'algo_excess_post_tax': 'excess = strategy post-tax return - benchmark return over exactly the benchmark window',
     'algo_exit_events': 'No formula - rule: one event per stock per 20 sessions; the share of events after which the stock did worse than the universe is shown',
     'algo_exposure': 'exposure = average over sessions of (open position value / account value) x 100',
-    'algo_last_12m': 'last 12m = value at the end / value 12 months earlier - 1 (must be > 0 to pass)',
+    'algo_last_12m': 'last 12m = value at the end / value 12 months earlier - 1; without interest = (value at the end - interest of these months) / value 12 months earlier - 1 (must be > 0 to pass)',
     'algo_max_drawdown': 'max drawdown = min over t of (value_t / max(value up to t) - 1); the screen allows no worse than -35%',
     'algo_no_new_buys': 'No formula - rule: set when latest.json freshness.no_new_buys is true',
     'algo_open_signals': 'No formula - rule: each actionable BUY is tracked from the next session: VALID until the stop, target, exit signal or time limit closes it',

@@ -15,11 +15,13 @@ Outputs per strategy and fill variant: trades, win rate, average win / loss, pro
 result, and the comparison with the Nifty 500 (price index from the store; TRI when engine/config/benchmarks/ has
 it). EXIT / avoid strategies get an event study instead (20-session return after the signal vs the eligible universe).
 The ACTIVE / INFORMATION_ONLY verdict follows algo.json activation (design choice 9 Dec 2026, W5).
+The last-12-months mark leaves out the interest that idle cash earned (Jay, 2 Jan 2027, D273; LA05-4): a strategy never passes on bank
+interest.
 G067 (OH-5): every strategy also gets the R1 evidence bar (register R1) - t-statistic, deflated Sharpe with every
 trial counted (the model's inventory + every algo run here), placebo percentile against seeded random-entry runs with
 the strategy's own stop / target / exit rules, 90% block-bootstrap range, per-year table and the D45 tier - on its
 post-tax next_open monthly excess vs the NIFTY 50 TRI (EXIT: the edge after the signal vs the universe). Shown,
-information only: it never changes the activation. Placebos are cached by algo.json + window end month + store
+information only: it never changes the activation. Placebos are cached by algo.json + the window's last day + store
 manifest + costs_tax.json + the benchmark files (evidence.placebos.cache_key) and re-run only when one changes.
 
 Deterministic: same store + config -> same stats (stats_hash). Survivorship-biased until market-data past_members/
@@ -79,10 +81,11 @@ VARIANTS = ("next_open", "vwap")
 MODEL_EVIDENCE = REPO / "website" / "data" / "performance_evidence.json"
 MODEL_ALGO_ROWS_DEFAULT = 17
 PLACEBO_SEED = 20261218
-PLACEBO_VERSION = 5            # 2: dividends credited, payouts are no stop (04-2); unexplained jumps left out (07-2)
+PLACEBO_VERSION = 6            # 2: dividends credited, payouts are no stop (04-2); unexplained jumps left out (07-2)
 #                                3: an unexplained jump is sold at the next open with costs (audit #3 B3)
 #                                4: a waiting half sale gives way to the full exit before a demerger (audit #4 B13)
 #                                5: no entry in series BE / BZ (P5-4), only full, fully measured months of an exit rule (P5-6)
+#                                6: no share with an exit signal of a rule that passed (LA05-7); the share of runs that pass the screen (LA05-12)
                                # bump when the placebo design changes (part of the cache key)
 TIE_DP = 8                     # placebo statistic rounded to 8 dp before ranking (ties count half, evidence.py)
 EVIDENCE_EFFECT = ("information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / "
@@ -197,6 +200,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
     cf_st = cf_lt = 0.0
     nav_prev = capital
     interest = dividends = overdraft = 0.0
+    interest_rows: list[tuple[str, float]] = []      # LA05-4: the interest of each day, so that the 12-month mark can leave it out
     min_cash = capital
     income: list[tuple[str, float]] = []   # dividends and interest, taxed at the slab rate in the post-tax account
     rate_flags: set[str] = set()          # G062 (MB-2): EXPIRED_RATE flags of the tax / cost constants used
@@ -237,6 +241,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
                 cash += gain
                 if gain > 0:
                     interest += gain
+                    interest_rows.append((day, gain))
                     income.append((day, gain))
                 else:
                     overdraft += gain
@@ -403,7 +408,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
             entries.append({"symbol": s["symbol"], "stop": s["stop"], "target": s["target"], "signal_date": day})
             slots -= 1
     return {"curve": curve, "trades": trades, "tax_by_fy": tax_by_fy, "open_at_end": len(pos),
-            "cash_interest_inr": round(interest, 2), "dividends_inr": round(dividends, 2),
+            "cash_interest_inr": round(interest, 2), "interest_rows": interest_rows, "dividends_inr": round(dividends, 2),
             "min_cash_inr": round(min_cash, 2), "overdraft_interest_inr": round(overdraft, 2), "rate_flags": sorted(rate_flags),
             "exposure": statistics.fmean(exposure) if exposure else 0.0, "cancelled": cancelled}
 
@@ -524,6 +529,15 @@ def bench_compare(curve: list, data: AlgoData, start: str, end: str, name: str |
             "index_cagr_pct": _r(100 * ((1 + br) ** (1 / yrs) - 1), 4) if yrs >= 1 else None}
 
 
+def last12_without_interest(pre: dict, start: str, end: str) -> dict:
+    """LA05-4 (Jay, 2 Jan 2027, D273): the 12-month result less the T-bill interest that idle cash earned in these 12 months."""
+    pts = [p for p in pre["curve"] if start <= p[0] <= end]
+    if len(pts) < 2 or pts[0][1] <= 0:
+        return {"cash_interest_inr": None, "net_return_without_interest_pct": None}
+    got = sum(g for d, g in pre.get("interest_rows") or () if pts[0][0] < d <= pts[-1][0])
+    return {"cash_interest_inr": _r(got, 2), "net_return_without_interest_pct": _r(100 * ((pts[-1][1] - got) / pts[0][1] - 1), 4)}
+
+
 def variant_stats(pre: dict, post: dict, data: AlgoData, start: str, end: str) -> dict:
     years = _years(post["curve"])
     m_pre = bt.curve_metrics(pre["curve"], 0.0)
@@ -544,7 +558,9 @@ def variant_stats(pre: dict, post: dict, data: AlgoData, start: str, end: str) -
            "end_value_inr_post_tax": post["curve"][-1][1] if post["curve"] else None,
            "last_12m": {"from": l12, "to": end,
                         "net_return_pct": _r(100 * _ret(pre["curve"], l12, end), 4) if _ret(pre["curve"], l12, end) is not None else None,
-                        "basis": "pre-tax equity curve after costs",
+                        **last12_without_interest(pre, l12, end),
+                        "basis": "pre-tax equity curve after costs; net_return_pct holds the T-bill interest on idle cash, the mark "
+                                 "reads net_return_without_interest_pct (D273)",
                         "trades_closed": len(t12),
                         "expectancy_inr": _r(statistics.fmean(t["net_pnl_inr"] for t in t12), 2) if t12 else None},
            "vs_benchmark": bench_compare(pre["curve"], data, start, end),
@@ -565,7 +581,8 @@ def variant_stats(pre: dict, post: dict, data: AlgoData, start: str, end: str) -
 # stats file and shown on the Algo Lab page. The planning report once put a POST-tax CAGR beside an excess worked
 # out on the PRE-tax curve; every strategy uses the same NIFTY 50 TRI return, so this is a labelling fix.
 BASIS_BUY = {"trades, win_rate_pct, profit_factor, expectancy_inr, expectancy_pct": "after costs, pre-tax",
-             "cagr_pct_pre_tax, max_drawdown_pct_pre_tax, last_12m.net_return_pct": "pre-tax, after costs",
+             "cagr_pct_pre_tax, max_drawdown_pct_pre_tax, last_12m.net_return_pct": "pre-tax, after costs, with the interest on idle cash",
+             "last_12m.net_return_without_interest_pct": "pre-tax, after costs, without the interest on idle cash (the 12-month mark)",
              "cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr": "post-tax, after costs (capital gains, and "
                                                                            "slab tax on dividends and interest)",
              "vs_benchmark.excess_return_pct": "pre-tax, after costs (strategy) vs the index total return",
@@ -595,7 +612,7 @@ def activation(stats_open: dict | None, rule: dict, side: str, research: bool = 
         return ("ACTIVE" if not why else "INFORMATION_ONLY"), why
     e, pf, n = stats_open.get("expectancy_inr"), stats_open.get("profit_factor"), stats_open.get("trades") or 0
     mdd = stats_open.get("max_drawdown_pct_post_tax")
-    l12 = (stats_open.get("last_12m") or {}).get("net_return_pct")
+    l12 = (stats_open.get("last_12m") or {}).get("net_return_without_interest_pct")
     if not (isinstance(e, (int, float)) and e > float(rule["min_expectancy_inr"])):
         why.append("EXPECTANCY_NOT_POSITIVE")
     if not (isinstance(pf, (int, float)) and pf >= float(rule["min_profit_factor"])):
@@ -697,12 +714,13 @@ def _annual_mean(xs) -> float | None:
     return round(statistics.fmean(xs) * be.PERIODS, TIE_DP) if xs else None
 
 
-def placebo_signals(eng: SignalEngine, st: dict, days: list[str], signals: dict, rng: random.Random) -> dict:
+def placebo_signals(eng: SignalEngine, st: dict, days: list[str], signals: dict, rng: random.Random, avoid: dict | None = None) -> dict:
     """Random-entry stand-in for one strategy (G067): each real signal of a day is replaced by a seeded random
     symbol from that day's eng.eligible(day) (drawn without replacement: no symbol twice a day), with the strategy's
     own stop_level / target_level on that symbol (gap_fill: the close before the gap day, as e_gap_up) and, in
     simulate(), its own exit rules. A share in series BE / BZ is neither replaced nor drawn (P5-4: it is never
-    bought). A symbol without a defined risk (stop missing or not below the close) is passed over."""
+    bought), nor a share in avoid {day: symbols} (LA05-7: an exit signal of a rule that passed, 04-5: `signals` is already
+    without them). A symbol without a defined risk (stop missing or not below the close) is passed over."""
     d = eng.d
     out = {}
     for day in days:
@@ -710,7 +728,8 @@ def placebo_signals(eng: SignalEngine, st: dict, days: list[str], signals: dict,
         if not real:
             continue
         elig = eng.eligible(day)
-        cands = [c for c in sorted(elig) if not d.in_surveillance(c, day)]
+        no = (avoid or {}).get(day, ())
+        cands = [c for c in sorted(elig) if c not in no and not d.in_surveillance(c, day)]
         rng.shuffle(cands)                      # drawn without replacement: no symbol twice a day
         lst = []
         for sym in cands:
@@ -778,30 +797,35 @@ def _placebo_job(job):
     st, eng, days, sigs, kw = _PL["st"][sid], _PL["eng"], _PL["days"], _PL["sigs"][sid], _PL["kw"]
     rng = random.Random(f"{PLACEBO_SEED}:{sid}:{k}")
     if kind == "BUY":
-        ps = placebo_signals(eng, st, days, sigs, rng)
-        run_ = simulate(eng, st, days, ps, pay_tax=True, **kw)
-        return sid, _annual_mean([x for _, x in monthly_excess(eng.d, run_["curve"])])
+        ps = placebo_signals(eng, st, days, sigs, rng, _PL["avoid"])
+        pre, post = (simulate(eng, st, days, ps, pay_tax=t, **kw) for t in (False, True))
+        passed = activation(variant_stats(pre, post, eng.d, days[0], days[-1]), _PL["rule"], "BUY")[0] == "ACTIVE"       # LA05-12
+        return sid, _annual_mean([x for _, x in monthly_excess(eng.d, post["curve"])]), passed
     rows = placebo_event_rows(eng, days, _PL["rows"][sid], horizon=_PL["horizon"], variant="next_open", rng=rng)
-    return sid, _annual_mean([x for _, x in exit_monthly_edge(rows, _PL["months"])])
+    return sid, _annual_mean([x for _, x in exit_monthly_edge(rows, _PL["months"])]), None
 
 
-def run_placebos(eng, strategies: dict, days, sigs, kw, *, n: int, workers: int, rows=None, horizon=20) -> dict:
-    """{strategy id: [annualised mean monthly excess (BUY) or edge (EXIT) of each placebo run]} - seeded per
-    strategy and run number, so the values do not depend on the number of workers."""
+def run_placebos(eng, strategies: dict, days, sigs, kw, *, n: int, workers: int, rule: dict, avoid=None, rows=None, horizon=20) -> dict:
+    """{strategy id: {"values": [annualised mean monthly excess (BUY) or edge (EXIT) of each placebo run], "pass_share_pct": how many of
+    100 of these runs pass the strategy's own screen `rule` (LA05-12; None for an EXIT rule)}} - seeded per strategy and run number, so
+    the values do not depend on the number of workers."""
     _PL.clear()
     _PL.update(st=strategies, eng=eng, days=days, sigs=sigs, kw=kw, rows=rows or {}, horizon=horizon,
-               months=exit_months(days, horizon))
+               months=exit_months(days, horizon), rule=rule, avoid=avoid or {})
     jobs = [(st["side"] if st["side"] == "BUY" else "EXIT", sid, k) for sid, st in strategies.items() for k in range(n)]
-    out = {sid: [None] * n for sid in strategies}
+    out, passed = {sid: [None] * n for sid in strategies}, {sid: 0 for sid in strategies}
     if workers > 1 and len(jobs) > 1 and "fork" in multiprocessing.get_all_start_methods():
         with multiprocessing.get_context("fork").Pool(workers) as pool:
             res = pool.map(_placebo_job, jobs, chunksize=max(1, len(jobs) // (workers * 8)))
     else:
         res = [_placebo_job(j) for j in jobs]
-    for (kind, sid, k), (_sid, v) in zip(jobs, res):
+    for (kind, sid, k), (_sid, v, ok) in zip(jobs, res):
         out[sid][k] = v
+        passed[sid] += bool(ok)
     _PL.clear()
-    return {sid: [v for v in vals if v is not None] for sid, vals in out.items()}
+    return {sid: {"values": [v for v in vals if v is not None],
+                  "pass_share_pct": _r(100 * passed[sid] / n, 1) if n and strategies[sid]["side"] == "BUY" else None}
+            for sid, vals in out.items()}
 
 
 def strategy_evidence(series: list[tuple[str, float]], span: tuple[str, str] | None, *, n_trials: int,
@@ -920,8 +944,9 @@ def cached_placebos(path, key: str) -> dict | None:
     pl = ((doc.get("evidence") or {}).get("placebos") or {})
     if pl.get("cache_key") != key:
         return None
-    vals = {sid: (r.get("evidence") or {}).get("placebo_values") for sid, r in (doc.get("strategies") or {}).items()}
-    return vals if all(isinstance(v, list) for v in vals.values()) else None
+    got = {sid: {"values": e.get("placebo_values"), "pass_share_pct": e.get("placebo_pass_share_pct")}
+           for sid, e in ((sid, r.get("evidence") or {}) for sid, r in (doc.get("strategies") or {}).items())}
+    return got if all(isinstance(v["values"], list) for v in got.values()) else None
 
 
 # ============================================================================ G165 (S14): whole exit vs half at 1R
@@ -1157,13 +1182,14 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
             kw_pl = dict(variant="next_open", capital=capital, sizing=cfg["sizing"], costs=costs, max_wait=max_wait,
                          regime=regime if use_regime else None, cash_rate=cash_fn)
             pl_vals = run_placebos(eng, {s_["id"]: s_ for s_ in cfg["strategies"]}, days, sigs, kw_pl,
-                                   n=int(placebos), workers=int(workers),
+                                   n=int(placebos), workers=int(workers), rule=rule, avoid=avoid,
                                    rows={sid: exit_rows[(sid, "next_open")] for sid, r_ in out_s.items()
                                          if r_["side"] != "BUY"},
                                    horizon=int(rule["exit_event_horizon_sessions"]))
     pl_seconds = round(time.monotonic() - t0, 1)
     for sid, rec in out_s.items():
-        pv = pl_vals.get(sid) if placebos > 0 else None
+        pl = (pl_vals.get(sid) if placebos > 0 else None) or {}
+        pv = pl.get("values")
         if rec["side"] == "BUY":
             ex_, (cv, n50) = series[(sid, "next_open")]
             span = (cv[0][0], cv[-1][0]) if cv else None
@@ -1182,6 +1208,7 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
                                   placebo_statistic="annualised mean monthly edge (universe - stock; prices, no costs, "
                                                     "no tax)")          # audit #3 B13
         e["placebo_values"] = list(pv) if pv is not None else None
+        e["placebo_pass_share_pct"] = pl.get("pass_share_pct")
         rec["evidence"] = e
     evidence_doc = {
         "rule": "R1 evidence bar (register R1, Jay 10 Dec 2026; RESEARCH_UPGRADE_SPEC 13.5): t >= 3.0, deflated Sharpe "
@@ -1201,9 +1228,10 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
         "placebos": {"n": int(placebos), "seed": PLACEBO_SEED, "version": PLACEBO_VERSION, "cache_key": pl_key,
                      "reused_from_cache": reused, "workers": int(workers), "seconds": pl_seconds,
                      "design": "each real signal's symbol replaced by a seeded random symbol from that day's eligible "
-                               "universe, with the strategy's own stop, target and exit rules (BUY: full post-tax "
+                               "universe (never one the strategy may not buy that day), with the strategy's own stop, target and exit rules (BUY: full post-tax "
                                "simulation, next open; EXIT: forward return vs the universe on the same days)",
-                     "rerun_when": "algo.json, the window's end month, the store manifest or costs_tax.json changes"},
+                     "pass_share": "placebo_pass_share_pct of a BUY strategy: how many of 100 such runs pass the same screen (activation)",
+                     "rerun_when": "algo.json, the window's last day, the store manifest or costs_tax.json changes"},
     }
     stats_hash = hashlib.sha256(bt.canon_json(out_s).encode()).hexdigest()
     doc = {
@@ -1282,12 +1310,12 @@ def main(argv=None) -> int:
         if r["side"] == "BUY":
             print(f"{sid:20s} {r['status']:16s} trades {o['trades']:4d} PF {o['profit_factor']} "
                   f"exp {o['expectancy_inr']} CAGR {o['cagr_pct_post_tax']} MDD {o['max_drawdown_pct_post_tax']} "
-                  f"L12 {o['last_12m']['net_return_pct']}")
+                  f"L12 {o['last_12m']['net_return_pct']} (without interest {o['last_12m']['net_return_without_interest_pct']})")
         else:
             print(f"{sid:20s} {r['status']:16s} events {o['events']} excess {o['mean_excess_pct']}")
         e = r.get("evidence") or {}
         print(f"{'':20s} R1 t {e.get('t_stat')} DSR {e.get('dsr')} placebo {e.get('placebo_percentile')} "
-              f"-> {e.get('label')}")
+              f"(random runs that pass the screen {e.get('placebo_pass_share_pct')}%) -> {e.get('label')}")
     pl = doc["evidence"]["placebos"]
     print(f"placebos {pl['n']} per strategy, workers {pl['workers']}, {pl['seconds']} s"
           f"{' (reused from cache)' if pl['reused_from_cache'] else ''}; n_trials {doc['evidence']['trials']['n_trials']}")

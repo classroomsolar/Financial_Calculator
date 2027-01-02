@@ -228,8 +228,8 @@ def _book_with_losses(n_loss, sid="ma_cross_20_50"):
     return doc
 
 
-def _stats(p95, mx):
-    return {"run_date": "2026-12-09", "data_window": {"from": "x", "to": "y"}, "labels": ["SYNTHETIC"],
+def _stats(p95, mx, to=None):
+    return {"run_date": "2026-12-09", "data_window": {"from": "x", "to": to}, "labels": ["SYNTHETIC"],
             "strategies": {s["id"]: {"status": "ACTIVE", "status_reasons": [], "vwap": {},
                                      "next_open": {"losing_streak": {"p95_losing_streak": p95,
                                                                      "max_losing_streak": mx}}}
@@ -282,7 +282,7 @@ def test_streak_level_g274_never_changes_status(fx):
     sec, _side, _ = live.build(data=d, asof=d.calendar[-1], eligible=set(fx["syms"]), sectors=fx["sectors"],
                                model=MODEL, bcfg=BCFG, regime_state="RISK_ON", no_new_buys=False, paused=False,
                                red_flags={}, open_doc=None, mode="morning", persist=True, label="SYNTHETIC_TEST_ONLY",
-                               stats=_stats(17, 14), subledger_doc=_book_with_losses(18))
+                               stats=_stats(17, 14, d.calendar[-1]), subledger_doc=_book_with_losses(18))
     assert next(r for r in sec["strategies"] if r["id"] == "ma_cross_20_50")["status"] == "ACTIVE"
 
 
@@ -292,7 +292,7 @@ def test_alarm_never_changes_status(fx):
     sec, side, _ = live.build(data=d, asof=asof, eligible=set(fx["syms"]), sectors=fx["sectors"], model=MODEL,
                               bcfg=BCFG, regime_state="RISK_ON", no_new_buys=False, paused=False, red_flags={},
                               open_doc=None, mode="morning", persist=True, label="SYNTHETIC_TEST_ONLY",
-                              stats=_stats(3, 5), subledger_doc=_book_with_losses(6))
+                              stats=_stats(3, 5, asof), subledger_doc=_book_with_losses(6))
     row = next(r for r in sec["strategies"] if r["id"] == "ma_cross_20_50")
     assert row["status"] == "ACTIVE"                                         # RED streak, status unchanged
     assert [(a["strategy"], a["level"]) for a in sec["streak_alarms"]] == [("ma_cross_20_50", "RED")]
@@ -466,7 +466,7 @@ def test_dividend_is_credited_and_never_a_stop(fx):
 # ============================================================================ 04-4: an evening that did not run
 def _evening(fx, asof, prev=None, **kw):
     """One persisted evening run of the whole algo section at `asof` (all strategies ACTIVE)."""
-    st = {"run_date": "2026-12-09", "data_window": {"from": "x", "to": "y"}, "labels": ["SYNTHETIC"],
+    st = {"run_date": "2026-12-09", "data_window": {"from": "x", "to": asof}, "labels": ["SYNTHETIC"],
           "strategies": {s["id"]: {"status": "ACTIVE", "status_reasons": [], "next_open": {}, "vwap": {}}
                          for s in CFG["strategies"] if s["side"] == "BUY"}}
     a = dict(data=fx["data"], asof=asof, eligible=set(fx["syms"]), sectors=fx["sectors"], model=MODEL, bcfg=BCFG,

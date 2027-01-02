@@ -2089,7 +2089,18 @@
   var ALGO_CLOSED = { STOPPED: 1, TARGET_HIT: 1, EXITED: 1, EXPIRED: 1 };
   function cmpStr(a, b) { a = String(a); b = String(b); return a < b ? -1 : a > b ? 1 : 0; }
   // position = { id, buy_date, algo_strategy }. Each alert says algo_position: true only when the exit belongs to
-  // a position marked as an algo position (and, for a tracked signal, signal_at <= buy_date <= since).
+  // a position marked as an algo position (and, for a tracked signal, only for the one it was bought on: algoOwnSignal).
+  // LA05-1: of the signals of its strategy on the stock that were alive on the buying day (not closed before it): the newest from
+  // before that day, else the one of its close. Each signal has its own stop, highest close and time limit.
+  function algoOwnSignal(rows, symbol, marked, buy) {
+    if (!marked || typeof buy !== 'string' || !buy) return null;
+    var best = null, before = function (o) { return String(o.signal_at) < buy; };
+    rows.forEach(function (o) {
+      if (!o || o.symbol !== symbol || o.strategy !== marked || String(o.signal_at || '9999') > buy || !(o.state === 'VALID' || buy <= String(o.since || ''))) return;
+      if (!best || (before(o) !== before(best) ? before(o) : String(o.signal_at) > String(best.signal_at))) best = o;
+    });
+    return best;
+  }
   function algoPositionAlerts(position, algo, asof) {
     var out = [], p = position || {};
     if (!algo || algo.status !== 'OK') return out;
@@ -2102,10 +2113,15 @@
           text: 'Algo exit signal ' + s.strategy + ' of an information-only strategy (it did not pass the activation screen). A watch note, never a sale.' });
       });
     // audit 1 (P5-2): closed_signals = closed more than 10 sessions ago; only the holding bought on that signal still hears of it
-    var old = algo.closed_signals || [];
-    (algo.open_signals || []).concat(old).filter(function (o) { return o && o.symbol === p.id && ALGO_CLOSED[o.state]; })
+    var old = algo.closed_signals || [], tracked = (algo.open_signals || []).concat(old), own = algoOwnSignal(tracked, p.id, marked, buy);
+    // LA05-2: an exit signal of an earlier close stays for a marked row that was bought on or before that day, until it is sold
+    var past = (algo.exit_signals || []).filter(function (x) { return x && x.symbol === p.id; })[0];
+    if (past && marked && typeof buy === 'string' && buy && buy <= String(past.since || '') && !out.some(function (a) { return a.code === 'ALGO_EXIT'; }))
+      out.push({ code: 'ALGO_EXIT', rule: 'W5', severity: 'SELL', algo_position: true, strategy: past.strategy,
+        text: 'Algo exit signal ' + past.strategy + ' (Passed screen (not proven)) at the close of ' + past.since + ': this row is marked as an algo position and was bought on or before that day, so its exit applies until it is sold.' });
+    tracked.filter(function (o) { return o && o.symbol === p.id && ALGO_CLOSED[o.state]; })
       .sort(function (a, b) { return cmpStr(a.strategy, b.strategy) || cmpStr(a.since, b.since); }).forEach(function (o) {
-        var mine = !!marked && o.strategy === marked && typeof buy === 'string' && !!buy && String(o.signal_at || '') <= buy && buy <= String(o.since || '');
+        var mine = o === own;
         if (!mine && old.indexOf(o) >= 0) return;
         out.push({ code: 'ALGO_' + o.state, rule: 'W5', severity: mine ? 'SELL' : 'WATCH', algo_position: mine, strategy: o.strategy,
           text: 'Algo ' + o.strategy + ' signal of ' + o.signal_at + ' is ' + o.state + ' since the close of ' + o.since + (mine ? ': you marked this row as bought on that strategy, so its exit rule applies.' : '. Not matched to a position you marked as bought on it: a watch note.') });
@@ -2118,10 +2134,15 @@
     var p = position || {}, l = algo && algo.exit_not_checked;
     var r = Array.isArray(l) ? l.filter(function (x) { return x && x.symbol === p.id; })[0] : null, out = [];
     // audit 1 (P5-1, P5-3): the signal this row was bought on could not be checked: no price of the day, or the file is damaged
-    var st = (algo && algo.open_signals_status) || {}, sig = ((algo && algo.open_signals) || []).filter(function (o) {
-      return o && o.symbol === p.id && o.strategy === p.algo_strategy && o.state === 'VALID' && (o.blocked_by || []).indexOf('DATA_CHECK') >= 0; })[0];
-    if (p.algo_strategy && (sig || st.status === 'failed')) out.push({ code: 'ALGO_EXIT_NOT_CHECKED', rule: 'W5', severity: 'WATCH',
-      text: 'The stop, target and exit of the algo signal ' + p.algo_strategy + ' were NOT checked for this row: ' + (sig ? sig.state_reason : st.error + '; check them yourself') + '.' });
+    var st = (algo && algo.open_signals_status) || {}, mark = p.algo_strategy, say = function (t) { out.push({ code: 'ALGO_EXIT_NOT_CHECKED', rule: 'W5', severity: 'WATCH', text: t }); };
+    var own = algo ? algoOwnSignal((algo.open_signals || []).concat(algo.closed_signals || []), p.id, mark, p.buy_date) : null;
+    // LA05-3: a signal of this very list is tracked from the next evening on, so it is no reason for a word
+    var fresh = !!algo && (algo.signals || []).some(function (s) { return s && s.symbol === p.id && s.strategy === mark && s.side === 'BUY' && s.actionable && String(s.signal_at) <= String(p.buy_date || ''); });
+    if (mark && algo && algo.status !== 'OK') say('The algo part is missing on this list, so the stop, target and exit of ' + mark + ' were NOT checked for this row: check them yourself.');
+    else if (mark && algo && st.status === 'failed') say('The stop, target and exit of the algo signal ' + mark + ' were NOT checked for this row: ' + st.error + '; check them yourself.');
+    else if (own && own.state === 'VALID' && (own.blocked_by || []).indexOf('DATA_CHECK') >= 0) say('The stop, target and exit of the algo signal ' + mark + ' were NOT checked for this row: ' + own.state_reason + '.');
+    else if (mark && algo && Array.isArray(algo.open_signals) && !own && !fresh) say('No stop, target or time limit is watched for this row: this site follows no signal of ' + mark + ' on this stock from before ' +
+      (p.buy_date ? 'its buying day' : 'its buying day, because the row has no buying date') + '. Check them yourself. Only the exit rules for every stock are looked at.');
     if (!r) return out;
     return out.concat([{ code: 'ALGO_EXIT_NOT_CHECKED', rule: 'W5', severity: p.algo_strategy ? 'WATCH' : 'INFO',
       text: 'The algo exit signals were NOT checked for this stock at the last close (' + ((r.reasons || []).join(', ') || 'no reason given') + '): no exit signal here does not mean all clear.' +
@@ -4139,7 +4160,7 @@
     position: position, isSlabFund: isSlabFund, portfolioTotals: portfolioTotals, inWeightBase: inWeightBase, allocateLtcgExemption: allocateLtcgExemption,
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict, shownAlerts: shownAlerts,
-    algoPositionAlerts: algoPositionAlerts, algoNotCheckedAlerts: algoNotCheckedAlerts, newsPositionAlerts: newsPositionAlerts, surveillancePositionAlerts: surveillancePositionAlerts, demergerAlert: demergerAlert, priceJumpAlert: priceJumpAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
+    algoPositionAlerts: algoPositionAlerts, algoOwnSignal: algoOwnSignal, algoNotCheckedAlerts: algoNotCheckedAlerts, newsPositionAlerts: newsPositionAlerts, surveillancePositionAlerts: surveillancePositionAlerts, demergerAlert: demergerAlert, priceJumpAlert: priceJumpAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, blockBuyRows: blockBuyRows, runStatusView: runStatusView, buyRange: buyRange, safeLimit: safeLimit, trimQuantity: trimQuantity, trimTooSmall: trimTooSmall, orderTicket: orderTicket,
     nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, part2Pair: part2Pair, PART2_SCHEMA: PART2_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     monthEndView: monthEndView, filingMatchView: filingMatchView, caseAgainstFaultView: caseAgainstFaultView, sectorTrendView: sectorTrendView, cashIncomeView: cashIncomeView,

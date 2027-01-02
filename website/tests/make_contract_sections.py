@@ -618,7 +618,7 @@ ALGO_EXIT_NOT_CHECKED = arr(obj({"symbol": STR, "reasons": arr(STR)}, ["symbol",
     "the data-gate codes of the stock, NO_BAR_OR_DEMERGER_WINDOW (no bar on the close, or inside a demerger window) or "
     "OUTSIDE_SCREEN_CHECK_FAILED. No exit signal on these stocks is not an all-clear. Absent = an older file.")
 READS = {"Today": ["todays_list", "todays_list_reason", "stock_news.symbols", "algo.signals", "algo.open_signals",
-                   "algo.exit_not_checked",
+                   "algo.closed_signals", "algo.exit_signals", "algo.exit_not_checked",
                    "sell_rules", "pipeline_status.sources.engine_mode.weekly_check", "weekly_ranks", "watchlist", "red_flags",
                    "regime", "freshness"],
          "My Portfolio": ["weekly_ranks"],

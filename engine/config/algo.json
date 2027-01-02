@@ -32,7 +32,8 @@
   "liquidity_bucket_rule": "top_100 when the stock's liquidity rank <= 100, else rank_101_200 (rules.liquidity_bucket; slippage from costs_tax.json slippage_rate_assumption, status ASSUMPTION)",
   "activation": {
     "decided": "design choice 9 Dec 2026, W5",
-    "rule": "A BUY strategy is ACTIVE only if, on the next_open fill variant after costs over the whole backtest window: expectancy per trade > 0, profit factor >= 1.2, at least 60 closed trades, max drawdown no worse than 35% (post-tax equity curve), and the last-12-months net return > 0 (after costs, pre-tax). Otherwise INFORMATION_ONLY. An EXIT/avoid strategy is ACTIVE only if, over at least 60 events, the average 20-session return after the signal (next open to the 20th close) is below that of the eligible universe on the same dates, both over the whole window and over the last 12 months; otherwise INFORMATION_ONLY.",
+    "decided_last_12m": "without the interest on idle cash: Jay, 2 Jan 2027, D273 (LA05-4)",
+    "rule": "A BUY strategy is ACTIVE only if, on the next_open fill variant after costs over the whole backtest window: expectancy per trade > 0, profit factor >= 1.2, at least 60 closed trades, max drawdown no worse than 35% (post-tax equity curve), and the last-12-months net return without the interest on idle cash > 0 (after costs, pre-tax). Otherwise INFORMATION_ONLY. An EXIT/avoid strategy is ACTIVE only if, over at least 60 events, the average 20-session return after the signal (next open to the 20th close) is below that of the eligible universe on the same dates, both over the whole window and over the last 12 months; otherwise INFORMATION_ONLY.",
     "min_expectancy_inr": 0.0,
     "min_profit_factor": 1.2,
     "min_trades": 60,
@@ -55,7 +56,7 @@
   "hard_rules": "A BUY signal of an ACTIVE strategy is shown as actionable only when regime = RISK_ON, freshness.no_new_buys is false, the model is not paused, and the stock has no red flag (SUSPECTED or CONFIRMED); otherwise its status stays and blocked_by lists why (validator checks it).",
   "regime_gate_in_backtest": "applied when a NIFTY 50 price history covering the backtest window plus 200 sessions exists (engine/config/benchmarks/nifty50_price.csv, niftyindices, W3.3, from 2021-01-01): no new entry unless NIFTY 50 closed at or above its 200-EMA on the signal day (same rule as live); exits never blocked. Without that file the gate is not applied (flag REGIME_GATE_NOT_APPLIED) while the live hard rule still blocks BUYs outside RISK_ON",
   "benchmark": "NIFTY 50 TRI (engine/config/benchmarks/nifty50_tri.csv, niftyindices) as vs_benchmark; also vs_nifty500_price (store index from 2024-10-07, price only)",
-  "open_signals": "The evening run (--persist) tracks every actionable BUY signal of an ACTIVE strategy in branch paper-ledger algo/open_signals.json: state VALID until the close hits the stop (STOPPED), the target (TARGET_HIT), a signal reversal (EXITED) or the time exit (EXPIRED); the reference entry is the next open after the signal. The morning run only reads the file and adds red-flag blocks.",
+  "open_signals": "The evening run (--persist) tracks every actionable BUY signal of an ACTIVE strategy, each with its own stop, in branch paper-ledger algo/open_signals.json: state VALID until the close hits the stop (STOPPED), the target (TARGET_HIT), a signal reversal (EXITED) or the time exit (EXPIRED); the reference entry is the next open after the signal. The morning run only reads the file and adds red-flag blocks.",
   "strategies": [
     {"id": "ma_cross_20_50", "name": "Moving-average crossover 20/50", "family": "trend_following", "side": "BUY",
      "entry": "20-day SMA crosses above the 50-day SMA at the close", "price_rule": "next_open",

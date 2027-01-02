@@ -297,9 +297,9 @@ the verdict of each Buy row. Limits: `engine/config/live_guard.json`.
 
 **Paper portfolio.** After the evening run the tag `ledger-<date>` is set on branch `paper-ledger` (`engine/ops/ledger_tag.py`); it holds the head hash and is never moved. Check:
 `git ls-remote --tags origin 'ledger-*'`. Every recorded run also renews `paper_clock.json` there (`engine/decision/paper_clock.py`, settings `engine/config/paper_clock.json`).
-`ALGO_FILE_DAMAGED` in the run (Algo engine: failed on the site) = `algo/open_signals.json` or `algo/subledgers.json` on that branch cannot be read. The engine never writes over it. To put
+`ALGO_FILE_DAMAGED` in the run (Algo engine: failed on the site) = `algo/open_signals.json` or `algo/subledgers.json` on that branch cannot be read, or one of them (or one paper book in it) is gone. The engine never writes over it. To put
 it back: open the newest tag `ledger-<date>` whose file is whole, copy the file, and on branch `paper-ledger` paste it over the damaged one (Edit -> Commit). The next evening run
-catches up the days between. Never delete the file: without one the 17 paper books start again at Rs 10 lakh.
+catches up the days between. Never delete the folder `algo`: without both files the 17 paper books start again at Rs 10 lakh.
 Red run "branch paper-ledger is gone" (or the health line "the ranks of the last weekly check are not in the list"): the branch was deleted or renamed.
 Make it again from the tag the message names: GitHub -> Code -> the branch button -> Tags -> `ledger-<date>` -> the button again -> type `paper-ledger` -> "Create branch paper-ledger
 from ledger-<date>"; then start `daily-run` once more. Never start an empty one: the rank sells of the week would be missing and the 24-month record would begin at zero.

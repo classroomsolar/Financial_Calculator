@@ -425,7 +425,8 @@ def test_honest_labels_come_from_the_dated_verdict_file_and_never_claim_an_edge(
               str(m["benchmark_return_pct_per_year"]), m["audit"], m["reading"]):
         assert x in line
     assert m["report"] in h["rank_model"]["source"] and h["rank_model"]["asof"] == m["window_to"]
-    assert "not proof of an edge" in h["algo"]["line"] and "15-55%" in h["algo"]["line"]
+    assert "not proof of an edge" in h["algo"]["line"]
+    assert "15-55%" not in h["algo"]["line"]              # LA05-12: no fixed figure any more; the share comes from the list's own algo part
     assert "not a probability of profit" in h["checks"] and "nothing upgrades" in h["checks"]
     assert "Algo Lab" in h["algo"]["line"] and "Passed screen (not proven)" in h["algo"]["line"]
     # no row and no rule text claims a proven or measured edge

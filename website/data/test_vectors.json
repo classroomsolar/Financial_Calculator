@@ -6400,6 +6400,159 @@
      true
     ]
    ]
+  },
+  {
+   "id": "AP15",
+   "note": "LA05-1: two signals of the strategy; the newest from before the buying day counts, and that one is stopped",
+   "position": {
+    "id": "SMPL_X",
+    "buy_date": "2026-12-02",
+    "algo_strategy": "donchian_55"
+   },
+   "algo": {
+    "status": "OK",
+    "signals": [],
+    "open_signals": [
+     {
+      "symbol": "SMPL_X",
+      "strategy": "donchian_55",
+      "side": "BUY",
+      "state": "VALID",
+      "signal_at": "2026-11-20",
+      "since": "2026-11-20"
+     },
+     {
+      "symbol": "SMPL_X",
+      "strategy": "donchian_55",
+      "side": "BUY",
+      "state": "STOPPED",
+      "signal_at": "2026-12-01",
+      "since": "2026-12-04"
+     }
+    ]
+   },
+   "asof": "2026-12-04",
+   "expect": [
+    [
+     "ALGO_STOPPED",
+     "SELL",
+     true
+    ]
+   ]
+  },
+  {
+   "id": "AP16",
+   "note": "LA05-1: the older signal is stopped, the one it was bought on is alive",
+   "position": {
+    "id": "SMPL_X",
+    "buy_date": "2026-12-02",
+    "algo_strategy": "donchian_55"
+   },
+   "algo": {
+    "status": "OK",
+    "signals": [],
+    "open_signals": [
+     {
+      "symbol": "SMPL_X",
+      "strategy": "donchian_55",
+      "side": "BUY",
+      "state": "STOPPED",
+      "signal_at": "2026-11-20",
+      "since": "2026-12-04"
+     },
+     {
+      "symbol": "SMPL_X",
+      "strategy": "donchian_55",
+      "side": "BUY",
+      "state": "VALID",
+      "signal_at": "2026-12-01",
+      "since": "2026-12-01"
+     }
+    ]
+   },
+   "asof": "2026-12-04",
+   "expect": [
+    [
+     "ALGO_STOPPED",
+     "WATCH",
+     false
+    ]
+   ]
+  },
+  {
+   "id": "AP17",
+   "note": "LA05-2: the exit signal of an earlier close stays for a marked row bought before it",
+   "position": {
+    "id": "SMPL_X",
+    "buy_date": "2026-12-02",
+    "algo_strategy": "donchian_55"
+   },
+   "algo": {
+    "status": "OK",
+    "signals": [],
+    "open_signals": [],
+    "exit_signals": [
+     {
+      "symbol": "SMPL_X",
+      "strategy": "trend_break",
+      "since": "2026-12-03"
+     }
+    ]
+   },
+   "asof": "2026-12-04",
+   "expect": [
+    [
+     "ALGO_EXIT",
+     "SELL",
+     true
+    ]
+   ]
+  },
+  {
+   "id": "AP18",
+   "note": "LA05-2: bought after that exit signal",
+   "position": {
+    "id": "SMPL_X",
+    "buy_date": "2026-12-04",
+    "algo_strategy": "donchian_55"
+   },
+   "algo": {
+    "status": "OK",
+    "signals": [],
+    "open_signals": [],
+    "exit_signals": [
+     {
+      "symbol": "SMPL_X",
+      "strategy": "trend_break",
+      "since": "2026-12-03"
+     }
+    ]
+   },
+   "asof": "2026-12-04",
+   "expect": []
+  },
+  {
+   "id": "AP19",
+   "note": "LA05-2: not marked: an exit signal of an earlier close is no news",
+   "position": {
+    "id": "SMPL_X",
+    "buy_date": "2026-12-02",
+    "algo_strategy": null
+   },
+   "algo": {
+    "status": "OK",
+    "signals": [],
+    "open_signals": [],
+    "exit_signals": [
+     {
+      "symbol": "SMPL_X",
+      "strategy": "trend_break",
+      "since": "2026-12-03"
+     }
+    ]
+   },
+   "asof": "2026-12-04",
+   "expect": []
   }
  ],
  "news_position_alerts": [

@@ -2781,7 +2781,7 @@
         td(inr(s.expectancy_inr) + '<br><small>' + pc(s.expectancy_pct) + ' · after costs, pre-tax</small>', 'algo_expectancy', 'num') +
         td(pc(s.cagr_pct_post_tax) + '<br><small>post-tax</small>', 'algo_cagr', 'num') +
         td(pc(s.max_drawdown_pct_post_tax) + '<br><small>post-tax</small>', 'algo_max_drawdown', 'num') +
-        td(pc(s.last_12m_return_pct) + '<br><small>pre-tax</small>', 'algo_last_12m', 'num') +
+        td(pc(s.last_12m_return_pct) + '<br><small>pre-tax' + (isNum(s.last_12m_without_interest_pct) ? '<br>' + pc(s.last_12m_without_interest_pct) + ' without bank interest' : '') + '</small>', 'algo_last_12m', 'num') +
         td(f2(s.trades_per_year) + '<br><small>exp. ' + pc(s.exposure_pct, 0) + '</small>', 'algo_exposure', 'num') +
         td((isNum(b.excess_return_pct) ? pc(b.excess_return_pct) + ' <small>pre-tax</small>' : '-') +
           '<br>' + (isNum(s.excess_return_pct_post_tax) ? pc(s.excess_return_pct_post_tax) + ' <small' + tm('algo_excess_post_tax') + '>post-tax</small>' : '<small>post-tax: not in this stats file</small>') +

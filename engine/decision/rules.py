@@ -455,24 +455,44 @@ def profit_review(pos: dict, m: dict, asof: str, execute_at: str, costs: dict, c
             "goal_daily_pct": goal_daily, "meets": net > 0 and net_pct >= goal}
 
 
-def missed_stops(ctx: dict, closes: list[str]) -> dict:
+def without_close(state: dict, ps, asof: str) -> list[str]:
+    """LA03-3: the held stocks whose close of `asof` the store does not have: no run can check their stop-loss on it."""
+    out = []
+    for sym, pos in state["positions"].items():
+        m = position_marks(pos, bars_by_date(ps, sym, asof), asof)
+        if pos["entry_date"] <= asof and not (m and m["fresh"]):
+            out.append(sym)
+    return sorted(out)
+
+
+NO_RUN, LATE_PRICE = "no evening run recorded that close", "the price of that day was not there in the evening"
+
+
+def made_up_for(why: str, day: str) -> str:
+    """The `catch_up` text of an order that comes late: which close, and why."""
+    return f"no evening run recorded on the {day} close" if why == NO_RUN else f"{LATE_PRICE} ({day})"
+
+
+def missed_stops(ctx: dict, closes: list[str], late: dict | None = None) -> dict:
     """Audit 1, P12-1 (D250): the stop-losses (D22b) that fired on `closes`, the closes on which no run recorded paper orders
-    (pipeline.missed_closes) -> {symbol: {"date", "reason", "evidence"}}, the first such close of each stock held now.
+    (pipeline.missed_closes) -> {symbol: {"date", "reason", "evidence", "why"}}, the first such close of each stock held now.
+    late {close: symbols} (LA03-3, pipeline.late_prices): the closes of single stocks that the evening run of that day did not have.
     decide() itself is asked again for each of these closes, with the stocks held on that day, so the rule and all its gates
     (demerger, dividend, price jump) stand in one place. Only the stop: ranks and red flags of a past day are not kept, and a
     trim depends on today's weight. A stock with an exit already waiting is left alone."""
     out: dict = {}
     waiting = {o["symbol"] for o in ctx["state"]["pending"] if o["side"] == "SELL"}
-    for day in closes:
+    late = late or {}
+    for day in sorted({*closes, *late}):
         held = {s: p for s, p in ctx["state"]["positions"].items()
-                if s not in out and s not in waiting and p["entry_date"] <= day}
+                if s not in out and s not in waiting and p["entry_date"] <= day and (day in closes or s in late[day])}
         if not held:
             continue
         acts, _ = decide({**ctx, "asof": day, "weekly": False, "paused": False, "no_new_buys": True, "flags": {}, "notes": [],
                           "data_gaps": [], "missed_stops": {}, "state": {**ctx["state"], "positions": held, "pending": []}})
         for a in acts:
             if a["action"] == "SELL" and a["rule"] == "D22b":
-                out[a["symbol"]] = {"date": day, "reason": a["reason"], "evidence": a["evidence"]}
+                out[a["symbol"]] = {"date": day, "reason": a["reason"], "evidence": a["evidence"], "why": NO_RUN if day in closes else LATE_PRICE}
     return out
 
 
@@ -578,11 +598,12 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
     late_stops = ctx.get("missed_stops") or {}
 
     def late_stop(sym):
-        """P12-1: sell on the stop-loss of a close that no run recorded; the order says which close and why it comes late."""
+        """P12-1: sell on the stop-loss of a close that no run recorded, or whose price came late (LA03-3); the order says which close
+        and why it comes late."""
         s = late_stops[sym]
-        emit(sym, "SELL", "D22b", f"{s['reason']} This was on {s['date']}; no evening run recorded that close, so it sells at the "
+        emit(sym, "SELL", "D22b", f"{s['reason']} This was on {s['date']}; {s['why']}, so it sells at the "
              "next open.", s["evidence"], signal=s["date"],
-             order={"side": "SELL", "fraction": 1.0, "catch_up": f"no evening run recorded on the {s['date']} close"})
+             order={"side": "SELL", "fraction": 1.0, "catch_up": made_up_for(s["why"], s["date"])})
         selling.add(sym)
 
     for sym, pos in sorted(state["positions"].items()):
