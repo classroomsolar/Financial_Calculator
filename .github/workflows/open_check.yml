@@ -30,7 +30,7 @@ jobs:
   check:
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && contains(github.event.workflow_run.display_title, 'mode morning'))      # the same words as in the group above
     runs-on: ubuntu-latest
-    timeout-minutes: 150         # a list may come at 08:00, 80 minutes before the check; then up to 40 minutes of asking again
+    timeout-minutes: 170         # a list may come at 07:35, 105 minutes before the check; then up to 40 minutes of asking again
     permissions:
       contents: write            # only for the one-file commit to main (see the guard in the step)
     steps:

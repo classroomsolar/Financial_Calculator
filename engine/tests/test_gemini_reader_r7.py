@@ -88,7 +88,8 @@ return {ok: s.papers.map(p => p.status), firstLook: g.findIndex(c => c.flagLook)
 """ % (busy, GITHUB))
     assert r["ok"] == ["READ"] * 5 and r["state"] == "DONE" and r["timers"] == 0, r
     assert r["firstLook"] == r["lastRead"] + 1 and r["most"] <= 18 and r["used"] == r["sent"], r
-    assert r["looks"] >= (12 if "%" not in busy else 1) and r["n"] == 1, r
+    # the facts go once more when the looks that the page called missing are all done (last audit 1, LA09-8)
+    assert (r["looks"], r["n"]) == (12, 2) if "%" not in busy else (r["looks"] >= 1 and r["n"] == 1), r
     if busy == "false":
         assert r["stop"] <= "10:20" and r["last"] <= "11:00"      # the facts leave at 10:20 at the latest, the rest is asked after
 
@@ -236,7 +237,8 @@ def test_g357_pages_after_it_that_cannot_be_read_are_named(tmp_path):
     assert r[0]["unread"] == [[1, 6, False], [13, 24, False], [25, 30, False]] and r[0]["status"] == "PARTIAL"
     assert r[0]["log"]["pages_total"] == 30 and r[0]["log"]["pages_not_reached"] == [*range(1, 7), *range(13, 31)]
     assert r[1]["unread"] == [[1, 6, False], [7, 12, True]] and r[1]["status"] == "FAILED"       # nobody knows how long the file is: said
-    assert r[2]["unread"] == [[1, 6, False], [13, 24, False], [25, 30, False]]                   # the budget ends: still named
+    # the budget ends: still named. Pages 13-24 are read since the later pages do not wait for a block that was answered badly twice (LA09-1)
+    assert r[2]["unread"] == [[1, 6, False], [25, 30, False]]
 
 
 @pytest.mark.parametrize("pages,asked,read", [(12, ["1-12", "1-6", "7-12", "13-24"], range(7, 13)), (5, ["1-12", "1-6", "7-12"], [])])

@@ -10,7 +10,7 @@
 #                      (fill at the next open). Skips itself when an evening run already succeeded on the same store
 #                      (same data_asof), e.g. after the 22:00 IST market-data backup slot that found nothing to do.
 #   workflow_dispatch  inputs mode, trigger (manual | reader | timer | retry) and attempt (1 | 2):
-#                      * trigger reader runs only on an NSE session day morning_from-15:30 IST (05-12), like timer and retry.
+#                      * trigger reader runs only on an NSE session day reader_start-15:30 IST (05-12, LA09-13), timer and retry morning_from-15:30.
 #                      * trigger manual (default; Jay) or reader (gemini-import after publishing the newspaper facts, D36;
 #                        more than once when a paper comes late): never skips because of an earlier run.
 #                      * trigger timer: the OUTSIDE TIMER (batch O, D41: Google Apps Script in Jay's Google account,

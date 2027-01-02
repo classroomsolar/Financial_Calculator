@@ -547,4 +547,4 @@ def test_d12_the_title_shows_the_flag_also_without_a_company():
 def test_d1_d9_the_reader_script_is_r10_or_newer():
     gs = (REPO / "tools" / "apps_script" / "gemini_reader.gs").read_text(encoding="utf-8")
     assert int(re.search(r"var SCRIPT_VERSION = 'R(\d+) ", gs).group(1)) >= 10
-    assert gs.count("schemaRefused_(s, r, useSchema, ") == 5          # its definition, the block (twice) and both second looks
+    assert gs.count("schemaRefused_(s, r, useSchema, ") == 4          # its definition, the block and both second looks

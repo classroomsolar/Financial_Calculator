@@ -103,7 +103,8 @@ def test_timer_weekly_on_a_weekday_skips_and_manual_weekly_keeps_the_list():
     ("morning", T("2026-12-14", 8, 0), True),         # D215: on the site by 09:00
     ("morning", T("2026-12-14", 15, 30), True),
     ("morning", T("2026-12-14", 15, 31), False),      # G095: after the close the list is kept
-    ("morning", T("2026-12-14", 7, 59), False),       # G095: before morning_from it is kept too
+    ("morning", T("2026-12-14", 7, 29), False),       # G095: before the reader can have sent facts it is kept too
+    ("morning", T("2026-12-14", 7, 47), True),        # last audit 1, LA09-13: all papers were in Drive at 07:30
     ("evening", T("2026-12-10", 19, 30), True),       # Thursday evening: Friday is a session (G029 must not block)
     ("evening", T("2026-12-24", 19, 30), False),      # Thursday before the listed Friday holiday 25 Dec: long weekend
     ("evening", T("2026-12-25", 11, 30), False),      # the listed holiday 25 Dec joins the weekend

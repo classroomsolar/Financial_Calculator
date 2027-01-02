@@ -7,7 +7,7 @@
 # news-facts schema (mode gemini_script, every item labelled reader gemini), resolves names to NSE symbols, runs the
 # copy check, keeps Gemini red flags SUSPECTED (D96) and publishes to branch news-facts:
 #   (since GR-4)              -> <date>/facts_<date>.json (the edition), then the morning run (trigger reader) -
-#                               only on an NSE session day from morning_from (website/data/day_times.json, D215) to
+#                               only on an NSE session day from reader_start (website/data/day_times.json, D215, LA09-13) to
 #                               13:30 IST (G273). The facts can come more than once a morning: at first_facts what is
 #                               read so far, and again when a paper is finished later; each time the list is made again
 # Never a PDF or page text: the runner only ever sees facts and own-words summaries.

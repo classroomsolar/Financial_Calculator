@@ -168,7 +168,8 @@ def test_the_job_starts_the_check_again_on_the_newest_list():
     for name in ("early", "old"):
         t = day_times.load(name=name)
         assert t["open_check"] < t["open_check_until"] == dt.time(10, 0)
-    minutes = 60 * (10 - day_times.T["morning_from"].hour) - day_times.T["morning_from"].minute
+    from ops.schedule_guard import READER_RUN_FROM
+    minutes = 60 * (10 - READER_RUN_FROM.hour) - READER_RUN_FROM.minute
     assert minutes + 15 <= int(re.search(r"timeout-minutes: (\d+)", WF).group(1))
 
 

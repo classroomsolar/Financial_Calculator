@@ -31,7 +31,7 @@ through the same gate, so two triggers for one slot do the work once (the second
                Jay's manual dispatch always runs. A manual evening dispatch in market hours runs but prints
                publish_latest=false: daily_run.yml then keeps latest.json (never replaces the morning list).
   daily-run    workflow_dispatch  input trigger: manual (Jay, default) and reader (gemini-import, after the
-                                newspaper facts, D36; only morning_from-15:30 on a session, 05-12) never skip because of an earlier run; timer = the outside timer (gated like the cron of its
+                                newspaper facts, D36; only reader_start-15:30 on a session, 05-12, LA09-13) never skip because of an earlier run; timer = the outside timer (gated like the cron of its
                                 slot); retry = the automatic retry of a failed morning run (O.2, input attempt; gated
                                 like the morning backup, so it never repeats a morning run that already succeeded).
 
@@ -116,6 +116,10 @@ MD_TRIGGERS = ("manual", "timer")
 MAX_ATTEMPTS = 2                       # O.2: a failed morning run is retried once (attempt 2 never retries)
 
 MORNING_COUNTS_FROM = T["morning_from"]   # IST; see module docstring
+# LA09-13: the run that brings the newspaper facts may make the list as soon as the reader can send some (reader_start; in the old set
+# morning_from). Everything else keeps morning_from: the price jobs, and what counts as "today's list is out", so the timer's run at `backup`
+# still makes a fresh one with the filings and headlines that came after such an early list.
+READER_RUN_FROM = min(T["reader_start"], T["morning_from"])
 MORNING_CRON_FROM = T["cron_from"]      # a GitHub cron never builds the list before the newspaper facts were due (08-1)
 MORNING_BACKUP_UNTIL = dt.time(15, 30)  # the close: a backup slot delivered later than this skips
 RUN_NAME_RE = re.compile(r"\bmode (morning|evening|weekly)\b")
@@ -257,16 +261,16 @@ def morning_already_ran(runs, now: dt.datetime, current_run_id=None) -> tuple[bo
     return False, f"no successful morning run since {start.isoformat(timespec='minutes')}"
 
 
-def morning_slot_out_of_window(now: dt.datetime, cron: bool = False) -> str | None:
+def morning_slot_out_of_window(now: dt.datetime, cron: bool = False, reader: bool = False) -> str | None:
     """The backup slot is only worth running on its own market day: from morning_from to the close
     (15:30 IST). GitHub can deliver a cron slot many hours late (on 9 Dec 2026 the 10:45 IST slot arrived at
     00:28 IST the next day and published a "morning" file for a day whose papers nobody had read yet). Outside
     the window the slot skips: after the close the evening run publishes the next file, and the next morning has
     its own reader run and its own backup slot. This needs no API, so it is checked before the fail-open path.
     cron = a GitHub schedule (08-1): its window starts at cron_from (never before the reader) and it never runs on a
-    Saturday or Sunday, where a slot of the day before can arrive."""
+    Saturday or Sunday, where a slot of the day before can arrive. reader = the run that brings newspaper facts (READER_RUN_FROM)."""
     t = now.astimezone(IST)
-    start = MORNING_CRON_FROM if cron else MORNING_COUNTS_FROM
+    start = MORNING_CRON_FROM if cron else READER_RUN_FROM if reader else MORNING_COUNTS_FROM
     if start <= t.time() <= MORNING_BACKUP_UNTIL and not (cron and t.weekday() >= 5):
         return None
     return (f"the morning backup slot was delivered at {t.isoformat(timespec='minutes')}, outside its window "
@@ -387,7 +391,7 @@ def daily_gate(event, schedule, input_mode, run_id, runs, store_commit_time, now
                     + ": latest.json is NOT replaced (AUD-A-03)", **extra}
     if mode == "morning" and trig != "manual":
         # 05-12 / G273: the second lock (gemini_import.morning_dispatch is the first). A morning run writes the paper ledger.
-        lock = morning_slot_out_of_window(now) or (None if _is_session_day(now.astimezone(IST).date(), _holiday_set()) else
+        lock = morning_slot_out_of_window(now, reader=trig == "reader") or (None if _is_session_day(now.astimezone(IST).date(), _holiday_set()) else
                                                    f"{now.astimezone(IST):%Y-%m-%d} is not an NSE session day")
         if lock:
             return {"mode": mode, "run": False, "reason": f"SKIP: {trig} morning run: {lock} (05-12)", **extra}
@@ -489,7 +493,7 @@ def publish_check(mode: str, now: dt.datetime, holidays=None, live_status=None, 
     """AUD-B-04 / G029 / G095 (checked by daily_run.yml's commit step at COMMIT time; fails closed there).
     "Re-run failed jobs" re-uses the gate job's outputs (publish_latest=true from the evening), so the rules are asked
     again with the clock of the commit:
-      * morning list: publishes only from morning_from to 15:30 IST on an NSE session day; at any other time (after the
+      * morning list: publishes only from READER_RUN_FROM (07:30 in the early set) to 15:30 IST on an NSE session day; at any other time (after the
         close, before the open, a weekend or holiday) the live list is kept (G095, D62).
       * any list: never on an older close than the live list's (05-12; a run on the last verified store, G272).
       * evening / weekly list: never inside market hours (AUD-B-04); never from the close of the week's last
@@ -505,13 +509,15 @@ def publish_check(mode: str, now: dt.datetime, holidays=None, live_status=None, 
     hol = _holiday_set(holidays)
     t = now.astimezone(IST)
     inside = market_hours_now(t, hol)
+    if mode == "morning" and not inside and _is_session_day(t.date(), hol) and READER_RUN_FROM <= t.time() < MARKET_GUARD_FROM:
+        inside = "before morning_from, with newspaper facts"           # LA09-13: only the reader's run gets this far (daily_gate)
     if live_close and new_close and str(new_close)[:10] < str(live_close)[:10]:
         return {"publish": False, "reason": f"{mode} commit: the new list is on an older close ({str(new_close)[:10]}) than the "
                                             f"live one ({str(live_close)[:10]}): kept (05-12)"}
     if mode == "morning":
         if inside:
             return {"publish": True, "reason": "morning list: publishes in its own hours by design"}
-        return {"publish": False, "reason": f"morning commit at {t:%Y-%m-%d %H:%M} IST is outside {MARKET_GUARD_FROM:%H:%M}-"
+        return {"publish": False, "reason": f"morning commit at {t:%Y-%m-%d %H:%M} IST is outside {READER_RUN_FROM:%H:%M}-"
                                             f"{MARKET_GUARD_UNTIL:%H:%M} on an NSE session day: latest.json kept (G095, D62)"}
     if inside:
         return {"publish": False, "reason": f"{mode} commit {inside}: latest.json kept (AUD-B-04); re-run after "

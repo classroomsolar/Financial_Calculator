@@ -318,7 +318,7 @@ const m = manifest(e), docs = {}; m.papers.forEach(p => { docs[p.facts_file_id] 
     cfg = json.loads((REPO / "engine" / "config" / "news_reader.json").read_text(encoding="utf-8"))
     code, rep, doc = gi.convert(r["m"], r["docs"], "2026-12-31", cfg, now=dt.datetime(2026, 12, 31, 8, 30, tzinfo=IST))
     got = {p["paper"]: (p["status"], p["pages_read"], p["pages_total"]) for p in doc["papers"]}
-    assert code == 0 and got["BS"] == got["FE"] == ("READ", 24, 24) and rep["errors"] == [] and rep["script_version"].startswith("R14 ")
+    assert code == 0 and got["BS"] == got["FE"] == ("READ", 24, 24) and rep["errors"] == [] and rep["script_version"].startswith("R15 ")
 
 
 # ---------------------------------------------------------------- P12-3: one more try for the prices before the list

@@ -16,7 +16,7 @@ import run_daily
 import validate_latest_json as V
 from decision import case_against, live_quotes
 from decision import todays_list as tl
-from ops import day_times, open_check as oc
+from ops import day_times, open_check as oc, schedule_guard as g
 
 EARLY = dt.datetime(2026, 12, 7, 8, 40, tzinfo=H.IST)            # Monday, a weekly-check morning list from before the open
 OPEN = dt.datetime(2026, 12, 7, 9, 20, 30, tzinfo=H.IST)
@@ -131,7 +131,7 @@ def test_the_job_starts_from_every_morning_run_and_only_on_the_newest_main():
     assert "git fetch -q origin main && git checkout -q --detach FETCH_HEAD" in WF and "--force" not in WF and "push -f" not in WF
     assert re.search(r"cancel-in-progress: true", WF) and "website/data/latest\\.json$" in WF
     longest = (day_times.T["open_check"].hour * 60 + day_times.T["open_check"].minute) - (
-        day_times.T["morning_from"].hour * 60 + day_times.T["morning_from"].minute)
+        g.READER_RUN_FROM.hour * 60 + g.READER_RUN_FROM.minute)
     assert longest + 15 <= int(re.search(r"timeout-minutes: (\d+)", WF).group(1))
     for name in ("early", "old"):
         assert dt.time(9, 15) < day_times.load(name=name)["open_check"] < dt.time(9, 30)

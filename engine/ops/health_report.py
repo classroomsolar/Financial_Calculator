@@ -260,6 +260,9 @@ def unread_note(what: str) -> str:
     return f"{what} could not be read from GitHub in 3 tries: not checked this time; the next health run checks it (08-13)"
 
 
+LOOK_RE = re.compile(r"second look for red flags: (\d+) of (\d+) parts done")          # news/gemini_import.LOOK_MISSING (a test keeps both equal)
+
+
 def main_papers_read(latest, now: dt.datetime) -> dict:
     """D261: the papers the morning waits for (day_times.json wait_for: BS and FE) in the last list of the day, from `final_list` on. In Drive
     but not read in full = a named warning with its pages; on 31 Dec 2026 FE had no page read and the check said OK. Not in Drive = it
@@ -278,6 +281,9 @@ def main_papers_read(latest, now: dt.datetime) -> dict:
             out["not_read"].append(code)
             out["notes"].append(f"WARNING {name} of {now.date()} was in Drive but not read in full: {read} of {total or 'an unknown number of'} pages"
                                 + (f" ({str(p['note'])[:200]})" if p.get("note") else ""))
+        elif look := LOOK_RE.search(str(p.get("note") or "")):          # last audit 1, LA09-8: read in full, but not looked at twice
+            out["notes"].append(f"the second look for red flags in {name} of {now.date()} was left out in part ({look[1]} of {look[2]} parts done), because "
+                                "Gemini was busy or the time was over: the list may miss a red flag of this paper")
     return out
 
 
