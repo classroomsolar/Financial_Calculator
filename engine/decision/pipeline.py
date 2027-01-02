@@ -1070,7 +1070,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     if q_note and q_note.get("code") and q_note.get("text"):
         fresh_notes.append({"code": str(q_note["code"]), "text": str(q_note["text"])[:400]})
         notes.append(f"{q_note['code']}: {q_note['text']}")
-    exp_rows = expiry.report(asof, costs=costs)
+    exp_rows = expiry.report(asof, costs=costs, quality=status.get("quality_lists"))
     status["constants_expiry"] = expiry.summary(exp_rows, asof)
     for r in exp_rows:
         if not r["expired"] or r["family"] == "holiday_list":

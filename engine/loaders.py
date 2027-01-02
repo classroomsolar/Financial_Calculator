@@ -70,8 +70,9 @@ def load_red_flags(path, now: dt.datetime, max_age_hours: float) -> tuple[dict, 
     for it in doc.get("items") or []:
         try:
             t = dt.datetime.fromisoformat(it["published_ist"])
-            if t.tzinfo is None or not all(it.get(k) for k in ("title", "link", "source", "type")) \
-                    or not str(it["link"]).startswith("https://"):
+            # no link = one the engine took out on purpose (redfeed.clean_doc): the event counts, news[] shows only rows with a link
+            if t.tzinfo is None or not all(it.get(k) for k in ("title", "source", "type")) \
+                    or (it["link"] is not None and not str(it["link"]).startswith("https://")):
                 raise ValueError
         except (KeyError, TypeError, ValueError):
             bad += 1
@@ -82,6 +83,8 @@ def load_red_flags(path, now: dt.datetime, max_age_hours: float) -> tuple[dict, 
             unmapped.add(typ)
         if sym:
             by_sym.setdefault(sym, []).append({"type": typ})
+        if it["link"] is None:
+            continue
         news.append({k: it[k] for k in ("title", "link", "source", "published_ist")} |
                     {"symbol": sym or None, "type": typ,
                      **({"summary": it["summary"]} if it.get("summary") else {})})

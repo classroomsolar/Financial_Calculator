@@ -282,5 +282,5 @@ def test_unknown_quality_source_is_an_error():
 
 def test_model_json_selects_lists_mode_and_library_default_stays_legacy():
     model = json.loads((ENGINE / "config" / "model.json").read_text(encoding="utf-8"))
-    assert model["quality_source"] == "nse_quality_lists"
+    assert model["quality_source"] in ("nse_quality_lists", "own_score")             # the switch of point 6
     assert scoring.DEFAULTS["quality_source"] == "fundamentals"

@@ -24,7 +24,8 @@ from sources import net  # noqa: E402
 
 DAILY = (ENGINE.parent / ".github" / "workflows" / "daily_run.yml").read_text(encoding="utf-8")
 QUIET_RSS = ("<?xml version='1.0'?><rss version='2.0'><channel><title>SYNTHETIC</title>"
-             "<item><title>SYNTHETIC notice</title><link>{link}</link><pubDate>01 Oct 2026 10:00:00 +0530</pubDate></item></channel></rss>")
+             "<item><title>SYNTHETIC notice</title><link>https://www.sebi.gov.in/x</link><pubDate>01 Oct 2026 10:00:00 +0530</pubDate></item></channel></rss>")
+QUIET_RBI = '<li class="results__row"><p class="card__date">October 01, 2026</p><a class="card__title" href="/press-releases/synthetic-notice-1">SYNTHETIC notice</a></li>'
 QUIET_IBBI = ("<table><tr><th>Type of PA</th><th>Date of Announcement</th><th>Last date of Submission</th>"
               "<th>Name of Corporate Debtor</th><th>Name of Applicant</th><th>Name of Insolvency Professional</th>"
               "<th>Public Announcement</th><th>Remarks</th></tr>"
@@ -34,8 +35,7 @@ QUIET_IBBI = ("<table><tr><th>Type of PA</th><th>Date of Announcement</th><th>La
 
 def rolled_on(url):
     """The publishers' feeds some days later: they answer, but the old items are no longer listed."""
-    host = "https://www.sebi.gov.in/x" if "sebi.gov.in" in url else "https://www.rbi.org.in/x"
-    return 200, {}, QUIET_IBBI if "ibbi.gov.in" in url else QUIET_RSS.replace("{link}", host)
+    return 200, {}, QUIET_IBBI if "ibbi.gov.in" in url else QUIET_RBI if "rbi.org.in" in url else QUIET_RSS
 
 
 def all_down(url):

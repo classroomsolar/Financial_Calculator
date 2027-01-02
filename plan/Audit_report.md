@@ -1812,9 +1812,33 @@ From here on the fixes go by subject, not part by part (Project doc `claude/last
 
 **Limits.** (1) The stop-losses of a lot from before a demerger are off until he writes `cost_basis_checked=yes` into its row (My money, "Download as holdings.csv"); on a phone that is a hassle. A button for it is proposed for Block 7. (2) Not known: whether Groww lowers the average price after a demerger. Where it does, the old answer was right, and the Wait asks for a check that ends well. (3) How NSE names a merger of shares in its list is not known; without a factor the share waits for the check by hand. (4) A second jump in a file dated after it is covered by an older "yes" when the note was carried over to that file. (5) The website has no list of holidays, so after the close it says "before the next market day", not which day.
 
+### 19.7 Block 4: what must run without Claude (fixed 2 Jan 2027)
+
+10 findings of Parts 04, 07 and 08 (4 high, 4 medium, 2 low), all real: run on `main` `88717650` first, as tests that fail there; and one fault that came from outside on 1 Jan 2027. LA12-8 of the block was fixed with Part 12 (19.3). Design choices: D271. Tests: `engine/tests/test_last_audit_1_block_4.py` (26; all fail on the old code).
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| RBI's list | high (new, not from the audit) | RBI's new website: no press release read since 1 Jan 2027, 03:27 IST, and no mail said so | fixed: the new list is read, back to the last stored release |
+| LA08-1 | high | The way back to the old times: 4 start tests red, so no list at all | fixed |
+| LA08-2 | high | The pause switch stopped the whole chain; the last list stayed with its Buys | fixed; the switch stands in the runbook now |
+| LA08-3 | high | SEBI, RBI and IBBI without an answer: "Nothing is broken today" | fixed: one = an amber line, all three = red |
+| LA07-1 | high | A stock NSE removed was a Buy again after one evening without a download | fixed |
+| LA04-2 | medium | The hand route of the index files dropped the nine long files and ended at a red check | fixed |
+| LA08-4 | medium | The quality lists had no end date, so no mail could come | fixed, and a line after five weeks without a download |
+| LA08-6 | medium (behind the switch) | The own score turned 4 start tests red | fixed |
+| LA08-7 | low | A change of the times looked like an old timer script | fixed |
+| LA08-8 | low | An optional renewal would have made every day red from 1 Feb 2027 on | fixed: amber, four weeks |
+| LA08-10 | low | The health check could write another branch's view into the live record | fixed; the same guard for `probe-sources`, `web-articles` and `redflag-probe` |
+
+**Where the reports were not followed, or more was done.** (1) **LA08-1** proposed that the tests load a set by its name one by one. 45 tests were red in the whole suite, so the name is given once for all of them, in `engine/tests/conftest.py`; the same for the pause and the own score in `decision_helpers.py`. What the old set does is still tested under its own name. (2) **LA07-1** asked to keep the names; they are also compared with the committed file, so a stock that the reviewed file has taken out is not blocked for ever. (3) **LA04-2**: a corrected old number can make a long file disagree with the new 5-year file. Every reader then leaves the long file out (D110 (9)); the run says which one. (4) **RBI**: the links of the new website end in numbers without an order, so the check for numbers never read is gone; reading back to the last stored release takes its place. The first read goes back 30 days and fills the six releases of 28 and 29 Dec that no run had seen. Three of the 50 rows of 2 Jan had no page of their own (two no link at all, one a PDF only): they are read too, with the address of the list, and every row of the page is counted, so a row that cannot be read shows in the status.
+
+**Old and new code.** (1) **List of Mon 4 Jan 2027, 08:40, on the stored data, for the 500 and for all companies with the own score:** the same ranks, Buys, Sells, Watch rows and red flags. Different: RBI is read ("not checked today at RBI" is gone), its 154 releases of the last 30 days count, RBI rows have no link and no time of day. KTKBANK (not one of the 500) has RBI's penalty of 1 Jan as a second proof; NSE's filing of 2 Jan had it already. (2) **All 157 stored RBI releases with and without their text:** the same companies, events and levels; the title is enough. (3) **Switches:** the start step of the daily run (421 tests) with the old times, the pause, the own score and all companies: 4, 4, 4 and 0 red before, none now. (4) **The whole suite with the old times and with the pause:** 3 tests asked for the early set and 10 for a model that is not paused, all outside the start step. They name what they mean now as well (`conftest.py` reads the live `model.json` as not paused), and were run again with each switch: all pass.
+
+**Limits.** (1) RBI's page was read from GitHub on 2 Jan 2027 (HTTP 200, 2 to 7 seconds a page), and the program's own reader was run on what came; the first real read by the program is the first start of `filings-fetch` after the merge. If RBI changes the page, the read fails and the amber line says so the same day. (2) A release that RBI dates more than one day back is not seen. (3) The whole suite was not run with the own score or with all companies; those two switches belong to Last Batch 6. (4) That the site on Vercel shows what is on `main` is still looked at by nobody (Part 08, question d (3)).
+
 ### 19.8 Block 5: newspaper reader and importer (fixed 2 Jan 2027)
 
-12 findings (2 high, 3 medium, 7 low), 11 of Part 09 and one of Part 08, all real: their examples were run on `main` `e3fcd688` first, as tests that fail there. Design choices: D272. Tests: `engine/tests/test_last_audit_1_block_5.py` (53; 48 fail on the old code, the others guard what must stay). Section 19.7 is kept for Block 4.
+12 findings (2 high, 3 medium, 7 low), 11 of Part 09 and one of Part 08, all real: their examples were run on `main` `e3fcd688` first, as tests that fail there. Design choices: D272. Tests: `engine/tests/test_last_audit_1_block_5.py` (53; 48 fail on the old code, the others guard what must stay).
 
 | ID | Severity | What was wrong | Result |
 |---|---|---|---|

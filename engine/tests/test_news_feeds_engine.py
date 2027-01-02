@@ -101,7 +101,8 @@ def test_as45_a_bad_news_link_drops_the_item_never_the_list_or_the_red_flag(base
     st = doc["pipeline_status"]["sources"]
     assert st["news_feeds"]["status"] == "ok" and st["news_feeds"]["rows_left_out"] == 1
     assert "1 headline(s) left out" in st["news_feeds"]["error"]
-    assert st["red_flags_loader"]["cleaned"]["links_removed"] == 2           # the flag's own link and its evidence link
+    before = baseline["pipeline_status"]["sources"]["red_flags_loader"]["cleaned"]["links_removed"]      # RBI's inner pages
+    assert st["red_flags_loader"]["cleaned"]["links_removed"] == before + 2          # the flag's own link and its evidence link
     # the flag itself stays and still blocks the buy; only its link is gone
     row = next(r for r in doc["red_flags"] if r["symbol"] == buy and r["type"] == "auditor_resignation")
     assert row["level"] == "SUSPECTED" and row["link"] is None and row["evidence"][0].get("link") is None

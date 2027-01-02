@@ -417,7 +417,8 @@ def test_each_step_of_the_notes_can_be_reached(tmp_path):
              "renew by 31 Mar 2027: ppf_rate", f"morning list of {day} not published; {day} is a weekday of 2028, which the VERIFIED NSE holiday list does not cover: it may be an unlisted holiday",
              "2028: the NSE holiday list for this year is not in engine/config/nse_holidays.json", "timer slot reader_alert (2027-01-04)", f"reader {day}: NO_PAPERS",
              hr.unread_note("tags"), f"NSE filings of {day} read until 08:10 IST", f"WARNING Financial Express of {day} was in Drive but not read in full: 0 of 30 pages",
-             f"the second look for red flags in Business Standard of {day} was left out in part (0 of 2 parts done)", "75% of the included allowance is used"]
+             f"the second look for red flags in Business Standard of {day} was left out in part (0 of 2 parts done)", "the official list of RBI did not answer",
+             "optional: fund_charges ends soon", "QUALITY_LISTS_NOT_RENEWED: five weeks", "75% of the included allowance is used"]
     got = hs_step(tmp_path, notes)
     n = got.pop()[0]
     assert sorted(i for i, _ in got) == list(range(n)), got

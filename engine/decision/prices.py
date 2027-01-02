@@ -241,7 +241,7 @@ def universe_status_entry(u) -> dict:
         return {"status": "disabled", "error": "the market_data job has not written a universe status yet",
                 "asof": None}
     names = ""
-    if u["status"] == "changed":
+    if u["status"] in ("changed", "stale"):
         names = "".join(f"; {k} " + ", ".join(str(x) for x in (u.get(k) or [])[:10])
                         for k in ("added", "removed") if u.get(k))
     return {"status": "ok" if u["status"] == "ok" else "stale",
@@ -254,14 +254,14 @@ def universe_status_entry(u) -> dict:
 
 
 def universe_removed(u) -> dict:
-    """G141 (B2-3): {symbol: date} of the stocks NSE's fresh Nifty 500 list no longer has, while the store's universe
-    status (manifest `universe`, constituents.universe_status) is 'changed' - no new BUY for them until the reviewed
-    universe file is merged. date = the day of the check. A removed list shorter than removed_count (a manifest that
-    named only some of them) cannot say which stocks left: the key None is added, which blocks every new BUY (fail
-    closed) until the next market_data run writes the full list. Any other status -> {} (DATA-06: a warning only)."""
-    if not isinstance(u, dict) or u.get("status") != "changed":
+    """G141 (B2-3): {symbol: date} of the stocks NSE's fresh Nifty 500 list no longer has, by the store's universe
+    status (manifest `universe`, constituents.universe_status), 'changed' or 'stale' - no new BUY for them until the reviewed
+    universe file is merged; an evening without a download takes nothing back (last audit 1, LA07-1). date = the day NSE's
+    list was read. A removed list shorter than removed_count (a manifest that named only some of them) cannot say which
+    stocks left: the key None is added, which blocks every new BUY (fail closed) until the next market_data run writes the full list. Any other status -> {} (DATA-06: a warning only)."""
+    if not isinstance(u, dict) or u.get("status") not in ("changed", "stale"):
         return {}
-    day = str(u.get("checked_at_ist") or u.get("last_ok_fetch_ist") or "")[:10] or None
+    day = str(u.get("last_ok_fetch_ist") or u.get("checked_at_ist") or "")[:10] or None
     names = [str(x).strip().upper() for x in u.get("removed") or [] if str(x).strip()]
     out = {s: day for s in names}
     try:

@@ -2381,6 +2381,11 @@ does not).
 * **New in the reader:** `askModel_`, `freshModels_`, `markBad_`, `refusal_`, `modelRefused_`, `cutRefused_`, `modelMail_`, `unreadStep_`; Script Property `MODEL_MAIL` (written by the script: the models Jay was told about); `red_flag_look` for each paper in the day manifest.
 * **New in the engine:** `newsfeed.older_call`, `gemini_import._carry_checks`, `schedule_guard.READER_RUN_FROM`; `checks_kept_from_before` in the run report. `latest.json` keeps its shape.
 
+### 3A.83 Last Audit 1, Block 4: what must run without Claude, 2 Jan 2027 (D271)
+
+* **What:** RBI's new website; LA08-1 to LA08-4, LA08-6 to LA08-8, LA08-10, LA07-1 and LA04-2 fixed; table, limits and the comparison with the old code: `plan/Audit_report.md` 19.7. Files: `engine/redflags/sources.py`, `archive.py`, `rules.py`, `probe.py`, `engine/config/redflag_sources.json`, `engine/decision/redfeed.py`, `prices.py`, `engine/loaders.py`, `engine/universe/constituents.py`, `engine/benchmarks.py`, `engine/ops/health_report.py`, `expiry.py`, `branch_push.py`, `tools/apps_script/health_summary.gs` (HS7), five workflow files, `README.md` 5.2, and the tests' `conftest.py` and `decision_helpers.py`.
+* **New:** format `rbi_html` and `page_url` of a source, `sources._read_pages`, `archive.read_since`, `branch_push.copy_of`; `benchmarks.py renew`; `health_report.official_lists_check` (check `official_lists`), note `QUALITY_LISTS_NOT_RENEWED`; `expiry.report(quality=...)`. Gone: `archive.never_read`, `number_in_link`. `latest.json` keeps its shape.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

@@ -19,7 +19,7 @@
 # date, still one request per calendar year, into NEW files <key>_long.csv; `validate --start` reports the first date
 # niftyindices really serves as published_from; the commit step then runs `merge-long`, which ADDS the long files
 # to the committed manifest next to the 5-year files (never overwrites; common dates must agree within 0.01%,
-# D110 (9)). Empty `start` = exactly the 5-year route above.
+# D110 (9)). Empty `start` = the 5-year route above; its commit step runs `renew`, which keeps every long file (LA04-2).
 #
 # MB-1 (18 Dec 2026): input `only` (with `start`) fetches exactly the named TRI series - e.g. the Nifty500 Multifactor
 # MQVLv 50 TRI (G051 rest, PLAN-2; engine/benchmarks.py PROBE_ONLY_SERIES) - and merge-long adds just that file. Input
@@ -234,7 +234,10 @@ jobs:
               --validation validate.txt --run-id "$GITHUB_RUN_ID" || { echo "::error::merge-long refused"; exit 1; }
             cp "/tmp/bm/out/$LOG" engine/config/benchmarks/
           else
-            cp /tmp/bm/out/*.csv /tmp/bm/out/manifest.json /tmp/bm/out/probe_log.json engine/config/benchmarks/
+            # last audit 1 (LA04-2): the nine long files and their record stay (exit 5 = refused, nothing written)
+            python /tmp/engine_now/benchmarks.py renew --stored engine/config/benchmarks --fetched /tmp/bm/out | tee -a fetch.txt
+            [ "${PIPESTATUS[0]}" = 0 ] || { echo "::error::renew refused"; exit 1; }
+            cp /tmp/bm/out/probe_log.json engine/config/benchmarks/
           fi
           git add engine/config/benchmarks
           if [ -n "$(git diff --cached --name-only | grep -v '^engine/config/benchmarks/')" ]; then echo "::error::refused: files outside engine/config/benchmarks/ staged"; exit 1; fi

@@ -340,11 +340,11 @@ def official_http(now: dt.datetime, fail=()):
             "<description>SYNTHETIC test item</description>"
             "<link>https://www.sebi.gov.in/enforcement/orders/synthetic-co-099.html</link>"
             f"<pubDate>{rfc}</pubDate></item></channel></rss>")
-    rbi = ("<?xml version='1.0'?><rss version='2.0'><channel><title>SYNTHETIC</title>"
-           "<item><title>RBI imposes monetary penalty on Synthetic Lender 105 Limited</title>"
-           "<description>SYNTHETIC test item</description>"
-           "<link>https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=99999</link>"
-           f"<pubDate>{day.strftime('%a, %d %b %Y')} 11:00:00</pubDate></item></channel></rss>")
+    # RBI's list goes on for years: the read stops at a release older than it needs, so there is one
+    rbi = "".join(f"<li class='results__row'><span class='card__date'>{d:%B %d, %Y}</span>"
+                  f"<a class='card__title' href='/press-releases/synthetic-{n}'>{t}</a></li>" for n, d, t in (
+        (2, day, "RBI imposes monetary penalty on Synthetic Lender 105 Limited"),
+        (1, day - dt.timedelta(days=60), "SYNTHETIC Money Market Operations")))
     ibbi = ("<table><tr><th>Type of PA</th><th>Date of Announcement</th><th>Last date of Submission</th>"
             "<th>Name of Corporate Debtor</th><th>Name of Applicant</th><th>Name of Insolvency Professional</th>"
             "<th>Public Announcement</th><th>Remarks</th></tr>"

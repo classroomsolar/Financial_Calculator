@@ -185,19 +185,13 @@ def test_a_failed_last_check_stops_the_job(tmp_path):
     assert r.returncode == 1 and (tmp_path / "run.txt").read_text() == "FAIL\n"
 
 
-# ---------------------------------------------------------------- P1-12: RBI's list holds only 10 releases
+# ---------------------------------------------------------------- P1-12: RBI's list is read on every filings slot too (how far back: Block 4)
 CFG = json.loads((ROOT / "engine/config/redflag_sources.json").read_text(encoding="utf-8"))
 
 
 def _rbi(n, hour=17):
     return {"source": "rbi_press_releases", "source_name": "RBI", "title": f"SYNTHETIC release {n}", "raw_text": "", "date_only": False,
             "link": f"https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid={n}", "published_ist": f"2026-12-28T{hour:02d}:00:00+05:30"}
-
-
-def test_a_release_no_read_has_seen_is_named():
-    got = archive.never_read([_rbi(n) for n in (64256, 64257, 64262, 64263)], CFG)
-    assert got == {"rbi_press_releases": [64258, 64259, 64260, 64261]}
-    assert archive.never_read([_rbi(64256), _rbi(64257)], CFG) == {"rbi_press_releases": []} and archive.never_read([], CFG) == {}
 
 
 def test_two_writers_of_the_archive_lose_nothing(tmp_path):

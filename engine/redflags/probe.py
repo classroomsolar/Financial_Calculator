@@ -76,9 +76,9 @@ def try_parse(body: str, cfg: dict) -> dict:
 
 def sample_text(body: str, cfg: dict) -> str:
     """A small sample of the reply for building test fixtures, without personal data:
-    PAN-like codes, e-mail addresses and HTML comments are removed. For the IBBI page only the parsed
+    PAN-like codes, e-mail addresses and HTML comments are removed. For the two web pages (IBBI, RBI) only the parsed
     company rows are kept (applicant and insolvency-professional names and addresses are dropped)."""
-    if cfg.get("format") == "ibbi_html":
+    if cfg.get("format") in ("ibbi_html", "rbi_html"):
         try:
             items, _ = sources.parse(body, cfg)
         except sources.ReaderError:

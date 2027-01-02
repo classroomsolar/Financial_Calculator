@@ -220,9 +220,10 @@ def universe_status(committed, fresh, previous: dict | None = None, now=None) ->
       ok       the fresh list has exactly the committed symbols;
       changed  it differs: "+n -m" (added = in the fresh list only; removed = in the committed file only);
       stale    no usable fresh list this run (fetch failed, bad file): the last successful fetch date is kept
-               from the previous status, so the age of the check is visible.
+               from the previous status, so the age of the check is visible. What that fetch found stays too, as far
+               as the committed file has not taken it over since: a stock NSE removed stays blocked (last audit 1, LA07-1).
     The engine keeps using the committed, reviewed file; since G141 (B2-3) a stock in `removed` (complete list) gets
-    no new BUY while the status is 'changed' (engine/decision/prices.universe_removed)."""
+    no new BUY, in 'changed' and in 'stale' (engine/decision/prices.universe_removed)."""
     now = (now or dt.datetime.now(IST)).astimezone(IST).isoformat(timespec="seconds")
     prev = previous if isinstance(previous, dict) else {}
     out = {"status": "stale", "detail": None, "checked_at_ist": now, "committed_symbols": None, "fresh_symbols": None,
@@ -233,7 +234,13 @@ def universe_status(committed, fresh, previous: dict | None = None, now=None) ->
         out["committed_symbols"] = len(have)
     except (OSError, ConstituentError, UnicodeDecodeError, KeyError, IndexError) as e:
         out["detail"] = f"committed universe file not readable ({type(e).__name__})"
-        return out
+        return {**out, **{k: prev[k] for k in ("added", "removed", "added_count", "removed_count") if k in prev}}
+    here = set(have)
+    for k, left in (("added", lambda s: s not in here), ("removed", lambda s: s in here)):
+        named = [str(s).strip().upper() for s in prev.get(k) or [] if str(s).strip()]
+        out[k] = [s for s in named if left(s)]
+        # names the status before could not hold are counted on
+        out[f"{k}_count"] = len(out[k]) + max(0, int(prev.get(f"{k}_count") or 0) - len(named))
     f = Path(fresh) if fresh else None
     if f is None or not f.exists():
         out["detail"] = ("no fresh niftyindices list this run; last successful fetch "

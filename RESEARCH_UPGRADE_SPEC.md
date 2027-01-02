@@ -109,7 +109,7 @@ headlines only (D214); a headline red flag is SUSPECTED only (D32).
 | Index and quality-list constituents | niftyindices.com constituent CSVs, dated snapshots with manifest | Yes [Verified] |
 | Past index membership | NSE Indices reconstitution press releases (`engine/index_history.py`) | Yes |
 | Fundamentals (ROE, ROCE, OCF, D/E, PE history), promoter pledge | None free and official (section 2.0); the quality half uses the quality lists instead (D3); a pledge rise acts only as a red flag (D12, D20) | No |
-| Company filings / red flags | NSE filings RSS (`engine/news/filings_build.py`), SEBI RSS, RBI press releases RSS, IBBI public announcements, all read by GitHub jobs | Yes [Verified, section 14] |
+| Company filings / red flags | NSE filings RSS (`engine/news/filings_build.py`), SEBI RSS, RBI's list of press releases, IBBI public announcements, all read by GitHub jobs | Yes [Verified, section 14] |
 | Newspapers | Jay's PDFs in Drive, read by the Gemini reader in his own Apps Script -> facts on `news-facts` | Not a GitHub source (facts only) |
 | News headlines | the feeds in `engine/config/news_feeds.json` | Yes [Verified: probe 9 Dec 2026] |
 | MF NAV and NAV history | AMFI `NAVAll.txt`; MFapi.in `/mf/{code}` as fallback and history | Yes |

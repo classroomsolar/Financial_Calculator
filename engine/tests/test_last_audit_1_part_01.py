@@ -335,9 +335,10 @@ def test_a_list_that_stands_still():
                 heads = ("Type of PA", "Date of Announcement", "Last date of Submission", "Name of Corporate Debtor", "Name of Applicant", "Name of Insolvency Professional", "Public Announcement", "Remarks")
                 body = ("<table><tr>" + "".join(f"<th>{h}</th>" for h in heads) + f"</tr><tr><td>Public Announcement</td><td>{day:%d-%m-%Y}</td><td></td><td>Z Limited</td><td></td><td></td>"
                         '<td><a href="/uploads/1.pdf">v</a></td><td></td></tr></table>')
+            elif s["format"] == "rbi_html":
+                body = "".join(f'<li class="results__row"><p class="card__date">{d:%B %d, %Y}</p><a class="card__title" href="/press-releases/money-{n}">Money</a></li>' for n, d in enumerate((day, day - dt.timedelta(days=40))))
             else:
-                link = "https://www.sebi.gov.in/enforcement/orders/a.html" if "sebi" in s["id"] else "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=1"
-                body = f"<rss><channel><item><title>Money</title><link>{link}</link><pubDate>{day:%a, %d %b %Y %H:%M:%S}</pubDate></item></channel></rss>"
+                body = f"<rss><channel><item><title>Money</title><link>https://www.sebi.gov.in/enforcement/orders/a.html</link><pubDate>{day:%a, %d %b %Y %H:%M:%S}</pubDate></item></channel></rss>"
             items, st = sources.read_source(s, http=lambda u, body=body: (200, {}, body), now=now)
             assert items and st["status"] == "ok", (s["id"], st)
             assert bool(st["error"]) is still, (s["id"], age, st["error"])

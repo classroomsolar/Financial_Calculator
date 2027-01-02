@@ -1,7 +1,7 @@
 """Daily archive of the official red-flag items (audit 9 Dec 2026, OPS-10). Stdlib only, no network.
 
 Why: D20 sets a 30-day lookback, but the official feeds show an item only for a short time (SEBI RSS: 30 items,
-about 4 business days; RBI press releases: 10 items, about 2 days; IBBI: the current page). The engine read only
+about 4 business days; IBBI: the current page; RBI's list until 31 Dec 2026: 10 items, about 2 days). The engine read only
 the live feed, so an official flag stopped blocking buys - or stopped being a CONFIRMED sell - as soon as the
 publisher's feed rolled on, days instead of 30.
 
@@ -32,6 +32,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -54,7 +55,7 @@ DAY_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 PAN_RE = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9])")   # as in latest21 / the validator
 PAN_MARK = "panremoved"
 MAX_ITEMS_PER_DAY = 2000          # a day file larger than this is not a regulator's feed: rejected
-NOTE = ("Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public "
+NOTE = ("Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases, IBBI public "
         "announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the "
         "engine each run. Research labels only; no orders.")
 
@@ -86,6 +87,8 @@ def _public_link(link: str) -> str:
 
 
 def item_key(it: dict) -> str:
+    if it.get("source") == "rbi_press_releases":      # one release has two addresses, RBI's old website and the one of 1 Jan 2027
+        return f"{it['source']}|{str(it.get('published_ist'))[:10]}|{re.sub(r'[^a-z0-9]+', ' ', str(it.get('title')).casefold()).strip()}"
     return f"{it.get('source')}|{without_pan(it.get('link'))}|{it.get('title')}"
 
 
@@ -204,16 +207,21 @@ def combine(live: list[dict], archived: list[dict], cfg: dict) -> tuple[list[dic
     return list(live) + extra, len(extra)
 
 
-def never_read(items: list[dict], cfg: dict) -> dict[str, list[int]]:
-    """audit 1 (P1-12): {source id: numbers between the first and the last known one that no read has seen}, for a source that numbers
-    its items (number_in_link). Its list is short, so on a busy day some fall out between two reads."""
+def _own_page(link: str, src: dict) -> bool:
+    """Is this the address of an item on the list that is read today (RBI's old addresses are not)?"""
+    return (urlsplit(link or "").path + "/").startswith(urlsplit(src["url"]).path + "/")
+
+
+def read_since(items: list[dict], now: dt.datetime, cfg: dict) -> dict[str, dt.date]:
+    """last audit 1, Block 4 (in place of the check of RBI's numbers, audit 1 P1-12): {source id: the day back to which a list in pages must
+    be read, so that no item falls between two reads}: the day before the newest stored one; the whole lookback window when none is stored.
+    Items with the addresses of before do not count: that list held only ten, and some were never read."""
+    floor = now.astimezone(IST).date() - dt.timedelta(days=int(cfg.get("lookback_days", 30)))
     out = {}
     for s in cfg.get("sources", []):
-        if not s.get("enabled") or not s.get("number_in_link"):
-            continue
-        known = {int(m[1]) for i in items if i.get("source") == s["id"] and (m := re.search(s["number_in_link"], i.get("link") or ""))}
-        if known:
-            out[s["id"]] = [n for n in range(min(known), max(known)) if n not in known]
+        if s.get("enabled") and s.get("page_url"):
+            days = [dt.date.fromisoformat(_day_of(i)) for i in items if i.get("source") == s["id"] and _own_page(i.get("link"), s)]
+            out[s["id"]] = max(floor, max(days) - dt.timedelta(days=1)) if days else floor
     return out
 
 
@@ -323,7 +331,11 @@ def main(argv=None, *, http=None) -> int:
     runs = {}
     if a.cmd == "read":
         src = next(s for s in cfg["sources"] if s["id"] == a.source)
-        items, st = rf_sources.read_source(src, http=http)
+        with tempfile.TemporaryDirectory() as t:              # what is stored says how far back to read
+            root = branch_push.copy_of(branch_push.remote_of("ARCHIVE_REMOTE"), BRANCH, t)
+            stored = load_window(root, now, float(cfg.get("lookback_days", 30)), cfg)[0]
+        since = read_since(stored, now, cfg).get(a.source) if root else None
+        items, st = rf_sources.read_source(src, http=http, now=now, since=since)
         print(f"{a.source}: {st['status']}, {len(items)} items" + (f" ({st['error']})" if st.get("error") else ""))
         if st["status"] != "ok":
             return 1

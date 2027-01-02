@@ -522,6 +522,12 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
                               + (f" (route {route_name} expected)" if route_name else "" if route_on else
                                  " (no filings route is expected today: nse_filings_feeds.json route_expected)")))
 
+    # 5b. last audit 1 (LA08-3): the other red-flag sources
+    checks["official_lists"], text, o_notes = official_lists_check(latest, today)
+    if text:
+        problems.append(_prob("OPERATIONAL", "official_lists", text))
+    notes.extend(o_notes)
+
     # 6. the published file
     counts = t.get("counts") or {}
     checks["latest"] = {"generated_at_ist": (latest or {}).get("generated_at_ist") if isinstance(latest, dict) else None,
@@ -554,7 +560,7 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     # latest.json still lists it as expired); the current year's list missing or past its date is an amber note
     # (sessions are then confirmed from the NSE MCP data alone, O.3).
     ce = ps.get("constants_expiry") or {}
-    expired, holiday = [], []
+    expired, holiday, optional = [], [], []
     for x in ce.get("expired") or []:
         k = str(x.get("key") if isinstance(x, dict) else x)
         fam = x.get("family") if isinstance(x, dict) else None
@@ -563,13 +569,19 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
             if not (hy and hy.group(1) and int(hy.group(1)) < today.year):
                 holiday.append(k)
             continue
+        if fam == OPTIONAL_FAMILY:
+            optional.append((k, str(x.get("since") or "")))
+            continue
         expired.append(k)
     hol_missing = ce.get("holiday_list_missing")
-    checks["constants"] = {"expired": expired, "next_end": ce.get("next_end"),
+    checks["constants"] = {"expired": expired + [k for k, _ in optional], "next_end": ce.get("next_end"),
                            "holiday_list": hol_missing or (f"out of date: {', '.join(holiday)}" if holiday else "ok")}
     for k in expired:
         problems.append(_prob("OPERATIONAL", "constants", f"CONSTANT_OUT_OF_DATE_{k.upper()}: a hand-kept constant "
                                                           "is past its date and blocks the numbers it feeds"))
+    for k, since in optional:            # LA08-8: two weeks, then the page alone says it
+        if since and (today - dt.date.fromisoformat(since)).days <= max(CONSTANT_WARN_DAYS):
+            notes.append(f"optional: {k} ended on {since}; only the line on fund fees is blank")
     if hol_missing:
         notes.append(f"{hol_missing}: the NSE holiday list for this year is not in engine/config/nse_holidays.json; "
                      "sessions are confirmed from the NSE MCP data alone. Add it from NSE's own circular.")
@@ -712,11 +724,46 @@ def own_prices_check(asof: dict, expected: dt.date, today: dt.date, holidays: se
     return out, notes
 
 
+def _sources(latest) -> dict:
+    """pipeline_status.sources of latest.json, {} when it is not there."""
+    return ((latest.get("pipeline_status") or {}).get("sources") or {}) if isinstance(latest, dict) else {}
+
+
+OFFICIAL_LISTS = {"red_flags_sebi_rss": "SEBI", "red_flags_rbi_press_releases": "RBI", "red_flags_ibbi_public_announcements": "IBBI"}
+
+
+def official_lists_check(latest, today: dt.date) -> tuple[dict, str | None, list[str]]:
+    """Last audit 1, LA08-3: did SEBI, RBI, IBBI and the headline feeds answer for the list of today? -> (check, problem text, notes). One
+    that did not answer, or not in full, is a note with its name; all three together are a problem: rule S7 leaves Buy open as long as a
+    paper was read, and an order of a regulator would then be seen by nobody."""
+    if str((latest or {}).get("generated_at_ist") or "")[:10] != today.isoformat():
+        return {"state": "NO_LIST_TODAY"}, None, []
+    src = _sources(latest)
+    rows = {n: src[k] for k, n in OFFICIAL_LISTS.items() if isinstance(src.get(k), dict) and src[k].get("status") != "disabled"}
+    down = [n for n, r in rows.items() if r.get("status") != "ok"]
+    part = {n: str(r["error"])[:160] for n, r in rows.items() if r.get("status") == "ok" and r.get("error")}
+    heads = src.get("news_feeds") or {}
+    no_heads = heads.get("status") == "failed"
+    notes, problem = [], None
+    if down and len(down) == len(rows):
+        problem = (f"none of the official lists ({', '.join(down)}) answered for the list of {today}: an order of a regulator since the last "
+                   "good read is not on it")
+    else:
+        notes += [f"the official list of {n} did not answer for the list of {today} ({str(rows[n].get('error'))[:160]}): a new order of {n} is not on it"
+                  for n in down]
+    notes += [f"the official list of {n} was read only in part for the list of {today}: {why}" for n, why in part.items()]
+    if no_heads:
+        notes.append(f"no headline feed answered for the list of {today}: a red flag that only a news website has is not on it")
+    return {"state": "PROBLEM" if problem else "AMBER" if notes else "OK", "down": down, "in_part": sorted(part), "headlines": not no_heads}, problem, notes
+
+
+QUALITY_OLD_DAYS = 35            # five weekly downloads in a row that did not work
+
+
 def quality_snapshot_check(latest) -> tuple[dict, list[str]]:
     """SW-2 (G040): -> ({"state": OK | AMBER, "pending_review", "unreviewed"}, notes) from latest.json
     pipeline_status.sources.quality_lists (pending_review / unreviewed, written by the engine's select_snapshot)."""
-    q = (((latest or {}).get("pipeline_status") or {}).get("sources") or {}).get("quality_lists") \
-        if isinstance(latest, dict) else None
+    q = _sources(latest).get("quality_lists")
     q = q if isinstance(q, dict) else {}
     pend = q.get("pending_review") if isinstance(q.get("pending_review"), dict) else None
     unrev = q.get("unreviewed") is True
@@ -728,8 +775,14 @@ def quality_snapshot_check(latest) -> tuple[dict, list[str]]:
         notes.append(f"NEW_QUALITY_SNAPSHOT_PENDING_REVIEW: {pend.get('snapshot')} (effective "
                      f"{pend.get('effective_from')}) waits for review (merging its copy PR, ST8-4); the reviewed "
                      "snapshot stays in use until then, or for 7 days (D163)")
-    return {"state": "AMBER" if (pend or unrev) else "OK", "pending_review": (pend or {}).get("snapshot"),
-            "unreviewed": unrev}, notes
+    # last audit 1, LA08-4: the weekly download says in its own log only that it failed; five months later the Buys would stop
+    seen, made = str(q.get("verified_on") or q.get("snapshot") or "")[:10], _ts((latest or {}).get("generated_at_ist")) if q else None
+    old = (made.astimezone(IST).date() - dt.date.fromisoformat(seen)).days if seen and made else 0
+    if old > QUALITY_OLD_DAYS:
+        notes.append(f"QUALITY_LISTS_NOT_RENEWED: the last good download of NSE's quality lists is of {seen}, {old} days ago; seven months "
+                     "after it no share has a rank and there is no Buy")
+    return {"state": "AMBER" if notes else "OK", "pending_review": (pend or {}).get("snapshot"),
+            "unreviewed": unrev, "last_download": seen or None}, notes
 
 
 def streak_check(latest) -> tuple[dict, list[str]]:
@@ -813,11 +866,13 @@ def demerger_flags(latest, holidays: set) -> dict:
 
 # ---------------------------------------------------------------- 08-12: a hand-kept constant that is about to end
 CONSTANT_WARN_DAYS = (14, 3)                 # Jay is mailed once at each of these many days before the end date
+OPTIONAL_FAMILY = "fund_charges"             # last audit 1, LA08-8: Jay may leave it alone (README.md 5.2 part C), so it never turns a day red
 
 
 def constants_ending(rows, today: dt.date) -> tuple[list[dict], list[str]]:
     """(problems, notes) for the constants of engine/ops/expiry.py report() whose last day is at most 14 days away: one
-    problem per end date, naming its keys. The NSE holiday list is only a note (B4-7), while next year's is missing."""
+    problem per end date, naming its keys. The NSE holiday list is only a note (B4-7), while next year's is missing, and so are
+    the optional fund charges (LA08-8)."""
     ends: dict[str, list] = {}
     keys, notes = {str(x.get("key")) for x in rows or []}, []
     for x in rows or []:
@@ -825,7 +880,9 @@ def constants_ending(rows, today: dt.date) -> tuple[list[dict], list[str]]:
             continue
         if not 0 <= (dt.date.fromisoformat(x["end"]) - today).days <= max(CONSTANT_WARN_DAYS):
             continue
-        if x.get("family") != "holiday_list":
+        if x.get("family") == OPTIONAL_FAMILY:
+            notes.append(f"optional: {x['key']} ends on {x['end']}; after that day only the line on fund fees is blank")
+        elif x.get("family") != "holiday_list":
             ends.setdefault(x["end"], []).append(x)
         elif f"nse_holidays_{int(x['end'][:4]) + 1}" not in keys:
             notes.append(f"the NSE holiday list for {int(x['end'][:4]) + 1} is not in engine/config/nse_holidays.json yet; "
@@ -1204,6 +1261,9 @@ TIMER_SLOTS = (
     ("filings_night", "filings_fetch.yml", "trigger timer", "weekday", (21, 10), (21, 50)),        # 08-2 / 10-1, D159
     ("filings_late", "filings_fetch.yml", "trigger timer", "weekday", (22, 55), (23, 55)),        # 23:45 with the script of 2 Jan 2027, 23:15 before it
 )
+# The times of these come from day_times.json, which may have changed since an earlier day (LA08-7): such a day only has to have the run.
+# On the day itself the window counts.
+DAY_TIME_SLOTS = frozenset({"morning_backup", "health_check", "reader_alert"})
 TIMER_LOOKBACK_DAYS = 3          # Monday morning still sees Friday's late slots; older occurrences are NOT_RECENT
 TIMER_PROJECT = "MarketMind timer"
 
@@ -1230,6 +1290,9 @@ def timer_slots_check(now: dt.datetime, runs: list[dict]) -> tuple[dict, list[st
             end = dt.datetime.combine(d, dt.time(h2, m2), IST)
             if _slot_day(days, d) and end <= now:
                 break
+        if back and slot in DAY_TIME_SLOTS:
+            (h1, m1), (h2, m2) = (0, 0), (23, 59)
+            start, end = dt.datetime.combine(d, dt.time(0, 0), IST), dt.datetime.combine(d, dt.time(23, 59, 59), IST)
         row = {"slot": slot, "workflow": wf, "date": d.isoformat(), "window_ist": f"{h1:02d}:{m1:02d}-{h2:02d}:{m2:02d}",
                "state": "NOT_RECENT", "run_id": None}
         if back <= TIMER_LOOKBACK_DAYS:
@@ -1586,14 +1649,15 @@ def main(argv=None) -> int:
     if a.own_closes and a.own_navs:
         docs = {"closes": read_json(a.own_closes), "navs": read_json(a.own_navs)}
         own = {k: d.get("asof") if isinstance(d, dict) else None for k, d in docs.items()}
+    latest = read_json(a.latest)
     rec = build(now, expected=expected, holidays=hol, logs=daily_logs(a.daily_log),
                 runs=reader_runs(read_text(a.news_facts_runs)), manifest=manifest,
-                md_subject=subject, latest=read_json(a.latest),
+                md_subject=subject, latest=latest,
                 run_status=read_json(a.run_status), tags=tags, trigger=a.trigger,
                 filings=filings_runs(read_text(a.filings_runs)), reader_switch=load_reader_switch(a.reader_config),
                 filings_route=load_filings_route(a.filings_config),
                 list_years=years, session_note=note, index_dates=index_dates, actions_minutes=minutes,
-                timer_runs=timer_runs, timer_reason=timer_reason, constants=expiry.report(now.date()),
+                timer_runs=timer_runs, timer_reason=timer_reason, constants=expiry.report(now.date(), quality=_sources(latest).get("quality_lists")),
                 unread=unread, own_prices=own, part2=(read_json(a.part2) or {}) if a.part2 else None)
     return _finish(a, now, rec)
 

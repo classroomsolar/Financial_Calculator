@@ -24,7 +24,7 @@ def _official_items():
     items = []
     for name, sid in (("sebi_rss_2026-12-07.xml", "sebi_rss"), ("ibbi_public_announcements_2026-12-07.html",
                                                                   "ibbi_public_announcements"),
-                      ("rbi_press_releases_2026-12-07.xml", "rbi_press_releases")):
+                      ("rbi_press_releases_2026-12-07.html", "rbi_press_releases")):
         items += sources.parse((FIX / name).read_text(encoding="utf-8"), SRC[sid])[0]
     return items
 
@@ -136,7 +136,7 @@ def test_empty_inputs_still_give_a_loadable_file(tmp_path):
 
 def test_run_cli_end_to_end_with_recorded_replies(tmp_path, monkeypatch):
     bodies = {SRC["sebi_rss"]["url"]: (FIX / "sebi_rss_2026-12-07.xml").read_text(encoding="utf-8"),
-              SRC["rbi_press_releases"]["url"]: (FIX / "rbi_press_releases_2026-12-07.xml").read_text(encoding="utf-8"),
+              SRC["rbi_press_releases"]["url"]: (FIX / "rbi_press_releases_2026-12-07.html").read_text(encoding="utf-8"),
               SRC["ibbi_public_announcements"]["url"]:
                   (FIX / "ibbi_public_announcements_2026-12-07.html").read_text(encoding="utf-8")}
     facts = tmp_path / "facts.json"
