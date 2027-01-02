@@ -321,8 +321,8 @@ def test_recorded_ibbi_table_through_rules():
     assert r["unresolved"][0]["reason"] == "subject not in universe"           # private company, not listed
 
 
-def test_recorded_rbi_feed_through_rules():
-    r = run(official_items=_parsed("rbi_press_releases_2026-12-07.xml", "rbi_press_releases"))
+def test_recorded_rbi_releases_through_rules():
+    r = run(official_items=_parsed("rbi_press_releases_2026-12-07.html", "rbi_press_releases"))
     assert r["groups"] == []
     assert len(r["unresolved"]) == 1 and "sebi_or_regulator_order" in r["unresolved"][0]["types"]   # co-op bank
     assert any("market operation" in i["reason"] for i in r["ignored"])

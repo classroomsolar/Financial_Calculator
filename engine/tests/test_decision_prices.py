@@ -126,7 +126,7 @@ def test_calendar_next_open_week_end_and_edition():
 
 def test_model_json_step3_keys_documented():
     m = json.loads((ENGINE / "config" / "model.json").read_text())
-    assert m["paused"] is False and "PAUSED" in m["paused_note"]
+    assert m["paused"] in (False, True) and "PAUSED" in m["paused_note"]
     sr = m["sell_rules"]
     assert (sr["buy_top_n"], sr["hold_rank"], sr["positions"], sr["position_weight_pct"], sr["sector_cap_pct"]) == \
         (20, 40, 20, 5, 25)

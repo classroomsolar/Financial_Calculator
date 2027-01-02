@@ -53,7 +53,8 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    date, number, rule. Missing data shows as missing.
 3. Allowed data sources for CI and the daily job: only those listed in AD10/AD13 and D32 (NSE
    official MCP endpoint, AMFI NAVAll, MFapi.in, niftyindices.com lists and benchmarks, facts on
-   branches `news-facts` and `filings-facts`, SEBI RSS, RBI press releases RSS, IBBI public
+   branches `news-facts` and `filings-facts`, SEBI RSS, RBI's list of press releases
+   (`www.rbi.org.in/press-releases` since its new website of 1 Jan 2027, D271; its RSS before), IBBI public
    announcements, the RBI scheduled-banks page, the headline feeds in
    `engine/config/news_feeds.json` (since 1 Jan 2027 also GDELT's free index of headlines, D261: its use is allowed to everybody who names it with a link), read in the morning and evening runs and at every start of `filings_fetch.yml`, seven days a week (D268); and, since GR-2 (D95, D100), Jay's Gemini facts files and day manifest shared
    view-only by link, downloaded only through `drive.google.com/uc?export=download&id=` by

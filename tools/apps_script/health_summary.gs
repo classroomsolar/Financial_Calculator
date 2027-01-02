@@ -38,7 +38,7 @@
 // All times in this file are IST.
 // ===================================================================================================================================
 
-var HS_VERSION = 'HS6 2027-01-02';
+var HS_VERSION = 'HS7 2027-01-02';
 var HS_TZ = 'Asia/Kolkata';
 var HS_RAW = 'https://raw.githubusercontent.com/classroomsolar/financial_calculator/';
 var HS_ACTIONS = 'https://github.com/classroomsolar/financial_calculator/actions';
@@ -76,6 +76,8 @@ var HS_WORDS = {
     'Nothing for that day any more. If today\'s list is out, all is well again; if not, start daily-run, mode morning.'],
   nse_filings: ['The company filings from NSE were not read in full today, so a red flag from a filing may be missing on the list.',
     'Nothing to press: they are read again in the evening and tomorrow morning. Before you buy a stock today, look at its announcements on nseindia.com.'],
+  official_lists: ['Not one of the official lists (SEBI, RBI, IBBI) answered for today\'s list. An order of a regulator since the last good read is not on it.',
+    'Before you buy a stock today, look at its announcements on nseindia.com. Nothing to press: the lists are read again at the next run.'],
   latest: ['The website\'s data file cannot be read, so the site has no valid list.',
     'GitHub app -> Actions -> the last daily-run -> Re-run all jobs. Buy nothing from the site until the list is back.'],
   weekly_ranks: ['The ranks of the last weekly check are not in the list. A share of yours that should be sold by rank shows as Wait.',
@@ -107,6 +109,9 @@ var HS_NOTES = [
   [/read until /, 'Nothing to press: the filings are read again in the evening.'],
   [/was in Drive but not read in full/, 'Nothing more from the reader today. By hand it still works before 13:30 IST: runbook 5.2 part B, step 3.'],
   [/second look for red flags/, 'Nothing to press. Before you buy a stock today, look at its announcements on nseindia.com.'],
+  [/^the official list of |^no headline feed/, 'Nothing to press: it is read again at the next run. Before you buy a stock today, look at its announcements on nseindia.com.'],
+  [/^optional: /, 'Nothing has to be done. If you want that line on the page: runbook 5.2 part C, Fund charges.'],
+  [/QUALITY_LISTS_NOT_RENEWED/, 'Not urgent, but do not leave it for months: runbook 5.2 part C, Quality lists.'],
   [/included allowance/, 'Nothing while the repo is public: GitHub does not charge for it.']
 ];
 

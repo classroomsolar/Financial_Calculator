@@ -37,6 +37,13 @@ def push_on_top(remote: str, branch: str, change, *, message: str, bot: str, tri
     raise RuntimeError(f"branch {branch} not pushed after {tries} tries: {re.sub(r'//[^@/]*@', '//', last[0])[:200]}")
 
 
+def copy_of(remote: str, branch: str, folder) -> Path | None:
+    """The newest state of a branch in folder/b, only to read it. None when it cannot be had."""
+    b = Path(folder) / "b"
+    r = subprocess.run(["git", "clone", "-q", "--depth", "1", "--branch", branch, remote, str(b)], capture_output=True, text=True)
+    return b if r.returncode == 0 else None
+
+
 def remote_of(env: str) -> str:
     """The address to push to: the variable `env` (tests), else TOKEN and GITHUB_REPOSITORY of the workflow."""
     if os.environ.get(env):

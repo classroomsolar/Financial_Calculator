@@ -461,9 +461,9 @@ def test_probe_workflow_has_an_opt_in_start_input():
     code = "\n".join(ln for ln in WF_PROBE.split("\njobs:")[1].splitlines() if not ln.lstrip().startswith("#"))
     assert "${{ inputs.start }}" not in code.replace("START: ${{ inputs.start }}", "")   # reaches the shell as env only
     assert '--start "$START"' in code and "merge-long" in code
-    # empty start = today's route: the 5-year fetch, validate and copy are still there
+    # empty start = the 5-year fetch, validate and renew (the long files stay, LA04-2)
     assert "python engine/benchmarks.py fetch --out /tmp/bm/out --discovery /tmp/bm/discovery.json" in code
-    assert "cp /tmp/bm/out/*.csv /tmp/bm/out/manifest.json /tmp/bm/out/probe_log.json engine/config/benchmarks/" in code
+    assert "benchmarks.py renew --stored engine/config/benchmarks --fetched /tmp/bm/out" in code and "/tmp/bm/out/*.csv" not in code
     assert "schedule:" not in WF_PROBE
 
 

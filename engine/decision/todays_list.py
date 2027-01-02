@@ -148,7 +148,7 @@ HARD_RULES = [
     "RED_FLAG: no SUSPECTED or CONFIRMED red flag on the stock (D20).",
     "DATA: no price-gap (S4), stale-price, corporate-action or other data gate; no missing model input.",
     "DEMERGER: no unadjusted demerger under review (S12).",
-    "UNIVERSE: on the list of companies this model follows; where that is the Nifty 500, also still in NSE's fresh list while the universe status is 'changed' (G141, "
+    "UNIVERSE: on the list of companies this model follows; where that is the Nifty 500, also still in the last list read from NSE Indices (G141, "
     "UNIVERSE_REMOVED_PENDING_REVIEW until the reviewed universe file is merged).",
     "ALGO_EXIT: no algo EXIT signal of a strategy that passed its screen on the stock today (decision 25).",
     "NOT_GOOD_ENOUGH: none of the six points that take a Buy away - results or a board meeting on the day of the close or within 5 sessions after it, price "

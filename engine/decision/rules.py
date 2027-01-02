@@ -41,7 +41,7 @@ Signals use the close of the signal session T (data_asof); every action executes
              ordered", no second order; its slot counts as free (01-5)
   WATCH D20  a held or top-20 stock with a SUSPECTED red flag (blocks buys, never a sale)
   WATCH D21  a top-20 BUY candidate blocked by the sector cap, or one NSE's fresh Nifty 500 list no longer has while
-             the universe status is 'changed' (G141: blocked_by UNIVERSE_REMOVED_PENDING_REVIEW, until the reviewed
+             the universe status is 'changed' or 'stale' (G141, LA07-1: blocked_by UNIVERSE_REMOVED_PENDING_REVIEW, until the reviewed
              universe file is merged)
   WATCH D22e at the weekly check only (once per holding per week; ST7-8, G035): a held model stock with no SELL / TRIM
              whose net gain if sold at the close - after the buy and sell charges and tax on the gross gain - is at or
@@ -864,7 +864,7 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
 
     held_after = {s for s in state["positions"] if s not in selling}
     pend_buys = [o for o in state["pending"] if o["side"] == "BUY"]
-    # G141 (B2-3): stocks NSE's fresh Nifty 500 list no longer has (universe status 'changed'; prices.universe_removed;
+    # G141 (B2-3): stocks NSE's fresh Nifty 500 list no longer has (prices.universe_removed;
     # the key None = the removed list was not complete, so every stock) or whose row carries the pipeline's reason
     removed = ctx.get("universe_removed") or {}
 
@@ -891,8 +891,8 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
             emit(sym, "WATCH", "D21", f"Rank {r['rank']} but " + ("NSE's fresh Nifty 500 list changed and the removed "
                  "stocks are not all named" if whole else f"it left the Nifty 500 in NSE's list of {day}")
                  + " - review: no new buy until the reviewed universe file is merged.",
-                 [_ev("DATA", f"Universe status 'changed' (niftyindices Nifty 500 list checked {day}) against the "
-                              "committed engine/config/universe/nifty500.csv.", src, asof),
+                 [_ev("DATA", f"niftyindices Nifty 500 list read {day}, against the committed "
+                              "engine/config/universe/nifty500.csv.", src, asof),
                   _ev("RULE", "The model's universe is the Nifty 500 (D12, AD11): a stock NSE has removed gets no new "
                               "BUY until the reviewed config change merges; a held stock keeps its sell rules (G141).",
                       src, asof)], blocked=["UNIVERSE_REMOVED_PENDING_REVIEW"])

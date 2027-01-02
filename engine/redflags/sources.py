@@ -7,14 +7,16 @@ Every reader returns normalised items:
    "category": str | None, "subject": str | None}
 
 Formats handled with the standard library only:
-  rss       RSS 2.0 (and Atom) via xml.etree - SEBI, RBI, NSE filings RSS
+  rss       RSS 2.0 (and Atom) via xml.etree - SEBI, NSE filings RSS
   ibbi_html the IBBI public-announcement table via html.parser
+  rbi_html  the list on RBI's website of 1 Jan 2027, page by page (last audit 1, Block 4)
 
 Recorded shapes (7 Dec 2026, from the publishers' own feeds):
   SEBI  pubDate "04 Dec, 2026 +0530" (date only); some links carry a doubled
         "https://www.sebi.gov.in/https://www.sebi.gov.in/..." prefix, which is repaired.
-  RBI   pubDate "Mon, 07 Dec 2026 11:40:00" (no zone -> read as IST, VERIFY);
-        title and description in CDATA; the file starts with a byte-order mark.
+  RBI   date "January 01, 2027" above each title (date only), links "/press-releases/<words>-<number>"; the
+        number follows no order; some rows link to a PDF only, or to nothing. Its RSS feed (until 31 Dec 2026) leads to
+        the home page since the new website.
   IBBI  date "04-12-2026" (dd-mm-yyyy, date only); PDF links like "https://ibbi.gov.in//uploads/...".
 
 A reader never raises for one bad item: the item is skipped and counted in the status.
@@ -80,6 +82,9 @@ def parse_date(text: str, naive_is_ist: bool = True) -> tuple[dt.datetime, bool]
     if m:
         d, mo, y = map(int, m.groups())
         return dt.datetime(y, mo, d, tzinfo=IST), True
+    m = re.fullmatch(r"([A-Za-z]{3,9}) (\d{1,2}), (\d{4})", s)               # RBI's list: "January 01, 2027"
+    if m and m[1][:3].lower() in MONTHS:
+        return dt.datetime(int(m[3]), MONTHS[m[1][:3].lower()], int(m[2]), tzinfo=IST), True
     m = re.fullmatch(r"(?:[A-Za-z]{3},\s*)?(\d{1,2})[ -]([A-Za-z]{3})[a-z]*,?[ -](\d{4})"
                      r"(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?\s*(GMT|UTC|IST|[+-]\d{4})?", s)
     if m:
@@ -282,7 +287,77 @@ def parse_ibbi_html(body: str, cfg: dict) -> tuple[list[dict], dict]:
     return items, counts
 
 
-PARSERS = {"rss": parse_rss, "ibbi_html": parse_ibbi_html}
+LONG_DATE = re.compile(r"[A-Z][a-z]{2,8} \d{1,2}, \d{4}")
+VOID_TAGS = frozenset("area base br col embed hr img input link meta source track wbr".split())
+
+
+class _ReleaseParser(HTMLParser):
+    """RBI's list: one <li class="results__row"> for each release, with its date (class card__date) and its title (class card__title). The
+    title is a link to the page of the release, or to a PDF, or no link at all (3 of the 50 rows of 2 Jan 2027). What the page holds only for
+    screen readers (class sr-only) repeats the title in other words and is left out, and so is the size of a file (card__file-note)."""
+    PARTS = {"card__date": "date", "card__title": "title"}
+    SKIP = {"sr-only", "card__file-note"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.rows, self._open = [], []          # _open: [tag, what it is] of every element of the row that is open
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        classes = (a.get("class") or "").split()
+        if tag == "li" and "results__row" in classes:
+            self.rows.append({"date": "", "title": "", "href": None})
+            self._open = []
+        elif not self.rows or tag in VOID_TAGS:
+            return
+        part = "skip" if self.SKIP & set(classes) else next((self.PARTS[c] for c in classes if c in self.PARTS), None)
+        self._open.append([tag, part])
+        if tag == "a" and a.get("href") and any(p == "title" for _t, p in self._open):
+            self.rows[-1]["href"] = a["href"]
+
+    def handle_endtag(self, tag):
+        at = next((n for n in range(len(self._open) - 1, -1, -1) if self._open[n][0] == tag), None)
+        if at is not None:
+            del self._open[at:]
+
+    def handle_data(self, data):
+        parts = [p for _t, p in self._open if p]
+        if parts and "skip" not in parts:
+            self.rows[-1][parts[-1]] += data
+
+
+def parse_rbi_html(body: str, cfg: dict) -> tuple[list[dict], dict]:
+    """One page of RBI's list of press releases -> (items, counts), in the order of the page. It gives a title and a date, no text. Every row
+    is counted: one that cannot be read shows in the status. A release without a usable address of its own gets the address of the list."""
+    p = _ReleaseParser()
+    p.feed(body or "")
+    if not p.rows:
+        raise ReaderError("no press release found on RBI's list (page changed?)")
+    counts = {"items_total": len(p.rows), "bad_date": 0, "bad_link": 0, "no_title": 0}
+    items, hosts = [], cfg.get("allowed_hosts", [])
+    for row in p.rows:
+        title = plain_text(row["title"])
+        if not title:
+            counts["no_title"] += 1
+            continue
+        try:
+            when, date_only = parse_date(row["date"].strip() if LONG_DATE.fullmatch(row["date"].strip()) else "", True)
+        except ValueError:
+            counts["bad_date"] += 1
+            continue
+        link = clean_link(cfg["url"].partition("?")[0], hosts)
+        try:
+            link = clean_link(urljoin(cfg["url"], row["href"] or link), hosts)
+        except ValueError:
+            pass
+        items.append({
+            "source": cfg["id"], "source_name": cfg.get("name", cfg["id"]), "source_kind": cfg.get("kind", "official"),
+            "title": short(title, TITLE_MAX), "link": link, "published_ist": when.isoformat(),
+            "date_only": date_only, "raw_text": "", "category": None, "subject": None})
+    return items, counts
+
+
+PARSERS = {"rss": parse_rss, "ibbi_html": parse_ibbi_html, "rbi_html": parse_rbi_html}
 
 
 def parse(body: str, cfg: dict) -> tuple[list[dict], dict]:
@@ -293,17 +368,48 @@ def parse(body: str, cfg: dict) -> tuple[list[dict], dict]:
 
 
 # ---------- fetching ----------
-def read_source(cfg: dict, *, http=None, clock=time.monotonic, now: dt.datetime | None = None) -> tuple[list[dict], dict]:
-    """Fetch and parse one configured source. Never raises: failures come back in the status.
+MAX_PAGES = 12                    # 600 releases of RBI: about two months
+SINCE_DAYS = 3                    # how far back a list in pages is read when nobody says what is stored
+
+
+def _read_pages(cfg: dict, http, since: dt.date) -> tuple[list[dict], dict, str | None]:
+    """A list in pages, newest first (cfg["page_url"] with {page}), read until a page ends with an item older than `since`: so nothing
+    between the last read and this one is left out, however long the pause was. One page that fails fails the read: half a list would
+    look like a whole one. -> (items, counts, note)."""
+    out, seen, total, page, last = [], set(), {"items_total": 0, "bad_date": 0, "bad_link": 0, "no_title": 0}, 1, None
+    while True:
+        items, counts = parse(http(cfg["url"] if page == 1 else cfg["page_url"].format(page=page))[2], cfg)
+        new = [i for i in items if (i["link"], i["title"], i["published_ist"]) not in seen]
+        seen |= {(i["link"], i["title"], i["published_ist"]) for i in new}
+        if page > 1 and not new:
+            raise ReaderError(f"page {page} of the list holds nothing new (page changed?)")
+        out += new
+        total = {k: total[k] + counts[k] for k in total}
+        if items:
+            last = dt.datetime.fromisoformat(items[-1]["published_ist"]).date()
+        if last and last < since:
+            return [i for i in out if i["published_ist"][:10] >= since.isoformat()] or out, total, None
+        if page == MAX_PAGES:
+            return out, total, f"read back to {last} only, not to {since}: older releases may be missing"
+        page += 1
+
+
+def read_source(cfg: dict, *, http=None, clock=time.monotonic, now: dt.datetime | None = None, since: dt.date | None = None) -> tuple[list[dict], dict]:
+    """Fetch and parse one configured source. Never raises: failures come back in the status. since: how far back a list in pages must
+    be read (archive.read_since).
 
     status: {"status": ok|failed|disabled, "error", "items", "newest_ist", "elapsed_s", counts...}"""
     if not cfg.get("enabled"):
         return [], {"status": "disabled", "error": cfg.get("status_note") or "disabled in config", "items": 0}
     http = http or (lambda url: net.request(url, timeout=30, retries=1, backoff=3.0))
-    t0 = clock()
+    t0, short_of = clock(), None
+    today = (now or dt.datetime.now(IST)).astimezone(IST).date()
     try:
-        _status, _headers, body = http(cfg["url"])
-        items, counts = parse(body, cfg)
+        if cfg.get("page_url"):
+            items, counts, short_of = _read_pages(cfg, http, since or today - dt.timedelta(days=SINCE_DAYS))
+        else:
+            _status, _headers, body = http(cfg["url"])
+            items, counts = parse(body, cfg)
     except (net.HttpError, ReaderError, *net.TRANSIENT, UnicodeDecodeError) as e:
         # whatever the transport raised (an injected reader may not wrap its errors): a status, never a crash
         return [], {"status": "failed", "error": f"{type(e).__name__}: {e}"[:300] if not isinstance(
@@ -319,20 +425,21 @@ def read_source(cfg: dict, *, http=None, clock=time.monotonic, now: dt.datetime 
         err = "the source answered with an empty list"
     if not items:
         return [], {"status": "failed", "error": err, "items": 0, **counts, "elapsed_s": round(clock() - t0, 2)}
+    err = "; ".join(x for x in (short_of, err) if x) or None
     # last audit 1 (LA01-15): a list whose newest item is old may stand still, and nobody would see the new ones
     limit = cfg.get("still_after_days")
-    age = ((now or dt.datetime.now(IST)).astimezone(IST).date() - dt.datetime.fromisoformat(newest).astimezone(IST).date()).days
+    age = (today - dt.datetime.fromisoformat(newest).astimezone(IST).date()).days
     if limit and age > limit:
         err = "; ".join(x for x in (f"the newest item is of {newest[:10]}, {age} days old: the list may stand still, newer orders would be missing", err) if x)
     return items, {"status": "ok", "error": err, "items": len(items), "newest_ist": newest, **counts,
                    "elapsed_s": round(clock() - t0, 2)}
 
 
-def read_all(config: dict, *, http=None, now: dt.datetime | None = None) -> tuple[list[dict], dict]:
-    """Read every configured source -> (all items, {source id: status})."""
+def read_all(config: dict, *, http=None, now: dt.datetime | None = None, since: dict | None = None) -> tuple[list[dict], dict]:
+    """Read every configured source -> (all items, {source id: status}). since: {source id: day} for the lists in pages."""
     out, status = [], {}
     for cfg in config.get("sources", []):
-        items, st = read_source(cfg, http=http, now=now)
+        items, st = read_source(cfg, http=http, now=now, since=(since or {}).get(cfg["id"]))
         out.extend(items)
         status[cfg["id"]] = st
     return out, status

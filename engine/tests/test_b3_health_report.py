@@ -175,7 +175,7 @@ def test_workflow_triggers_permissions_and_branch():
     wf = (REPO / ".github" / "workflows" / "health_check.yml").read_text(encoding="utf-8")
     assert "workflows: [market-data, daily-run]" in wf and "types: [completed]" in wf and "workflow_dispatch" in wf
     assert "permissions:\n  contents: read" in wf and "contents: write" in wf
-    assert "HEAD:refs/heads/daily-log" in wf and "refs/heads/main" not in wf.replace("head_branch == 'main'", "")
+    assert "HEAD:refs/heads/daily-log" in wf and "HEAD:refs/heads/main" not in wf and "HEAD:main" not in wf
     assert "deploymentEnabled" in wf and "concurrency:" in wf
     assert "gh workflow run" not in wf and "dispatches" not in wf          # it starts no other workflow
 

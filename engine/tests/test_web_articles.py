@@ -241,7 +241,7 @@ def test_workflow_cron_only_when_scheduled():
 def test_web_articles_workflow_writes_only_web_facts():
     wf = (REPO / ".github" / "workflows" / "web_articles.yml").read_text(encoding="utf-8")
     code = "\n".join(ln.split("#", 1)[0] for ln in wf.splitlines())
-    assert set(re.findall(r"refs/heads/([a-z][a-z0-9-]+)", code)) == {"web-facts"}
+    assert set(re.findall(r"refs/heads/([a-z][a-z0-9-]+)", code)) == {"web-facts", "main"}              # main: the guard, started only there
     assert "HEAD:refs/heads/main" not in code and "git push -f" not in code
     assert r"web_facts_[0-9]{4}-[0-9]{2}-[0-9]{2}\.json|website/vercel\.json" in code
     assert "13 3 * * 1-5" in wf and "08:43 IST" in wf                 # the cron to add, with its IST time

@@ -871,13 +871,14 @@ def test_stock_removed_from_fresh_nifty500_gets_no_buy():
 
 
 def test_universe_removed_reads_the_store_status_and_fails_closed_on_a_short_list():
-    """G141: prices.universe_removed -> {symbol: date} only while the status is 'changed'; a removed list shorter
+    """G141: prices.universe_removed -> {symbol: date} while the status is 'changed', and on an evening without a download ('stale', last audit 1, LA07-1); a removed list shorter
     than removed_count (an older manifest that named only 25) cannot say which stocks left -> every stock (None key)."""
     from decision import prices
     ch = {"status": "changed", "removed": ["AAA"], "removed_count": 1, "checked_at_ist": "2026-12-03T19:05:00+05:30"}
     assert prices.universe_removed(ch) == {"AAA": "2026-12-03"}
     assert prices.universe_removed(dict(ch, status="ok")) == {}
-    assert prices.universe_removed(dict(ch, status="stale")) == {}
+    assert prices.universe_removed(dict(ch, status="stale", checked_at_ist="2026-12-04T19:05:00+05:30",
+                                        last_ok_fetch_ist="2026-12-03T19:05:00+05:30")) == {"AAA": "2026-12-03"}
     assert prices.universe_removed(None) == {}
     assert prices.universe_removed(dict(ch, removed_count=30)) == {"AAA": "2026-12-03", None: "2026-12-03"}
 

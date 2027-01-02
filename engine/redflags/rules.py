@@ -1527,7 +1527,10 @@ def _evidence_key(e):
     if e["source_kind"] == "official":
         # LA01-14 (b): a link that many items share (the feed, a listing page) is no name for one filing: the title goes with it
         own = re.search(r"\.(?:pdf|xml|zip|html?)$", e["link"], _I) and "/rss" not in e["link"].lower()
-        return ("official", e["link"].lower(), e["symbol"], e["type"], "" if own or not e.get("filing") else e.get("title"))
+        # Block 4: a release of RBI or IBBI without an address of its own has the address of the list, which is one word behind the host
+        shared = e.get("filing") or re.fullmatch(r"https://[^/]+/[^/?#]+", e["link"])
+        return ("official", e["link"].lower(), e["symbol"], e["type"], "" if own or not shared else e.get("title"),
+                "" if own or not shared or e.get("filing") else str(e.get("published_ist"))[:10])
     if e["source_kind"] == "headline":
         return ("headline", e["link"].lower(), e["symbol"], e["type"])
     return ("newspaper", e["paper"], e["edition_date"], e["page"], e["symbol"], e["type"])

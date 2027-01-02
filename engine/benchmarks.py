@@ -27,7 +27,8 @@ optional Alpha Low-Volatility 30) from that date to today, still one request per
 later than the requested start is the real start of the history niftyindices publishes (reported as published_from,
 not a problem); the file must still begin before the 5-year files' start and have no hole of more than
 LONG_MAX_GAP_DAYS. `merge-long` adds them to the committed manifest next to the 5-year files (never overwrites; the
-common dates must agree within 0.01%, the rule MB-2's reader applies, D110 (9)). Without --start nothing changes.
+common dates must agree within 0.01%, the rule MB-2's reader applies, D110 (9)). Without --start nothing changes; `renew` then puts the new 5-year files
+in place of the committed ones and keeps the long files (LA04-2).
 """
 from __future__ import annotations
 
@@ -819,6 +820,51 @@ def merge_long(stored: Path, fetched: Path, validation: dict | None, run_id: str
     return man
 
 
+def renew(stored: Path, fetched: Path) -> tuple[dict, list[str]]:
+    """Last audit 1, LA04-2: the hand route without `start` puts freshly read 5-year files in place of the committed ones, old values
+    included (niftyindices corrected one, so the weekly append-only job refuses). Every long file and its record stay. Nothing is written
+    when a fetched or a long file does not match its sha256, or when a committed 5-year file is not in the fetch.
+    -> (new manifest, what to know): a long file that no longer agrees with its 5-year file is left out by every reader (D110 (9))."""
+    stored, fetched = Path(stored), Path(fetched)
+    try:
+        sman = json.loads((stored / "manifest.json").read_text(encoding="utf-8"))
+        fman = json.loads((fetched / "manifest.json").read_text(encoding="utf-8"))
+        files, new, notes = {}, {}, []
+        for name, e in sman["files"].items():
+            long = e.get("history") == "long"
+            if not long and name not in fman["files"]:
+                raise BenchmarkError(f"{name}: not in the fetch")
+            e = e if long else fman["files"][name]
+            data = ((stored if long else fetched) / name).read_bytes()
+            if sha256(data) != e.get("sha256"):
+                raise BenchmarkError(f"{name}: does not match its manifest sha256")
+            files[name] = e
+            if not long:
+                new[name] = data
+        for name, e in files.items():
+            if e.get("history") != "long":
+                continue
+            pts = {b["date"]: b["tri"] for b in read_csv(stored / name)}
+            for five in new:
+                if str(files[five].get("index_name", "")).upper() != str(e.get("index_name", "")).upper() \
+                        or "total return" not in str(files[five].get("kind", "")).lower():
+                    continue
+                off = [b["date"] for b in read_csv(fetched / five)
+                       if b.get("tri") and pts.get(b["date"]) and abs(b["tri"] / pts[b["date"]] - 1) > LONG_TOLERANCE]
+                if off:
+                    notes.append(f"{name}: {len(off)} day(s) differ from the new {five} (first {off[0]}), so this index has only its 5 years "
+                                 "until the long file is fetched again")
+    except (OSError, ValueError, KeyError, AttributeError) as e:
+        raise BenchmarkError(f"nothing renewed: {type(e).__name__}: {e}") from e
+    man = {**fman, "files": files, "failures": {k: v for k, v in (fman.get("failures") or {}).items() if f"{k}.csv" in new}}
+    if "long_history" in sman:
+        man["long_history"] = sman["long_history"]
+    for name, data in new.items():
+        (stored / name).write_bytes(data)
+    (stored / "manifest.json").write_text(json.dumps(man, indent=1) + "\n", encoding="utf-8")
+    return man, notes
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="niftyindices.com benchmarks (TRI + NIFTY 50 price)")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -842,7 +888,20 @@ def main(argv=None) -> int:
     m.add_argument("--fetched", required=True)
     m.add_argument("--validation", required=True, help="JSON written by `validate --start`")
     m.add_argument("--run-id", default=None)
+    n = sub.add_parser("renew", help="put a new 5-year fetch in place of the committed files; the long files stay")
+    n.add_argument("--stored", default=str(OUT_DIR))
+    n.add_argument("--fetched", required=True)
     a = ap.parse_args(argv)
+    if a.cmd == "renew":
+        try:
+            man, notes = renew(Path(a.stored), Path(a.fetched))
+        except BenchmarkError as e:
+            print(f"REFUSED: {e}")
+            return MERGE_REFUSED_RC
+        print(f"renewed: {', '.join(sorted(k for k, e in man['files'].items() if e.get('history') != 'long'))}; the long files stay")
+        for x in notes:
+            print(f"::warning::{x}")
+        return 0
     if a.cmd == "discover":
         http = Http()
         out = Path(a.out)

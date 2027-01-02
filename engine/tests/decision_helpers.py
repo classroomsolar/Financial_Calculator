@@ -18,6 +18,9 @@ from sources.synthetic_mcp import synthetic_nav_get  # noqa: E402
 NOW = dt.datetime(2026, 12, 7, 7, 30, tzinfo=IST)     # Monday 07:30 IST -> data Fri 4 Dec (week-end session)
 ASOF = dt.date(2026, 12, 4)
 MODEL = bl.load_model(ENGINE / "config" / "model.json")
+# last audit 1 (LA08-2, LA08-6): these tests are about a day without the pause, over the 500, with NSE's quality lists. A switch turned in
+# the live file must not make the start tests of the daily run red; a test about a switch sets it itself (run(model=...))
+MODEL = {**MODEL, "paused": False, "paused_reason": None, "quality_source": "nse_quality_lists", "companies": {**MODEL["companies"], "active": "nifty500"}}
 # AUD-B-01: the holiday list and the costs/tax file are the FROZEN copies of 11 Dec 2026 (engine/tests/frozen_config.py),
 # so a routine new dated entry in the live files (runbook 5.2 C) never changes what these SYNTHETIC tests expect.
 import frozen_config  # noqa: E402

@@ -34,27 +34,28 @@
     },
     {
       "id": "rbi_press_releases",
-      "name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
-      "url": "https://rbi.org.in/pressreleases_rss.xml",
-      "verified_from": "https://www.rbi.org.in/Scripts/rss.aspx (7 Dec 2026), link 'Press Releases'",
-      "format": "rss",
+      "name": "RBI press releases (penalties, Section 35A directions, licence cancellations)",
+      "url": "https://www.rbi.org.in/press-releases?per_page=50",
+      "page_url": "https://www.rbi.org.in/press-releases?per_page=50&page={page}",
+      "page_note": "50 releases a page, newest first; read until a page reaches the day before the newest stored release, so nothing falls between two reads (engine/redflags/archive.py read_since).",
+      "verified_from": "https://www.rbi.org.in/rss and https://www.rbi.org.in/press-releases (2 Jan 2027). RBI opened a new website on 1 Jan 2027; its RSS address https://rbi.org.in/pressreleases_rss.xml, still named there, leads to the home page.",
+      "terms": "https://www.rbi.org.in/disclaimer, read 2 Jan 2027: material may be reproduced accurately with RBI named as the source; nothing on reading by a program. A link to an inner page needs RBI's permission, so the page shows RBI's name, title and date without a link (engine/decision/redfeed.py).",
+      "format": "rbi_html",
       "kind": "official",
       "allowed_hosts": [
         "rbi.org.in",
         "www.rbi.org.in",
-        "website.rbi.org.in"
+        "website.rbi.org.in",
+        "media.rbi.org.in"
       ],
       "naive_dates_are_ist": true,
       "still_after_days": 7,
-      "number_in_link": "prid=(\\d+)",
-      "number_note": "RBI numbers its releases one after the other: a number that no read has seen was never read (audit 1, P1-12). The list holds only 10 releases, so filings_fetch.yml reads it on every one of its slots too.",
-      "naive_dates_note": "RBI pubDate carries no time zone (e.g. 'Mon, 07 Dec 2026 11:40:00'). Read as IST (RBI is in Mumbai). VERIFY against the press-release page time.",
       "enabled": true,
       "probe": [
         "http1.1",
         "http2"
       ],
-      "status_note": "WORKS from GitHub Actions: parse OK on 4/4 probe runs over HTTP/1.1 and HTTP/2 on 7 Dec 2026 (runs 47777927010, 47779079081, 47779131629, 47779703847; log branch redflag-probe-log). The engine reader (urllib) also read it on GitHub (reader_checks.txt)."
+      "status_note": "WORKS from GitHub Actions: HTTP 200 with the whole list in the page on 2 Jan 2027 (run 53306822406). The RSS feed worked there from 7 Dec 2026 to 1 Jan 2027, 08:39 IST."
     },
     {
       "id": "ibbi_public_announcements",

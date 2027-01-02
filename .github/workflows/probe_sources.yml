@@ -19,6 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # last audit 1 (LA08-10): started by hand on another branch it wrote that branch's view into the live log branch
+      - name: Guard - main only
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::probe-sources runs only on main (got $GITHUB_REF)"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:

@@ -60,7 +60,7 @@ def use(monkeypatch, folder: Path = FROZEN) -> Path:
     folder = Path(folder)
     monkeypatch.setattr(costs_tax, "CONFIG_PATH", folder / "costs_tax.json")
     monkeypatch.setattr(costs_tax, "_HISTORY_CACHE", {})
-    monkeypatch.setattr(expiry.report, "__defaults__", (folder, None))
+    monkeypatch.setattr(expiry.report, "__defaults__", (folder, None, None))
     monkeypatch.setattr(run_daily, "load_holidays",
                         lambda path=None: cal.load_holidays(folder / "nse_holidays.json"))
     return folder

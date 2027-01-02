@@ -51,14 +51,22 @@ def test_sebi_recorded_feed():
     assert centum["published_ist"] == "2026-12-03T00:00:00+05:30"
 
 
-def test_rbi_recorded_feed_bom_cdata_and_naive_time():
-    body = _read("rbi_press_releases_2026-12-07.xml")
-    items, counts = sources.parse("﻿" + body, SRC["rbi_press_releases"])
-    assert counts["items_total"] == 4 and len(items) == 4
-    t = dt.datetime.fromisoformat(items[0]["published_ist"])
-    assert t.utcoffset() == dt.timedelta(hours=5, minutes=30) and not items[0]["date_only"]
-    assert any("Section 35 A" in i["title"] for i in items)
-    assert all(len(i["raw_text"]) <= sources.RAW_TEXT_MAX for i in items)
+def test_rbi_recorded_page():
+    items, counts = sources.parse(_read("rbi_press_releases_2027-01-02.html"), SRC["rbi_press_releases"])
+    assert counts == {"items_total": 7, "bad_date": 0, "bad_link": 0, "no_title": 0} and len(items) == 7
+    assert items[3] == {"source": "rbi_press_releases", "source_name": SRC["rbi_press_releases"]["name"], "source_kind": "official", "raw_text": "",
+                        "title": "Reserve Bank of India imposes monetary penalty on The Karnataka Bank Limited", "category": None, "subject": None,
+                        "link": "https://www.rbi.org.in/press-releases/reserve-bank-india-imposes-monetary-penalty-karnataka-bank-limited-645821",
+                        "published_ist": "2027-01-01T00:00:00+05:30", "date_only": True}
+    # the words that stand there only for screen readers ("January to March 2027") are not in the title
+    assert items[1]["title"].endswith("Union Territories for the Quarter January – March 2027")
+    assert items[2]["title"].startswith("Rate of Interest on Floating Rate Savings Bond, 2020 (Taxable) – FRSB 2020(T)")
+    # three of the 50 rows of that page had no page of their own: two without any link, one that is a PDF
+    page = "https://www.rbi.org.in/press-releases"
+    assert [(i["published_ist"][:10], i["title"], i["link"]) for i in items[4:]] == [
+        ("2026-12-30", "91-Day, 182-Day and 364-Day T-Bill Auction Result: Cut-off", page),
+        ("2026-12-30", "Result of the 14-day Variable Rate Repo (VRR) auction held on December 30, 2026", page),
+        ("2026-12-30", "Treasury Bills: Full Auction Result", "https://media.rbi.org.in/press-releases/2026-12/pr180925b22ff0ea824037855dcbd63e76fd92.pdf")]
 
 
 def test_ibbi_recorded_table():

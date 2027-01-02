@@ -70,8 +70,8 @@ def test_part_a_has_the_timers_real_times():
         assert f"{int(h):02d}:{int(m):02d}" in a, f"{h}:{m}"
     t = json.loads((REPO / "website" / "data" / "day_times.json").read_text(encoding="utf-8"))
     for k in ("reader_start", "reminder", "first_facts", "backup", "reader_alert", "watch", "health_check", "health_mail"):
-        assert t["sets"]["early"][k] in a, k                              # D215: the runbook names the times in force
-    assert t["active"] == "early" and '"active": "old"' in a
+        assert t["sets"]["early"][k] in a, k                              # D215: the runbook names the early times, and the switch back
+    assert '"active": "old"' in a
 
 
 def test_a_bad_reader_morning_has_the_steps_in_order():

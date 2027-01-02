@@ -474,7 +474,7 @@ def test_the_workflow_fixes_are_in_place():
     assert "/tmp/engine_now/benchmarks.py merge-long" in wf("benchmarks_probe.yml")                                           # B8
     assert "x.get('status')!='MISSING'" in wf("web_articles.yml")                                                             # D11
     step = wf("redflag_probe.yml").split("- name: Publish to redflag-probe-log branch")[1]
-    assert re.match(r"\s+if: github\.event_name != 'pull_request'", step)                                                     # D26
+    assert re.search(r"\n\s+if: github\.event_name != 'pull_request' && github\.ref == 'refs/heads/main'\n", step)                                                     # D26
 
 
 def test_a_f16_the_health_record_uses_the_banner_rule_of_the_website():

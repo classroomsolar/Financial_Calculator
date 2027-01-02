@@ -58,6 +58,10 @@ jobs:
       contents: write          # only to append health/<IST date>.json (and actions_minutes/<month>.json) to branch daily-log
       actions: read            # G092: month-to-date Actions minutes from the jobs API
     steps:
+      # last audit 1 (LA08-10): started by hand on another branch it wrote that branch's view into the live log branch
+      - name: Guard - main only
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::health-check runs only on main (got $GITHUB_REF)"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false

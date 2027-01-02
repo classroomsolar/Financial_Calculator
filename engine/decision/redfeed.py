@@ -25,7 +25,8 @@ levelled by engine/redflags (D20 as amended 8 Dec 2026, contract C3/C4).
   contract-valid ONCE, right after it is built or read, and the pipeline uses only the cleaned rows (latest.json
   red_flags, actions evidence, news, the veto). A row is never dropped for a bad field - a flagged stock must
   stay flagged (no new buys): a PAN-like code, e-mail or long digit run in a title is redacted; an http:// link
-  becomes https://, any other non-https link is removed, and so is a link the privacy check refuses (AS-45); a time
+  becomes https://, any other non-https link is removed, and so is a link the privacy check refuses (AS-45) and a link to an inner page of RBI's website (the
+  row keeps RBI's name, the title and the date); a time
   without a zone is read as IST (the field is published_ist), an unreadable time becomes null.
 """
 from __future__ import annotations
@@ -46,6 +47,7 @@ from validate_latest_json import REGULATOR_LINK, percent_decoded
 LINK_MODE = "nse_quote"
 REPO = Path(__file__).resolve().parents[2]
 FILINGS_DEFAULT = REPO / ".data" / rf_filings.BRANCH
+RBI_INNER_PAGE = re.compile(r"^https?://(?:[\w-]+\.)*rbi\.org\.in\.?(?::\d+)?/.", re.I)
 ARCHIVE_DEFAULT = REPO / ".data" / rf_archive.BRANCH
 _DEFAULT = object()
 C1 = ("FE", "ET", "Mint", "BS")
@@ -78,11 +80,6 @@ def build(cfg: dict, *, now: dt.datetime, universe_csv, facts_docs: list[dict], 
         except ValueError as e:
             bad.append(str(e)[:120])
     universe, uinfo = rf_run.load_universe(cfg, universe_csv)
-    if read_official:
-        items, status = rf_sources.read_all(cfg, http=http, now=now)
-    else:
-        items, status = [], {s["id"]: {"status": "disabled", "error": "not read in this run mode", "items": 0}
-                             for s in cfg.get("sources", [])}
     if filings_root is _DEFAULT:
         filings_root = FILINGS_DEFAULT if http is None else None
     if archive_root is _DEFAULT:
@@ -90,18 +87,16 @@ def build(cfg: dict, *, now: dt.datetime, universe_csv, facts_docs: list[dict], 
     lookback = float(cfg.get("lookback_days", 30))
     if read_official:
         archived, astatus = rf_archive.load_window(archive_root, now, lookback, cfg)
+        # without the archive nobody knows what was read before: the lists in pages are then read a few days back
+        since = rf_archive.read_since(archived, now, cfg) if astatus["files"] else None
+        items, status = rf_sources.read_all(cfg, http=http, now=now, since=since)
         all_items, added = rf_archive.combine(items, archived, cfg)
         archive_files = rf_archive.merge_live(archive_root, items, now, cfg) if archive_root is not None else {}
     else:
-        all_items, added, archive_files = items, 0, {}
+        items, all_items, added, archive_files = [], [], 0, {}
+        status = {s["id"]: {"status": "disabled", "error": "not read in this run mode", "items": 0} for s in cfg.get("sources", [])}
         astatus = {"state": "MISSING", "files": 0, "items": 0, "latest": None, "rejected": [],
                    "error": "official sources not read in this run mode"}
-    if read_official:
-        for sid, gone in rf_archive.never_read(all_items, cfg).items():      # audit 1 (P1-12): said on the page, never silent
-            if gone and (status.get(sid) or {}).get("status") == "ok":
-                why = (f"{len(gone)} release(s) between the first and the last known one were never read (the list holds only the newest "
-                       f"{status[sid].get('items', 0)}): {', '.join(map(str, gone[-5:]))}" + (" and earlier ones" if len(gone) > 5 else ""))
-                status[sid] = {**status[sid], "error": "; ".join(x for x in (status[sid].get("error"), why) if x)[:300]}
     astatus = {**astatus, "added_to_live": added, "live_items": len(items)}
     fdocs, fstatus = rf_filings.load_window(filings_root, now, lookback)
     doc = rf_run.build(cfg, now=now, official_items=all_items, source_status=status, newspaper_facts=facts,
@@ -401,7 +396,8 @@ def clean_doc(doc: dict) -> tuple[dict, dict]:
             # news address of that shape by chance keeps its link. The mark of the archive counts in every link
             # audit #4 A13: read without its %XX codes, however often it was coded
             plain = percent_decoded(good) if good else ""
-            if good and (latest21.refused_text(good) or rf_archive.PAN_MARK in plain
+            # last audit 1, Block 4: RBI's website policies ask for its permission before a link to an inner page is set
+            if good and (RBI_INNER_PAGE.match(plain) or latest21.refused_text(good) or rf_archive.PAN_MARK in plain
                          or (REGULATOR_LINK.match(plain) and rf_archive.PAN_MARK in rf_archive.without_pan(good))):
                 good = None
             if good != obj["link"]:

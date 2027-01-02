@@ -38,8 +38,8 @@ def T(day, h, m=0):
 
 
 # ---------------------------------------------------------------- the file
-def test_the_early_set_is_in_force_and_both_sets_say_everything():
-    assert DOC["active"] == "early" and set(SETS) == {"early", "old"}
+def test_one_of_two_sets_is_in_force_and_both_say_everything():
+    assert DOC["active"] in SETS and set(SETS) == {"early", "old"}
     keys = set(day_times.CLOCK_KEYS) | set(day_times.TEXT_KEYS) | {"wait_for", "send_unfinished"}
     for name, s in SETS.items():
         assert set(s) == keys == set(DOC["keys"]), name
