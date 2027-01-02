@@ -2,7 +2,7 @@
  "schema_version": "filings-facts-1.0",
  "kind": "nse_filing_facts",
  "date": "2027-01-04",
- "generated_at_ist": "2027-01-01T23:12:48+05:30",
+ "generated_at_ist": "2027-01-02T13:59:44+05:30",
  "mode": "runner_rss",
  "synthetic": false,
  "status": "PARTIAL",
@@ -27,7 +27,7 @@
    }
   },
   "late": {
-   "fetched_at_ist": "2027-01-01T23:12:48+05:30",
+   "fetched_at_ist": "2027-01-02T13:59:44+05:30",
    "feeds": {
     "Announcements": "ok",
     "Financial Results": "stale_source",
@@ -39,15 +39,13 @@
   }
  },
  "coverage_gaps": [
-  "fetch of 2027-01-02",
   "fetch of 2027-01-03",
   "morning fetch"
  ],
  "feed_notes": {
-  "Announcements": "duplicates dropped: 29",
+  "Announcements": "duplicates dropped: 21",
   "Corporate Actions": "newest item 2027-01-01T06:01+05:30 is before the window",
   "Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed); results flags come from the Announcements feed",
-  "Insider Trading": "duplicates dropped: 40",
   "Reason For Encumbrance": "duplicates dropped: 14; 6 item(s) without pubDate: 0 new by the seen-set, dated by the fetch time"
  },
  "items": [
@@ -72,6 +70,19 @@
    "link": "https://nsearchives.nseindia.in/corporate/IXIGO_01012027192854_Disclosure_Reg30_GST_Order_01012027.pdf",
    "published_ist": "2027-01-01T19:29:22+05:30",
    "summary": "Built by code from NSE's Announcements feed: the filing text shows a regulator order or action (keyword \"Adjudication Order\"). The engine's rules set the level; verify on the NSE link.",
+   "source": "NSE-RSS Announcements",
+   "link_kind": "filing",
+   "date_kind": "published",
+   "text_status": "plain"
+  },
+  {
+   "symbol": "KTKBANK",
+   "company": "The Karnataka Bank Limited",
+   "type": "sebi_or_regulator_order",
+   "title": "The Karnataka Bank Limited - The Karnataka Bank Limited has informed the Exchange about imposition of monetary penalty by RBI |SUBJECT: Action(s) taken or orders passed",
+   "link": "https://nsearchives.nseindia.in/corporate/KTKBANK_02012027114243_PenaltySD.pdf",
+   "published_ist": "2027-01-02T11:44:38+05:30",
+   "summary": "Built by code from NSE's Announcements feed: the filing text shows a regulator order or action (keyword \"penalty\"). The engine's rules set the level; verify on the NSE link.",
    "source": "NSE-RSS Announcements",
    "link_kind": "filing",
    "date_kind": "published",
@@ -229,6 +240,34 @@
    "company": "Aurionpro Solutions Limited",
    "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_2329_WebXMLFile_20270101_222331359.xml",
    "feed_date": "2027-01-01T22:23:33+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Prakash Steelage Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_3459_WebXMLFile_20270102_110759820.xml",
+   "feed_date": "2027-01-02T11:08:02+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Kabra Extrusion Technik Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/KABRAEXTRU_02012027111726_Intimation.pdf",
+   "feed_date": "2027-01-02T11:17:54+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Kabra Extrusion Technik Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_690_WebXMLFile_20270102_112336194.xml",
+   "feed_date": "2027-01-02T11:23:38+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Kabra Extrusion Technik Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_690_WebXMLFile_20270102_112450914.xml",
+   "feed_date": "2027-01-02T11:24:52+05:30",
    "reason": "UNRESOLVED"
   }
  ],
