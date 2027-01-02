@@ -1720,3 +1720,26 @@ Fourteen files of `main` `788cd7cf`, each read in six rounds in a Claude chat of
 **What LA02-4 changes, from the real notices stored so far:** from 4 Jan to 26 Feb 2027 45 ranked stocks are stopped one list longer; of the first 20 of today ANANDRATHI (results 7 Jan), LTTS (19 Jan), NAVINFLUOR (28 Jan) and LALPATHLAB (2 Feb).
 
 **Limits.** (1) NSE's price service cannot be reached from the build chat: the check was run with the real prices of 1 Jan 2027 and made-up gaps, and the workflow by its tests; the first morning is Mon 4 Jan. (2) The other prices of the 500 are not waited for: a share of his own that is not on the list may have no live price at 10:00; its ticket says so. (3) When the morning run starts before the check of 09:20 is on `main`, finishes after it and NSE is silent, a Buy taken away at 09:20 is back until the next price. (4) Found on the way, not touched: the last step of the browser scenario "prices after the open in an open tab" never gets its newest file, so it proves nothing (the same on the old code); for the fixes of Part 11. (5) The five suspicions of the report's section 7 are not worked on here.
+
+### 19.3 Part 12: the whole chain from end to end (fixed 2 Jan 2027)
+
+9 findings (3 high, 4 medium, 2 low), all real. The report's proof on `main` `a0a554f2`, after the fixes of Part 02, gives six faults (LA12-2, LA12-3 and LA12-9 were closed there, 19.2), and none after the fixes of this part. **LA11-2** (= LA12-1) is closed with them. Design choices: D267. One paste that can wait: `health_summary.gs` (`plan/Plan.md` section 4). Tests: `engine/tests/test_last_audit_1_part_12.py` (14; 7 fail on the old code, the others guard the cases that must stay), `website/tests/test_wealth_core.mjs`, `playwright_check.py`.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| LA12-1, LA11-2 | high | A share without a buying date was called Sell from the rank of the last weekly check, also when it is number 1 on today's Buy list | fixed: good again today = Wait, "When did you buy it?" |
+| LA12-2 | high | One live price of 500 counted as all | fixed with Part 02 (19.2), run again here |
+| LA12-3 | high | A list finished after 09:15 without prices was not asked again | fixed with Part 02 (19.2), run again here |
+| LA12-9 | medium | Prices one day older than the books = no list | fixed with Part 02 (19.2), run again here |
+| LA12-4 | medium | "The algo rule you bought it on has hit its stop price" on shares never bought on an algo signal (42 stocks on 1 Jan) | fixed: its own words, and last behind every data reason |
+| LA12-5 | medium | The paper portfolio bought a stock whose red flag was known before the open | fixed: the morning run cancels the waiting BUY, before 09:15 only; the pause does the same |
+| LA12-8 | medium | Branch `paper-ledger` gone = a new, empty book in green, and the rank sells of the week vanish | fixed: red, with the tag to make it again from; the list and the health check name missing ranks |
+| LA12-6 | low | "Checked only in part" was not said for a stock with "Sell some" | fixed |
+| LA12-7 | low | My money had a NAV for a fund, the Planner said there is none | fixed: one look-up for both |
+
+**Where the report was not followed, or more was done.** (1) **LA11-2** asked for Wait on every row without a date. A share that is still worse than 40 today stays Sell, as LA12-1 says: nobody buys it from the list after the check. (2) **LA12-5:** the suspicion of the report's section 7, that the pause is ignored in the same way, was right (the fill never asked for it) and is fixed with it. (3) **LA12-8:** the message on the list and in the health check comes for every list without the ranks, not only for a lost branch.
+
+**Old and new code on the same stored data.** The list for Mon 4 Jan 2027, 08:40 (close of 1 Jan, 15 Buys, 5 Watch): not one field differs, and the paper book is the same. 5,988 made-up holdings on the real list of 1 Jan (499 stocks, without a date, bought long ago, bought after the check; two buying prices, two weights): the answer changes only without a date, from Sell to Wait or to "Sell some", for 8 stocks (MCX, NAVINFLUOR, GLENMARK, NEULANDLAB, GABRIEL among them); all other changes are the words of LA12-4.
+
+**Limits.** (1) A flag found after 09:15, or on a morning without a run, does not cancel the paper BUY: it is filled, and the sell rule of a CONFIRMED flag follows. (2) Other reasons for no new buys on that morning (old prices, red-flag check not complete) do not cancel a waiting BUY: it was decided at a complete check. (3) Branches `redflag-archive` and `news-feeds` have no tags: when one is gone the run still starts a new one with a warning only. Losing `redflag-archive` loses SEBI, RBI and IBBI items that their own lists no longer show, so the big clean-up never touches these branches. (4) The workflow step was run with a local copy of GitHub, not on GitHub.
+

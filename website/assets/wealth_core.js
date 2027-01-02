@@ -1202,8 +1202,14 @@
       } else alerts.push(Object.assign({ code: 'RANK_EXIT', rule: 'D22a', severity: 'SELL', text: 'Rank ' + (at.rank === null ? 'none' + none : at.rank) + ' is worse than ' + hold + ' at the weekly check' + of + '.' + (more || '') }, when));
     }
     var kept = ctx.weeklyCheck === true ? null : weeklyRankSell(holding, ctx.weeklyRanks, hold);
-    if (kept) {
-      var now = row && !old ? num(row.rank) : null;
+    var now = kept && row && !old ? num(row.rank) : null;
+    // last audit 1 (LA12-1, D267): D250 (3) leaves out a lot bought after the check. Without a buying date that is not known; a stock that is
+    // within the hold rank again may be a new purchase: he is asked, never told to sell. Still weak today, or no rank today = Sell, as before.
+    if (kept && !isDate(holding.buy_date) && now !== null && now <= hold) {
+      alerts.push({ code: 'RANK_EXIT_ASK_DATE', rule: 'D22a', severity: 'WATCH', check_date: kept.date, check_rank: kept.rank, text: 'Rank ' + (kept.rank === null ? 'none (out of the ranking on that day)' : kept.rank) + ' was worse than ' + hold +
+        ' at the weekly check of ' + plainDate(kept.date) + ', today it is ' + now + '. Your file has no buying date for this row, so it is not known if you held it on that day. Bought on or before ' + plainDate(kept.date) +
+        ': the rank exit applies. Bought later: it does not. Add buy_date to this row of your file.' });
+    } else if (kept) {
       rankSale(kept, ' (out of the ranking on that day)', ' It stays a sell until the next weekly check, also when the rank gets better' + (now === null ? '.' : ' (today: rank ' + now + ').'));
     }
     if (row && hold !== null) {
@@ -3649,6 +3655,8 @@
       case 'RANK_EXIT_PENDING': return (rankText(f.rank) || 'No place in the list') + ' today' + (hold === null ? '.' : '; your limit is number ' + hold + '.') + ' It counts only at the weekly check.';
       case 'RANK_EXIT_DELAYED_FOR_LTCG': return (rankText(isDate(f.check_date) ? f.check_rank : f.rank) || 'No place in the list') + (f.check_kept ? ' at the weekly check of ' + plainDate(f.check_date) : '') + (hold === null ? '' : '; your limit is number ' + hold) +
         (f.check_kept && num(f.days_to_long_term) === null ? '. The lower tax counts now; the next weekly check decides.' : '. The sale waits' + (num(f.days_to_long_term) === null ? '' : ' ' + plural(num(f.days_to_long_term), 'day', 'days')) + ' for the lower tax.');
+      case 'RANK_EXIT_ASK_DATE': return (rankText(f.check_rank) || 'No place in the list') + ' at the weekly check' + (isDate(f.check_date) ? ' of ' + plainDate(f.check_date) : '') + (num(f.rank) === null ? '' : ', number ' + num(f.rank) + ' today') +
+        '. When did you buy it? Your file has no buying date: bought by that day = sell, bought later = keep.';
       case 'TRIM_BELOW_ONE_SHARE': return 'More than your limit is in this one stock, but the part to sell is less than one share.';
       case 'TRIM_BELOW_MIN_ORDER': return 'A little more than your limit is in this one stock. The part to sell is too small for an order.';
       case 'TRIM_NOT_CHECKED': return 'A lot of your money may be in this one stock, but some rows of your file are not loaded yet: check by hand.';
@@ -3661,11 +3669,14 @@
   }
   // The one reason on the row: the most serious alert that holdingVerdict() counted (its basis), in this order.
   var PLAIN_ORDER = ['RED_FLAG_CONFIRMED', 'STOP_LOSS_ENTRY', 'STOP_LOSS_TRAIL', 'RANK_EXIT', 'ALGO_EXIT', 'ALGO_STOPPED', 'ALGO_TARGET_HIT', 'ALGO_EXITED', 'ALGO_EXPIRED', 'TRIM',
-    'RED_FLAG_SUSPECTED', 'PRICE_MISSING', 'NOT_IN_MODEL_DATA', 'PRICE_JUMP_CHECK', 'COST_BASIS_CHECK', 'FILE_BEFORE_PRICES', 'DEMERGER_CHECK', 'CASH_EVENT_CHECK', 'NEEDS_DATA', 'RANK_EXIT_DELAYED_FOR_LTCG', 'RANK_EXIT_PENDING',
+    'RED_FLAG_SUSPECTED', 'PRICE_MISSING', 'NOT_IN_MODEL_DATA', 'PRICE_JUMP_CHECK', 'COST_BASIS_CHECK', 'FILE_BEFORE_PRICES', 'DEMERGER_CHECK', 'CASH_EVENT_CHECK', 'NEEDS_DATA', 'RANK_EXIT_ASK_DATE', 'RANK_EXIT_DELAYED_FOR_LTCG', 'RANK_EXIT_PENDING',
     'TRIM_NOT_CHECKED', 'TRIM_BELOW_ONE_SHARE', 'TRIM_BELOW_MIN_ORDER', 'NEWS_NEGATIVE', 'SURVEILLANCE_SERIES_OUTSIDE', 'TRIAGE_REVIEW', 'ALGO_EXIT_NOT_CHECKED'];
+  // Last audit 1 (LA12-4): an algo code behind a Sell belongs to a row he marked; behind a Wait it is a signal he did not buy on (the same
+  // codes, algo_position false). Then it comes last and has the words of that case (ALGO_NOT_YOURS).
   function plainLead(v) {
-    var b = (v && v.basis) || [];
-    return PLAIN_ORDER.filter(function (c) { return b.indexOf(c) >= 0; })[0] || b[0] || null;
+    var b = (v && v.basis) || [], his = !!v && v.verdict === 'SELL', note = function (c) { return !his && ALGO_SELL_CODES[c] === 1; };
+    var lead = PLAIN_ORDER.filter(function (c) { return b.indexOf(c) >= 0 && !note(c); })[0] || b.filter(function (c) { return !note(c); })[0];
+    return lead || (b.length ? 'ALGO_NOT_YOURS' : null);
   }
   function plainReason(v, f, r) {
     if (!v || v.verdict === 'NOT_RATED') return 'A fund: the stock rules do not apply to it.';
@@ -3677,10 +3688,11 @@
     return 'No sell rule has fired.' + (f && f.outside ? ' Only its price was checked: it is not among the stocks I rank.' : f && rankText(f.rank) ? ' ' + rankText(f.rank) + '.' : '');
   }
   // D192: what a stock could not be checked for. 'ALL' = a data alert stands on it and no rule asks for a sale; 'PART' = only the
-  // fall from the highest price is unknown; null = checked. A Sell or Sell some is on the page already, so it is never listed here.
+  // fall from the highest price is unknown; null = checked. A Sell is on the page already, so it is never listed here; a Sell some can be 'PART':
+  // the stop from the highest price would ask for the whole holding (LA12-6, D259 (4)).
   function uncheckedState(v, f) {
-    if (!v || v.verdict === 'SELL' || v.verdict === 'TRIM' || v.verdict === 'NOT_RATED') return null;
-    if ((v.codes || []).some(function (c) { return DATA_CODES[c]; })) return 'ALL';
+    if (!v || v.verdict === 'SELL' || v.verdict === 'NOT_RATED') return null;
+    if (v.verdict !== 'TRIM' && (v.codes || []).some(function (c) { return DATA_CODES[c]; })) return 'ALL';
     return f && f.trail_checked === false ? 'PART' : null;
   }
   // One entry per stock or fund: its lots together, the most serious verdict first (the verdict of each lot is not changed).

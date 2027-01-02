@@ -25,7 +25,7 @@
   var ACTION_TERM = { SELL: 'action_sell', BUY: 'action_buy', TRIM: 'action_trim', WATCH: 'action_watch' };
   var DECISION_TERM = { BUY: 'decision_buy', HOLD: 'decision_hold', AVOID: 'decision_avoid', INSUFFICIENT_DATA: 'decision_insufficient' };
   var TRIAGE_TERM = { EXIT_HARVEST: 'exit_harvest', TURNAROUND_HOLD: 'turnaround_hold', NEEDS_DATA: 'needs_data', REVIEW_MANUALLY: 'review_manually', NOT_TRIGGERED: 'not_triggered', WATCH: 'cost_basis_check' };
-  var ALERT_TERM = { RED_FLAG_CONFIRMED: 'red_flag_confirmed', RED_FLAG_SUSPECTED: 'red_flag_suspected', STOP_LOSS_ENTRY: 'stop_loss_entry', STOP_LOSS_TRAIL: 'stop_loss_trailing', RANK_EXIT: 'rank_exit', RANK_EXIT_PENDING: 'rank_exit_pending', RANK_EXIT_DELAYED_FOR_LTCG: 'ltcg_delay', TRIM: 'trim_rule', TRIM_BELOW_ONE_SHARE: 'trim_rule', TRIM_BELOW_MIN_ORDER: 'trim_rule', TRIM_NOT_CHECKED: 'trim_rule', NEEDS_DATA: 'needs_data', NOT_IN_MODEL_DATA: 'needs_data', PROFIT_ALERT: 'profit_alert', PROFIT_REVIEW: 'profit_review', TRIM_PER_STOCK: 'trim_per_stock', COST_BASIS_CHECK: 'cost_basis_check', COST_BASIS_AS_BROKER: 'cost_basis_convention',
+  var ALERT_TERM = { RED_FLAG_CONFIRMED: 'red_flag_confirmed', RED_FLAG_SUSPECTED: 'red_flag_suspected', STOP_LOSS_ENTRY: 'stop_loss_entry', STOP_LOSS_TRAIL: 'stop_loss_trailing', RANK_EXIT: 'rank_exit', RANK_EXIT_PENDING: 'rank_exit_pending', RANK_EXIT_ASK_DATE: 'rank_exit', RANK_EXIT_DELAYED_FOR_LTCG: 'ltcg_delay', TRIM: 'trim_rule', TRIM_BELOW_ONE_SHARE: 'trim_rule', TRIM_BELOW_MIN_ORDER: 'trim_rule', TRIM_NOT_CHECKED: 'trim_rule', NEEDS_DATA: 'needs_data', NOT_IN_MODEL_DATA: 'needs_data', PROFIT_ALERT: 'profit_alert', PROFIT_REVIEW: 'profit_review', TRIM_PER_STOCK: 'trim_per_stock', COST_BASIS_CHECK: 'cost_basis_check', COST_BASIS_AS_BROKER: 'cost_basis_convention',
     ALGO_EXIT: 'alert_algo_exit', ALGO_EXIT_INFO: 'alert_algo_exit_info', ALGO_EXIT_NOT_CHECKED: 'algo_exit_not_checked', ALGO_STOPPED: 'alert_algo_closed', ALGO_TARGET_HIT: 'alert_algo_closed', ALGO_EXITED: 'alert_algo_closed', ALGO_EXPIRED: 'alert_algo_closed',
     NEWS_NEGATIVE: 'alert_news_negative', DEMERGER_CHECK: 'alert_demerger_check', CASH_EVENT_CHECK: 'alert_cash_event_check', PRICE_JUMP_CHECK: 'alert_price_jump', CASH_FACTOR_NO_BUY_DATE: 'alert_cash_factor_no_buy_date', TRIAGE_REVIEW: 'alert_triage_review', PRICE_MISSING: 'needs_data', TRAIL_PARTLY_CHECKED: 'trail_partial', OUTSIDE_LIST: 'outside_list', FILE_BEFORE_PRICES: 'outside_list', SURVEILLANCE_SERIES_OUTSIDE: 'code_surveillance_series' };
   // Today's list (W7, audit batch 5): literal term keys (the glossary test reads these maps).
@@ -631,7 +631,7 @@
     var mf = (S.holdings || []).filter(function (h) { return h.type === 'MF' && W.inWeightBase(h); });   // review M6: equity funds only
     if (!mf.length) return [];
     var inp = mfInputs(S.real, S.sample, useReal());
-    return W.mfReview(mf, { navs: inp.navs, review: inp.review.v, portfolios: S.mfPortfolios || {} }).rows;
+    return W.mfReview(mf, { navs: withOwnNavs(inp.navs, mf), review: inp.review.v, portfolios: S.mfPortfolios || {} }).rows;
   }
   function renderPortfolioCheck(t, pf, rules, sm) {
     var box = el('tlPortfolioCheck');
@@ -1750,6 +1750,16 @@
     return { review: sample && sample.mf_review ? { v: sample.mf_review, o: 'SAMPLE' } : { v: null, o: 'NONE', why: 'No file loaded.' },
       navs: ((sample && sample.mf_navs) || []).map(tag('SAMPLE')) };
   }
+  // LA12-7 (D212): a fund of his that latest.json does not hold has its NAV in data/fund_navs.json, as on My money (findNav)
+  function withOwnNavs(navs, funds) {
+    var has = {}, more = [];
+    navs.forEach(function (n) { has[String(n.scheme_code)] = 1; });
+    funds.forEach(function (h) {
+      var x = has[String(h.id)] ? null : findNav(h.id);
+      if (x && x.o === 'REAL') { has[String(h.id)] = 1; more.push(Object.assign({}, x.n, { origin: 'REAL' })); }
+    });
+    return navs.concat(more);
+  }
   // read-only test hook (window.MM.planner.mfInputsHtml): the inputs the card picks and the HTML it then shows
   function mfInputsHtml(d) {
     var inp = mfInputs(d.real, d.sample, !!d.realMode);
@@ -1802,7 +1812,7 @@
     setBadge('mfReviewBadge', rs.o);
     var sel = el('mfPortfolioFund'), cur = sel.value;
     sel.innerHTML = '<option value="">Pick one of your funds</option>' + mf.map(function (h) { return '<option value="' + esc(h.id) + '"' + (h.id === cur ? ' selected' : '') + '>' + esc(h.name || h.id) + ' (' + esc(h.id) + ')</option>'; }).join('');
-    out.innerHTML = mfReviewHtml({ holdings: mf, review: rs, navs: inp.navs, portfolios: S.mfPortfolios || {} });
+    out.innerHTML = mfReviewHtml({ holdings: mf, review: rs, navs: withOwnNavs(inp.navs, mf), portfolios: S.mfPortfolios || {} });
   }
   // The card's HTML from its inputs (read-only test hook window.MM.planner.mfReviewHtml; display only).
   function mfReviewHtml(d) {
@@ -2984,7 +2994,9 @@
       g.money = m; g.facts = holdingFacts(x); g.name = plainName(x.it.h, x.it.row);
       g.reason = W.plainReason(x.v, g.facts, sec('sell_rules').v || {});
       g.unchecked = g.rows.map(function (r) { return W.uncheckedState(r.x.v, holdingFacts(r.x)); }).sort(function (a, b) { return (a === 'ALL' ? 0 : a ? 1 : 2) - (b === 'ALL' ? 0 : b ? 1 : 2); })[0] || null;
-      if (g.verdict === 'SELL' || g.verdict === 'TRIM') g.unchecked = null;
+      if (g.verdict === 'SELL') g.unchecked = null;
+      // LA12-6: a rule did speak for a Sell some, so it is never "could not check"; only its fall from the highest price can be open
+      if (g.verdict === 'TRIM') g.unchecked = g.rows.some(function (r) { return W.uncheckedState(r.x.v, holdingFacts(r.x)) === 'PART'; }) ? 'PART' : null;
       return g;
     });
   }

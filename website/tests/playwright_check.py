@@ -1378,6 +1378,10 @@ def groww_files_scenario(browser, base_doc: dict, problems: list[str]) -> list[s
         rows = page.evaluate("Array.from(document.querySelectorAll('#mmPlain .prow')).map(d => d.querySelector('summary').textContent)")
         want(any("QUIET ROADS" in r and "Sell" in r and "1,204" in r for r in rows), f"the share outside the list: {rows}")
         want(any("Gold ETF" in r and "2,010" in r for r in rows) and any("Tax Saver" in r and "1,100" in r for r in rows), f"the funds have no NAV: {rows}")
+        show(page, "planner")                                                # last audit 1 (LA12-7): a fund outside the list has the same NAV on both pages
+        plan = page.evaluate("document.querySelector('#mfReviewOut').textContent")
+        want("No NAV for scheme" not in plan and "900001" in plan and "Not on the engine's fund list" in plan, f"the Planner has no NAV for his funds: {plan[:300]!r}")
+        show(page, "portfolio")
         page.reload()
         try:
             page.wait_for_function("() => window.MM.state().holdings === 4", timeout=10000)
@@ -1581,6 +1585,16 @@ def audit1_step7_scenario(browser, base_doc: dict, problems: list[str]) -> list[
             want("Sell" in first and f"Number 57 in the list at the weekly check of {said}. Your limit is number 40." in first, f"Today, still weak: {first!r}")
             want("Sell" in second and f"Number 60 in the list at the weekly check of {said}." in second and "Today it is number 5;" in second, f"Today, good again: {second!r}")
             want("Sell" not in third and "Sell" not in fourth and "It counts only at the weekly check" in fourth, f"Today, bought later / weak since: {third!r} {fourth!r}")
+            # last audit 1 (LA12-1): the same file without buying dates: good again today = the question, still weak = Sell
+            page.evaluate("location.hash = '#/portfolio'")
+            page.set_input_files("#holdingsFile", {"name": "n.csv", "mimeType": "text/csv", "buffer": ("type,id,name,quantity,avg_cost,buy_date\n" + "".join(f"STOCK,{w['symbol']},Own {i},10,{px(w)},\n" for i, w in enumerate(own)) + "MF,120716,Fund,999999,900,2024-01-01\n").encode()})
+            page.wait_for_function("() => window.MM.computePortfolio().items.filter(i => i.h.type === 'STOCK' && !i.h.buy_date).length === 4", timeout=10000)
+            page.evaluate("location.hash = '#/today'")
+            page.wait_for_function("document.querySelector('#page-today').classList.contains('active')")
+            page.wait_for_timeout(200)
+            first, second = text(0), text(1)
+            want("Number 57 in the list at the weekly check" in first and "When did you buy it?" not in first, f"no date, still weak: {first!r}")
+            want("Wait" in second and "Sell" not in second and f"at the weekly check of {said}, number 5 today. When did you buy it?" in second, f"no date, good again: {second!r}")
             sw, cw = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
             want(sw <= cw and not errors, f"sideways scroll {sw}/{cw} or console errors {errors[:2]}")
         except Exception as e:                                       # noqa: BLE001 - reported below
@@ -3356,8 +3370,10 @@ def part2_scenarios(browser, latest_doc: dict, part2: dict | None, problems: lis
     peaks["symbols"][sym] = {"from": peaks["dates"][0], "last": peaks["dates"][-1], "p": [n - 2, 2 * c, 1, c]}       # twice the price, one session before
     csv = f"type,id,name,quantity,avg_cost,buy_date\nSTOCK,{sym},X,1,{close},{peaks['dates'][0]}\n".encode()
     other = dict(p2, generated_at_ist="2000-01-01T00:00:00+05:30")
+    fund = next(f for f in doc["mf_navs"] if f.get("nav"))              # last audit 1 (LA12-6): a fifth of his money in it = Sell some
+    trim = f"type,id,name,quantity,avg_cost,buy_date\nSTOCK,{sym},X,1000,{close},{peaks['dates'][0]}\nMF,{fund['scheme_code']},Fund,{4000 * close / fund['nav']:.3f},{fund['nav']},2024-01-01\n".encode()
     for label, first, then, want in (("served pair", p2, p2, "SELL"), ("missing (404)", None, None, "PART"), ("of another run", other, other, "PART"),
-                                     ("a newer list came out", other, p2, "SELL")):
+                                     ("a newer list came out", other, p2, "SELL"), ("missing (404), Sell some", None, None, "TRIM")):
         srv, base = serve(json.dumps(doc).encode("utf-8"), price_history_missing=True)
         ctx = browser.new_context(viewport={"width": 390, "height": 844})
         page, asked, errors = ctx.new_page(), [], []
@@ -3371,16 +3387,16 @@ def part2_scenarios(browser, latest_doc: dict, part2: dict | None, problems: lis
         page.goto(f"{base}/index.html?today={TODAY}#/portfolio")
         page.wait_for_selector("body[data-ready='1']", timeout=15000)
         early = len(asked)
-        page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": csv})
-        page.wait_for_function("() => window.MM.state().holdings === 1 && window.MM.state().side.high.ok !== null", timeout=15000)
+        page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": trim if want == "TRIM" else csv})
+        page.wait_for_function(f"() => window.MM.state().holdings === {2 if want == 'TRIM' else 1} && window.MM.state().side.high.ok !== null", timeout=15000)
         page.evaluate("location.hash = '#/today'")
         page.wait_for_function("() => document.querySelector('#page-today').classList.contains('active')")
         page.wait_for_timeout(200)
         need, part = page.query_selector("#tdNeed") is not None, page.query_selector("#tdPart") is not None
-        ok = early == 0 and not errors and (need and not part if want == "SELL" else part and not need) and len(asked) == (2 if first is other else 1)
+        ok = early == 0 and not errors and ((need, part) == {"SELL": (True, False), "PART": (False, True), "TRIM": (True, True)}[want]) and len(asked) == (2 if first is other else 1)
         if not ok:
             problems.append(f"second part of the list, {label}: asked {early} then {len(asked)}, Sell {need}, in part {part}, {page.evaluate('window.MM.state().side')}, errors {errors[:2]}")
-        out.append(f"second part of the list - {label}: {'Sell' if need else 'checked in part' if part else 'neither'} {'OK' if ok else 'FAIL'}")
+        out.append(f"second part of the list - {label}: {'Sell some, checked in part' if need and part else 'Sell' if need else 'checked in part' if part else 'neither'} {'OK' if ok else 'FAIL'}")
         ctx.close(); srv.shutdown()
     return out
 

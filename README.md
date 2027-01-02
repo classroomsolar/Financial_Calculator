@@ -215,6 +215,7 @@ Every record: branch `daily-log`, file `health/<date>.json` (section 5.1).
 | `previous_session` | the list of the last trading day never came | nothing for that day. If today's list is missing too: daily-run, mode morning |
 | `nse_filings` | the NSE filings were not read in full; a red flag may be missing | nothing to press: they are read again in the evening. Before a buy look at the announcements on nseindia.com |
 | `latest` | the website's data file cannot be read | Actions -> the last daily-run -> Re-run all jobs. Buy nothing from the site until the list is back |
+| `weekly_ranks` | the ranks of the last weekly check are not in the list: a share of yours that should be sold by rank shows as Wait | GitHub app -> the repository -> Branches: is `paper-ledger` there? If not, make it again from its newest tag: section 5, Paper portfolio |
 | `constants` | a number passed its end date; what needs it is blank | part C: add the new dated entry |
 | `constants_ending` | a number ends in 14 or 3 days | part C: add the new dated entry before that day |
 | `run_status` | a morning run failed and no newer list came: the red banner | before 15:30: daily-run, mode morning. After 15:30: wait for the evening list |
@@ -291,6 +292,9 @@ the verdict of each Buy row. Limits: `engine/config/live_guard.json`.
 `ALGO_FILE_DAMAGED` in the run (Algo engine: failed on the site) = `algo/open_signals.json` or `algo/subledgers.json` on that branch cannot be read. The engine never writes over it. To put
 it back: open the newest tag `ledger-<date>` whose file is whole, copy the file, and on branch `paper-ledger` paste it over the damaged one (Edit -> Commit). The next evening run
 catches up the days between. Never delete the file: without one the 17 paper books start again at Rs 10 lakh.
+Red run "branch paper-ledger is gone" (or the health line "the ranks of the last weekly check are not in the list"): the branch was deleted or renamed.
+Make it again from the tag the message names: GitHub -> Code -> the branch button -> Tags -> `ledger-<date>` -> the button again -> type `paper-ledger` -> "Create branch paper-ledger
+from ledger-<date>"; then start `daily-run` once more. Never start an empty one: the rank sells of the week would be missing and the 24-month record would begin at zero.
 
 **Size of the repo.** `python engine/ops/repo_size.py report --repo <clone with the data branches>`; `rotate --repo <clone> --branch <b>` squashes old history of a log
 branch by the policy in that file. It is a dry run unless `--apply` and `ROTATE_CONFIRM="rotate <b>"` are given, never touches `paper-ledger` or `backtest-log`, and no workflow starts it.
