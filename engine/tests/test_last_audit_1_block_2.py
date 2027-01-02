@@ -305,6 +305,9 @@ def test_the_closes_before_an_unexplained_jump_of_the_new_symbol_stay_out():
     stocks = {"OLD": {"f": 0, "p": [0, 100.0]}, "NEW": {"f": 2, "p": [2, 20.0], "e": [[D3, None]]}}
     got, _, done = op.follow_renames(stocks, {}, [D1, D2, D3], {"OLD": "NEW"}, {"NEW"})
     assert got == {"NEW": {"f": 2, "p": [2, 20.0], "e": [[D3, None]]}} and done and stocks["OLD"]          # the rows given are not changed
+    both = {"OLD": {"f": 0, "p": [0, 95.0, 1, 90.0], "c": [[D2, 0.95]]}, "NEW": {"f": 2, "p": [2, 80.0], "c": [[D2, 0.95], [D3, 0.9]]}}
+    assert op.follow_renames(both, {}, [D1, D2, D3], {"OLD": "NEW"}, {"NEW"})[0]["NEW"] == {
+        "f": 0, "p": [0, 85.5, 1, 81.0, 2, 80.0], "c": [[D2, 0.95], [D3, 0.9]]}                          # no dividend is taken off twice
     got, _, done = op.follow_renames(stocks, {"NEW": {}}, [D1, D2, D3], {"OLD": "NEW"}, {"NEW"})
     assert sorted(got) == ["NEW", "OLD"] and not done                                                      # an open question is answered first
 

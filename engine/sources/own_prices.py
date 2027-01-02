@@ -461,9 +461,10 @@ def follow_renames(stocks: dict, waiting: dict, dates: list, names: dict, live: 
         row = _own(o)
         if n:
             e, c = n.get("e") or [], n.get("c") or []
-            have = {x[0] for x in c}
+            done_e, done_c = {x[0] for x in o.get("e") or []}, {x[0] for x in o.get("c") or []}        # the old row's closes hold these
+            e, c = [x for x in e if x[0] not in done_e], [x for x in c if x[0] not in done_c]
             row = {"f": o["f"], "p": _scaled(o["p"] + n["p"], dates, [(d, f) for d, f in e + c if f is not None]),
-                   "e": (o.get("e") or []) + e, "c": sorted([x for x in o.get("c") or [] if x[0] not in have] + c)}
+                   "e": (o.get("e") or []) + e, "c": sorted((o.get("c") or []) + c)}
             if any(f is None for _, f in e):                      # a jump nobody explains: the closes before it stay out
                 row.update(f=n["f"], p=list(n["p"]))
             row = {k: v for k, v in row.items() if v != []}
@@ -491,7 +492,7 @@ def fill_dividends(doc: dict, stores) -> list[str]:
                 if row is None:
                     continue
                 if paid is None:
-                    bars = store.read_bars(store.raw_path(root, s))
+                    bars, _ = store.read_bars_checked(store.raw_path(root, s))          # a damaged file gives no dividend, and stops nothing
                     paid = {c["ex_date"]: None if c["share"] is None or not 0 <= c["share"] < 1 else round(1 - c["share"], 6) for c in
                             store.unadjusted_cash_events(bars, ca.get("dividend_events"), ca.get("other_events"), 0.0) if c["kind"] == "DIVIDEND"}
                 mine = dict(row.get("c") or [])
