@@ -1,12 +1,12 @@
 {
  "schema": "mf-tracking-1",
- "computed_at_ist": "2026-12-26T09:08:22+05:30",
+ "computed_at_ist": "2027-01-02T09:09:38+05:30",
  "source": "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)",
  "rule": "fund NAV return - index TRI return, same two dates, about one year apart (percentage points)",
  "funds": {
   "120716": {
    "tracks": "NIFTY 50",
-   "computed_on": "2026-12-26",
+   "computed_on": "2027-01-02",
    "source": "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)",
    "note": null,
    "tri_file": "nifty50_tri.csv",
@@ -65,7 +65,7 @@
      "status": "OK",
      "min_fall_pct": 10.0,
      "since": "2013-01-02",
-     "to": "2026-12-24",
+     "to": "2027-01-01",
      "episodes_total": 9,
      "episodes": [
       {
@@ -168,6 +168,10 @@
        "note": null
       }
      ]
+    },
+    "data_to": {
+     "fund_nav": "2026-12-24",
+     "index_tri": "2027-01-01"
     }
    },
    "status": "OK",
@@ -180,7 +184,7 @@
   },
   "148703": {
    "tracks": "NIFTY200 Momentum 30",
-   "computed_on": "2026-12-26",
+   "computed_on": "2027-01-02",
    "source": "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)",
    "note": null,
    "tri_file": "nifty200_momentum30_tri.csv",
@@ -239,7 +243,7 @@
      "status": "OK",
      "min_fall_pct": 10.0,
      "since": "2021-03-12",
-     "to": "2026-12-24",
+     "to": "2027-01-01",
      "episodes_total": 3,
      "episodes": [
       {
@@ -276,6 +280,10 @@
        "note": null
       }
      ]
+    },
+    "data_to": {
+     "fund_nav": "2026-12-24",
+     "index_tri": "2027-01-01"
     }
    },
    "status": "OK",
@@ -288,7 +296,7 @@
   },
   "150591": {
    "tracks": "NIFTY200 Momentum 30",
-   "computed_on": "2026-12-26",
+   "computed_on": "2027-01-02",
    "source": "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)",
    "note": null,
    "tri_file": "nifty200_momentum30_tri.csv",
@@ -339,11 +347,11 @@
       "years": 5,
       "ter_pct": 0.73,
       "ter_source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'Bandhan Nifty200 Momentum 30 Index Fund' (NSDL code BNDN/O/E/EIN/22/07/0051); read by benchmarks-probe run 50266472900 (18",
-      "windows": 4153,
+      "windows": 4158,
       "first_start": "2005-04-01",
-      "last_end": "2026-12-24",
+      "last_end": "2027-01-01",
       "min_pct": -2.7,
-      "median_pct": 18.57,
+      "median_pct": 18.56,
       "max_pct": 29.96
      }
     },
@@ -351,7 +359,7 @@
      "status": "OK",
      "min_fall_pct": 10.0,
      "since": "2022-09-05",
-     "to": "2026-12-24",
+     "to": "2027-01-01",
      "episodes_total": 2,
      "episodes": [
       {
@@ -377,6 +385,10 @@
        "note": null
       }
      ]
+    },
+    "data_to": {
+     "fund_nav": "2026-12-24",
+     "index_tri": "2027-01-01"
     }
    },
    "status": "OK",
@@ -389,7 +401,7 @@
   },
   "152931": {
    "tracks": "NIFTY200 Momentum 30",
-   "computed_on": "2026-12-26",
+   "computed_on": "2027-01-02",
    "source": "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)",
    "note": null,
    "tri_file": "nifty200_momentum30_tri.csv",
@@ -415,9 +427,9 @@
       "years": 3,
       "ter_pct": 0.95,
       "ter_source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'Baroda BNP Paribas Nifty200 Momentum 30 Index Fund' (NSDL code BBNP/O/O/EIN/24/07/0044); read by benchmarks-probe run 5026",
-      "windows": 4640,
+      "windows": 4645,
       "first_start": "2005-04-01",
-      "last_end": "2026-12-24",
+      "last_end": "2027-01-01",
       "min_pct": -10.93,
       "median_pct": 17.59,
       "max_pct": 47.58
@@ -444,9 +456,9 @@
       "years": 5,
       "ter_pct": 0.95,
       "ter_source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'Baroda BNP Paribas Nifty200 Momentum 30 Index Fund' (NSDL code BBNP/O/O/EIN/24/07/0044); read by benchmarks-probe run 5026",
-      "windows": 4153,
+      "windows": 4158,
       "first_start": "2005-04-01",
-      "last_end": "2026-12-24",
+      "last_end": "2027-01-01",
       "min_pct": -2.91,
       "median_pct": 18.3,
       "max_pct": 29.67
@@ -456,7 +468,7 @@
      "status": "OK",
      "min_fall_pct": 10.0,
      "since": "2024-10-16",
-     "to": "2026-12-24",
+     "to": "2027-01-01",
      "episodes_total": 2,
      "episodes": [
       {
@@ -482,6 +494,10 @@
        "note": null
       }
      ]
+    },
+    "data_to": {
+     "fund_nav": "2026-12-24",
+     "index_tri": "2027-01-01"
     }
    },
    "status": "OK",
@@ -494,7 +510,7 @@
   },
   "152430": {
    "tracks": "NIFTY200 Momentum 30",
-   "computed_on": "2026-12-26",
+   "computed_on": "2027-01-02",
    "source": "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)",
    "note": null,
    "tri_file": "nifty200_momentum30_tri.csv",
@@ -520,11 +536,11 @@
       "years": 3,
       "ter_pct": 0.67,
       "ter_source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'HDFC NIFTY200 MOMENTUM 30 INDEX FUND' (NSDL code HDFC/O/E/EIN/23/12/0131); read by benchmarks-probe run 50266472900 (18 De",
-      "windows": 4640,
+      "windows": 4645,
       "first_start": "2005-04-01",
-      "last_end": "2026-12-24",
+      "last_end": "2027-01-01",
       "min_pct": -10.68,
-      "median_pct": 17.93,
+      "median_pct": 17.92,
       "max_pct": 48.0
      }
     },
@@ -549,11 +565,11 @@
       "years": 5,
       "ter_pct": 0.67,
       "ter_source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'HDFC NIFTY200 MOMENTUM 30 INDEX FUND' (NSDL code HDFC/O/E/EIN/23/12/0131); read by benchmarks-probe run 50266472900 (18 De",
-      "windows": 4153,
+      "windows": 4158,
       "first_start": "2005-04-01",
-      "last_end": "2026-12-24",
+      "last_end": "2027-01-01",
       "min_pct": -2.64,
-      "median_pct": 18.64,
+      "median_pct": 18.63,
       "max_pct": 30.04
      }
     },
@@ -561,7 +577,7 @@
      "status": "OK",
      "min_fall_pct": 10.0,
      "since": "2024-02-28",
-     "to": "2026-12-24",
+     "to": "2027-01-01",
      "episodes_total": 2,
      "episodes": [
       {
@@ -587,6 +603,10 @@
        "note": null
       }
      ]
+    },
+    "data_to": {
+     "fund_nav": "2026-12-24",
+     "index_tri": "2027-01-01"
     }
    },
    "status": "OK",
@@ -599,7 +619,7 @@
   },
   "150452": {
    "tracks": "NIFTY200 Momentum 30",
-   "computed_on": "2026-12-26",
+   "computed_on": "2027-01-02",
    "source": "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)",
    "note": null,
    "tri_file": "nifty200_momentum30_tri.csv",
@@ -650,11 +670,11 @@
       "years": 5,
       "ter_pct": 0.63,
       "ter_source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'ICICI Prudential Nifty 200 Momentum 30 Index Fund' (NSDL code ICIC/O/E/EIN/22/02/0146); read by benchmarks-probe run 50266",
-      "windows": 4153,
+      "windows": 4158,
       "first_start": "2005-04-01",
-      "last_end": "2026-12-24",
+      "last_end": "2027-01-01",
       "min_pct": -2.6,
-      "median_pct": 18.69,
+      "median_pct": 18.68,
       "max_pct": 30.09
      }
     },
@@ -662,7 +682,7 @@
      "status": "OK",
      "min_fall_pct": 10.0,
      "since": "2022-08-08",
-     "to": "2026-12-24",
+     "to": "2027-01-01",
      "episodes_total": 2,
      "episodes": [
       {
@@ -688,6 +708,10 @@
        "note": null
       }
      ]
+    },
+    "data_to": {
+     "fund_nav": "2026-12-24",
+     "index_tri": "2027-01-01"
     }
    },
    "status": "OK",
@@ -700,7 +724,7 @@
   },
   "151781": {
    "tracks": "NIFTY200 Momentum 30",
-   "computed_on": "2026-12-26",
+   "computed_on": "2027-01-02",
    "source": "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)",
    "note": null,
    "tri_file": "nifty200_momentum30_tri.csv",
@@ -751,9 +775,9 @@
       "years": 5,
       "ter_pct": 0.5725,
       "ter_source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'Kotak Nifty 200 Momentum 30 Index Fund' (NSDL code KOTM/O/O/EIN/23/02/0104); read by benchmarks-probe run 50266472900 (18 ",
-      "windows": 4153,
+      "windows": 4158,
       "first_start": "2005-04-01",
-      "last_end": "2026-12-24",
+      "last_end": "2027-01-01",
       "min_pct": -2.54,
       "median_pct": 18.75,
       "max_pct": 30.16
@@ -763,7 +787,7 @@
      "status": "OK",
      "min_fall_pct": 10.0,
      "since": "2023-06-20",
-     "to": "2026-12-24",
+     "to": "2027-01-01",
      "episodes_total": 2,
      "episodes": [
       {
@@ -789,6 +813,10 @@
        "note": null
       }
      ]
+    },
+    "data_to": {
+     "fund_nav": "2026-12-24",
+     "index_tri": "2027-01-01"
     }
    },
    "status": "OK",
@@ -801,7 +829,7 @@
   },
   "149800": {
    "tracks": "NIFTY200 Momentum 30",
-   "computed_on": "2026-12-26",
+   "computed_on": "2027-01-02",
    "source": "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)",
    "note": null,
    "tri_file": "nifty200_momentum30_tri.csv",
@@ -852,11 +880,11 @@
       "years": 5,
       "ter_pct": 0.67,
       "ter_source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'Motilal Oswal Nifty 200 Momentum 30 Index Fund' (NSDL code MOTO/O/O/EIN/21/12/0030); read by benchmarks-probe run 50266472",
-      "windows": 4153,
+      "windows": 4158,
       "first_start": "2005-04-01",
-      "last_end": "2026-12-24",
+      "last_end": "2027-01-01",
       "min_pct": -2.64,
-      "median_pct": 18.64,
+      "median_pct": 18.63,
       "max_pct": 30.04
      }
     },
@@ -864,7 +892,7 @@
      "status": "OK",
      "min_fall_pct": 10.0,
      "since": "2022-02-16",
-     "to": "2026-12-24",
+     "to": "2027-01-01",
      "episodes_total": 3,
      "episodes": [
       {
@@ -901,6 +929,10 @@
        "note": null
       }
      ]
+    },
+    "data_to": {
+     "fund_nav": "2026-12-24",
+     "index_tri": "2027-01-01"
     }
    },
    "status": "OK",
@@ -913,7 +945,7 @@
   },
   "153662": {
    "tracks": "NIFTY200 Momentum 30",
-   "computed_on": "2026-12-26",
+   "computed_on": "2027-01-02",
    "source": "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)",
    "note": null,
    "tri_file": "nifty200_momentum30_tri.csv",
@@ -939,9 +971,9 @@
       "years": 3,
       "ter_pct": 0.75,
       "ter_source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'SBI Nifty200 Momentum 30 Index Fund' (NSDL code SBIM/O/O/EIN/25/01/0192); read by benchmarks-probe run 50266472900 (18 Dec",
-      "windows": 4640,
+      "windows": 4645,
       "first_start": "2005-04-01",
-      "last_end": "2026-12-24",
+      "last_end": "2027-01-01",
       "min_pct": -10.75,
       "median_pct": 17.83,
       "max_pct": 47.88
@@ -968,9 +1000,9 @@
       "years": 5,
       "ter_pct": 0.75,
       "ter_source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'SBI Nifty200 Momentum 30 Index Fund' (NSDL code SBIM/O/O/EIN/25/01/0192); read by benchmarks-probe run 50266472900 (18 Dec",
-      "windows": 4153,
+      "windows": 4158,
       "first_start": "2005-04-01",
-      "last_end": "2026-12-24",
+      "last_end": "2027-01-01",
       "min_pct": -2.72,
       "median_pct": 18.54,
       "max_pct": 29.93
@@ -980,7 +1012,7 @@
      "status": "OK",
      "min_fall_pct": 10.0,
      "since": "2025-07-15",
-     "to": "2026-12-24",
+     "to": "2027-01-01",
      "episodes_total": 1,
      "episodes": [
       {
@@ -995,6 +1027,10 @@
        "note": null
       }
      ]
+    },
+    "data_to": {
+     "fund_nav": "2026-12-24",
+     "index_tri": "2027-01-01"
     }
    },
    "status": "OK",
@@ -1007,7 +1043,7 @@
   },
   "152859": {
    "tracks": "NIFTY200 Quality 30",
-   "computed_on": "2026-12-26",
+   "computed_on": "2027-01-02",
    "source": "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)",
    "note": null,
    "tri_file": "nifty200_quality30_tri.csv",
@@ -1028,18 +1064,17 @@
      "index": null,
      "index_note": "no index line: it is shown only over the fund's own windows, and the fund is younger than the window; see the PROXY line (index TRI less the fund's TER, G231) where its TER is sourced",
      "proxy": {
-      "status": "MISSING",
+      "status": "PROXY",
       "label": "PROXY: the fund's own index TRI less its expense ratio (not the fund's NAV)",
       "years": 3,
-      "ter_pct": null,
-      "ter_source": "not in the AMFI TER rows of benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST (strCat 50 'Other Scheme - Index Funds'): the scheme may be listed under another category; nothing guessed",
-      "windows": 0,
-      "first_start": null,
-      "last_end": null,
-      "min_pct": null,
-      "median_pct": null,
-      "max_pct": null,
-      "reason": "no dated, sourced expense ratio (TER) for this fund in engine/config/costs_tax.json: the proxy is not computed (G050 / G231)"
+      "ter_pct": 0.63,
+      "ter_source": "UTI Mutual Fund's own scheme page https://www.utimf.com/mutual-funds/uti-nifty200-quality-30-index-fund, 'Daily TER (%)', Direct; the page gives its data as on 30 Nov 2026 (in force from 2026-11-30)",
+      "windows": 4645,
+      "first_start": "2005-04-01",
+      "last_end": "2027-01-01",
+      "min_pct": -7.78,
+      "median_pct": 14.99,
+      "max_pct": 48.91
      }
     },
     "rolling_5y": {
@@ -1058,25 +1093,24 @@
      "index": null,
      "index_note": "no index line: it is shown only over the fund's own windows, and the fund is younger than the window; see the PROXY line (index TRI less the fund's TER, G231) where its TER is sourced",
      "proxy": {
-      "status": "MISSING",
+      "status": "PROXY",
       "label": "PROXY: the fund's own index TRI less its expense ratio (not the fund's NAV)",
       "years": 5,
-      "ter_pct": null,
-      "ter_source": "not in the AMFI TER rows of benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST (strCat 50 'Other Scheme - Index Funds'): the scheme may be listed under another category; nothing guessed",
-      "windows": 0,
-      "first_start": null,
-      "last_end": null,
-      "min_pct": null,
-      "median_pct": null,
-      "max_pct": null,
-      "reason": "no dated, sourced expense ratio (TER) for this fund in engine/config/costs_tax.json: the proxy is not computed (G050 / G231)"
+      "ter_pct": 0.63,
+      "ter_source": "UTI Mutual Fund's own scheme page https://www.utimf.com/mutual-funds/uti-nifty200-quality-30-index-fund, 'Daily TER (%)', Direct; the page gives its data as on 30 Nov 2026 (in force from 2026-11-30)",
+      "windows": 4158,
+      "first_start": "2005-04-01",
+      "last_end": "2027-01-01",
+      "min_pct": 0.69,
+      "median_pct": 15.91,
+      "max_pct": 35.73
      }
     },
     "fall_capture": {
      "status": "OK",
      "min_fall_pct": 10.0,
      "since": "2024-09-24",
-     "to": "2026-12-24",
+     "to": "2027-01-01",
      "episodes_total": 2,
      "episodes": [
       {
@@ -1102,6 +1136,10 @@
        "note": null
       }
      ]
+    },
+    "data_to": {
+     "fund_nav": "2026-12-24",
+     "index_tri": "2027-01-01"
     }
    },
    "status": "OK",
@@ -1114,7 +1152,7 @@
   },
   "153114": {
    "tracks": "NIFTY200 Quality 30",
-   "computed_on": "2026-12-26",
+   "computed_on": "2027-01-02",
    "source": "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)",
    "note": null,
    "tri_file": "nifty200_quality30_tri.csv",
@@ -1140,11 +1178,11 @@
       "years": 3,
       "ter_pct": 0.51,
       "ter_source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'Bandhan Nifty 200 Quality 30 Index Fund' (NSDL code BNDN/O/E/EIN/24/08/0079); read by benchmarks-probe run 50266472900 (18",
-      "windows": 4640,
+      "windows": 4645,
       "first_start": "2005-04-01",
-      "last_end": "2026-12-24",
+      "last_end": "2027-01-01",
       "min_pct": -7.66,
-      "median_pct": 15.13,
+      "median_pct": 15.12,
       "max_pct": 49.09
      }
     },
@@ -1169,9 +1207,9 @@
       "years": 5,
       "ter_pct": 0.51,
       "ter_source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'Bandhan Nifty 200 Quality 30 Index Fund' (NSDL code BNDN/O/E/EIN/24/08/0079); read by benchmarks-probe run 50266472900 (18",
-      "windows": 4153,
+      "windows": 4158,
       "first_start": "2005-04-01",
-      "last_end": "2026-12-24",
+      "last_end": "2027-01-01",
       "min_pct": 0.82,
       "median_pct": 16.05,
       "max_pct": 35.9
@@ -1181,7 +1219,7 @@
      "status": "OK",
      "min_fall_pct": 10.0,
      "since": "2024-12-05",
-     "to": "2026-12-24",
+     "to": "2027-01-01",
      "episodes_total": 2,
      "episodes": [
       {
@@ -1207,6 +1245,10 @@
        "note": null
       }
      ]
+    },
+    "data_to": {
+     "fund_nav": "2026-12-24",
+     "index_tri": "2027-01-01"
     }
    },
    "status": "OK",
@@ -1219,7 +1261,7 @@
   },
   "153546": {
    "tracks": "NIFTY200 Quality 30",
-   "computed_on": "2026-12-26",
+   "computed_on": "2027-01-02",
    "source": "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)",
    "note": null,
    "tri_file": "nifty200_quality30_tri.csv",
@@ -1245,11 +1287,11 @@
       "years": 3,
       "ter_pct": 0.46,
       "ter_source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'ICICI Prudential Nifty200 Quality 30 Index Fund' (NSDL code ICIC/O/O/EIN/25/02/0193); read by benchmarks-probe run 5026647",
-      "windows": 4640,
+      "windows": 4645,
       "first_start": "2005-04-01",
-      "last_end": "2026-12-24",
+      "last_end": "2027-01-01",
       "min_pct": -7.62,
-      "median_pct": 15.19,
+      "median_pct": 15.18,
       "max_pct": 49.17
      }
     },
@@ -1274,11 +1316,11 @@
       "years": 5,
       "ter_pct": 0.46,
       "ter_source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'ICICI Prudential Nifty200 Quality 30 Index Fund' (NSDL code ICIC/O/O/EIN/25/02/0193); read by benchmarks-probe run 5026647",
-      "windows": 4153,
+      "windows": 4158,
       "first_start": "2005-04-01",
-      "last_end": "2026-12-24",
+      "last_end": "2027-01-01",
       "min_pct": 0.87,
-      "median_pct": 16.11,
+      "median_pct": 16.1,
       "max_pct": 35.96
      }
     },
@@ -1286,7 +1328,7 @@
      "status": "OK",
      "min_fall_pct": 10.0,
      "since": "2025-06-10",
-     "to": "2026-12-24",
+     "to": "2027-01-01",
      "episodes_total": 1,
      "episodes": [
       {
@@ -1301,6 +1343,10 @@
        "note": null
       }
      ]
+    },
+    "data_to": {
+     "fund_nav": "2026-12-24",
+     "index_tri": "2027-01-01"
     }
    },
    "status": "OK",
@@ -1313,7 +1359,7 @@
   },
   "153660": {
    "tracks": "NIFTY200 Quality 30",
-   "computed_on": "2026-12-26",
+   "computed_on": "2027-01-02",
    "source": "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)",
    "note": null,
    "tri_file": "nifty200_quality30_tri.csv",
@@ -1339,11 +1385,11 @@
       "years": 3,
       "ter_pct": 0.3388,
       "ter_source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'Kotak Nifty 200 Quality 30 Index Fund' (NSDL code KOTM/O/O/OIN/25/01/0147); read by benchmarks-probe run 50266472900 (18 D",
-      "windows": 4640,
+      "windows": 4645,
       "first_start": "2005-04-01",
-      "last_end": "2026-12-24",
+      "last_end": "2027-01-01",
       "min_pct": -7.51,
-      "median_pct": 15.33,
+      "median_pct": 15.32,
       "max_pct": 49.35
      }
     },
@@ -1368,9 +1414,9 @@
       "years": 5,
       "ter_pct": 0.3388,
       "ter_source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'Kotak Nifty 200 Quality 30 Index Fund' (NSDL code KOTM/O/O/OIN/25/01/0147); read by benchmarks-probe run 50266472900 (18 D",
-      "windows": 4153,
+      "windows": 4158,
       "first_start": "2005-04-01",
-      "last_end": "2026-12-24",
+      "last_end": "2027-01-01",
       "min_pct": 0.99,
       "median_pct": 16.25,
       "max_pct": 36.13
@@ -1380,7 +1426,7 @@
      "status": "OK",
      "min_fall_pct": 10.0,
      "since": "2025-07-18",
-     "to": "2026-12-24",
+     "to": "2027-01-01",
      "episodes_total": 1,
      "episodes": [
       {
@@ -1395,6 +1441,10 @@
        "note": null
       }
      ]
+    },
+    "data_to": {
+     "fund_nav": "2026-12-24",
+     "index_tri": "2027-01-01"
     }
    },
    "status": "OK",
@@ -1407,7 +1457,7 @@
   },
   "153555": {
    "tracks": "NIFTY200 Quality 30",
-   "computed_on": "2026-12-26",
+   "computed_on": "2027-01-02",
    "source": "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)",
    "note": null,
    "tri_file": "nifty200_quality30_tri.csv",
@@ -1433,11 +1483,11 @@
       "years": 3,
       "ter_pct": 0.41,
       "ter_source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'SBI Nifty200 Quality 30 Index Fund' (NSDL code SBIM/O/O/EIN/25/01/0191); read by benchmarks-probe run 50266472900 (18 Dec ",
-      "windows": 4640,
+      "windows": 4645,
       "first_start": "2005-04-01",
-      "last_end": "2026-12-24",
+      "last_end": "2027-01-01",
       "min_pct": -7.57,
-      "median_pct": 15.25,
+      "median_pct": 15.24,
       "max_pct": 49.24
      }
     },
@@ -1462,9 +1512,9 @@
       "years": 5,
       "ter_pct": 0.41,
       "ter_source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'SBI Nifty200 Quality 30 Index Fund' (NSDL code SBIM/O/O/EIN/25/01/0191); read by benchmarks-probe run 50266472900 (18 Dec ",
-      "windows": 4153,
+      "windows": 4158,
       "first_start": "2005-04-01",
-      "last_end": "2026-12-24",
+      "last_end": "2027-01-01",
       "min_pct": 0.92,
       "median_pct": 16.16,
       "max_pct": 36.03
@@ -1474,7 +1524,7 @@
      "status": "OK",
      "min_fall_pct": 10.0,
      "since": "2025-06-10",
-     "to": "2026-12-24",
+     "to": "2027-01-01",
      "episodes_total": 1,
      "episodes": [
       {
@@ -1489,6 +1539,10 @@
        "note": null
       }
      ]
+    },
+    "data_to": {
+     "fund_nav": "2026-12-24",
+     "index_tri": "2027-01-01"
     }
    },
    "status": "OK",
