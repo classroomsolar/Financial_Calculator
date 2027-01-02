@@ -2,12 +2,12 @@
  "schema_version": "news-feeds-1.0",
  "kind": "news_feeds",
  "date": "2027-01-02",
- "generated_at_ist": "2027-01-02T15:20:21+05:30",
+ "generated_at_ist": "2027-01-02T16:08:57+05:30",
  "status": "ok",
  "synthetic": false,
  "window": {
   "from_ist": "2027-01-01T15:30:00+05:30",
-  "to_ist": "2027-01-02T15:20:21+05:30",
+  "to_ist": "2027-01-02T16:08:57+05:30",
   "previous_session": "2027-01-01",
   "rule": "from 15:30 IST of the previous NSE session until the run time"
  },
@@ -30,7 +30,7 @@
    "reads": [
     [
      "2026-12-31T11:13:48+05:30",
-     "2027-01-02T15:20:21+05:30"
+     "2027-01-02T16:08:57+05:30"
     ]
    ],
    "skipped": {
@@ -50,7 +50,7 @@
    "reads": [
     [
      "2026-12-30T07:03:58+05:30",
-     "2027-01-02T15:20:21+05:30"
+     "2027-01-02T16:08:57+05:30"
     ]
    ],
    "skipped": {
@@ -80,15 +80,15 @@
    "status": "ok",
    "error": null,
    "items_parsed": 35,
-   "items_in_window": 26,
+   "items_in_window": 28,
    "reads": [
     [
      "2027-01-01T12:30:39+05:30",
-     "2027-01-02T15:20:21+05:30"
+     "2027-01-02T16:08:57+05:30"
     ]
    ],
    "skipped": {
-    "outside_window": 9
+    "outside_window": 7
    }
   },
   {
@@ -100,15 +100,15 @@
    "status": "ok",
    "error": null,
    "items_parsed": 35,
-   "items_in_window": 19,
+   "items_in_window": 20,
    "reads": [
     [
      "2026-12-31T17:57:55+05:30",
-     "2027-01-02T15:20:21+05:30"
+     "2027-01-02T16:08:57+05:30"
     ]
    ],
    "skipped": {
-    "outside_window": 16
+    "outside_window": 15
    }
   },
   {
@@ -120,15 +120,15 @@
    "status": "ok",
    "error": null,
    "items_parsed": 200,
-   "items_in_window": 33,
+   "items_in_window": 34,
    "reads": [
     [
      "2026-12-30T14:04:01+05:30",
-     "2027-01-02T15:20:21+05:30"
+     "2027-01-02T16:08:57+05:30"
     ]
    ],
    "skipped": {
-    "outside_window": 167
+    "outside_window": 166
    }
   },
   {
@@ -140,15 +140,15 @@
    "status": "ok",
    "error": null,
    "items_parsed": 200,
-   "items_in_window": 113,
+   "items_in_window": 119,
    "reads": [
     [
      "2027-01-01T08:59:40+05:30",
-     "2027-01-02T15:20:21+05:30"
+     "2027-01-02T16:08:57+05:30"
     ]
    ],
    "skipped": {
-    "outside_window": 87
+    "outside_window": 81
    }
   },
   {
@@ -160,15 +160,15 @@
    "status": "ok",
    "error": null,
    "items_parsed": 60,
-   "items_in_window": 22,
+   "items_in_window": 23,
    "reads": [
     [
      "2026-12-31T14:15:29+05:30",
-     "2027-01-02T15:20:21+05:30"
+     "2027-01-02T16:08:57+05:30"
     ]
    ],
    "skipped": {
-    "outside_window": 38
+    "outside_window": 37
    }
   },
   {
@@ -180,9 +180,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 140,
-   "items_in_window": 67,
+   "items_in_window": 68,
    "skipped": {
-    "outside_window": 73
+    "outside_window": 72
    }
   }
  ],
@@ -191,13 +191,28 @@
   "ok": 9,
   "empty": 0,
   "failed": 0,
-  "items_in_window": 312,
-  "items": 252,
-  "with_symbol": 41,
+  "items_in_window": 324,
+  "items": 264,
+  "with_symbol": 44,
   "suspected_red_flags": 1,
-  "kept_from_earlier_runs": 0
+  "kept_from_earlier_runs": 2
  },
  "items": [
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "Do you know Tata Group owns a stake in Zara through Trent? Check shareholding pattern",
+   "link": "https://www.livemint.com/companies/do-you-know-tata-group-owns-a-stake-in-zara-through-trent-check-shareholding-pattern-11798884872592.html",
+   "published_ist": "2027-01-02T15:53:44+05:30",
+   "symbol": "TRENT",
+   "redflag_type": null
+  },
   {
    "source": "CNBC-TV18",
    "sources": [
@@ -209,7 +224,158 @@
    ],
    "title": "US-Iran war LIVE updates: PM Modi chairs key meet amid Gulf crisis; US embassy in Riyadh hit",
    "link": "https://www.cnbctv18.com/world/us-israel-iran-war-live-updates-donald-trump-gadi-eisenkot-mojtaba-khamenei-operation-true-alliance-liveblog-20064350.htm",
-   "published_ist": "2027-01-02T15:15:44+05:30",
+   "published_ist": "2027-01-02T15:52:51+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "India rolls out 1st ever quality and safety standard for school shoes",
+   "link": "https://www.cnbctv18.com/education/india-rolls-out-1st-ever-quality-and-safety-standard-for-school-shoes-20064466.htm",
+   "published_ist": "2027-01-02T15:51:52+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "What's special about Rohit Sharma's 300th ODI at Eden Gardens against Zimbabwe?",
+   "link": "https://www.cnbctv18.com/sports/whats-special-about-rohit-sharmas-300th-odi-at-eden-gardens-against-zimbabwe-20064464.htm",
+   "published_ist": "2027-01-02T15:49:14+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "J&K avalanche: IAF rescues 46 people in Gurez, Army searches for 10 missing",
+   "link": "https://www.cnbctv18.com/india/jammu-kashmir-avalanche-iaf-rescues-46-people-in-gurez-army-searches-10-missing-20064437.htm",
+   "published_ist": "2027-01-02T15:43:36+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Best 3 stocks to buy: Sumeet Bagadia recommends Nestle, Axis Bank, Coal India shares | Targets, stoploss, market outlook",
+   "link": "https://www.livemint.com/market/stock-market-news/best-3-stocks-to-buy-sumeet-bagadia-recommends-nestle-axis-bank-coal-india-shares-targets-stoploss-market-outlook-11798883351211.html",
+   "published_ist": "2027-01-02T15:43:05+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Union Bank of India Q3 business update: Global advances grow 17%, deposits rise over 12%",
+   "link": "https://www.cnbctv18.com/market/union-bank-of-india-q3-business-update-global-advances-deposits-rise-20064452.htm",
+   "published_ist": "2027-01-02T15:34:27+05:30",
+   "symbol": "UNIONBANK",
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "Cupid to set up healthcare, FMCG hub in Bengal; board approves 99-year lease for 9.28 acres",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/cupid-to-set-up-healthcare-fmcg-hub-in-bengal-board-approves-99-year-lease-for-9-28-acres/articleshow/137245180.cms",
+   "published_ist": "2027-01-02T15:31:06+05:30",
+   "symbol": "CUPID",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "White House releases declassified report claiming Iran expanded global plotting against US, allied interests",
+   "link": "https://www.cnbctv18.com/world/white-house-releases-declassified-report-claiming-iran-expanded-global-plotting-against-us-allied-interests-20064457.htm",
+   "published_ist": "2027-01-02T15:29:25+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Derivatives trading volumes likely to remain resilient despite VIX normalisation as activity sustains: Nuvama",
+   "link": "https://www.thehindubusinessline.com/markets/derivatives-trading-volumes-likely-to-remain-resilient-despite-vix-normalisation-as-activity-sustains-nuvama/article71883116.ece",
+   "published_ist": "2027-01-02T15:28:47+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Stock split, bonus next week: Sheetal Cool Products, Stylam Industries shares in focus; check record date",
+   "link": "https://www.livemint.com/market/stock-market-news/stock-split-bonus-next-week-sheetal-cool-products-stylam-industries-shares-in-focus-check-record-date-11798883124507.html",
+   "published_ist": "2027-01-02T15:23:24+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Delhi-Mumbai Expressway: Stretch opens for trial run in Gujarat's Dahod, travel free for 10 days",
+   "link": "https://www.cnbctv18.com/india/delhi-mumbai-expressway-stretch-opens-for-trial-run-in-gujarat-dahod-travel-free-for-10-days-20064451.htm",
+   "published_ist": "2027-01-02T15:20:55+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -722,7 +888,8 @@
    ],
    "feed_id": "et_default",
    "feed_ids": [
-    "et_default"
+    "et_default",
+    "gdelt_india"
    ],
    "title": "Will escalating US-Iran tensions knock Nifty bulls off balance? Here's what analysts say",
    "link": "https://economictimes.indiatimes.com/markets/stocks/news/will-escalating-us-iran-tensions-knock-nifty-bulls-off-balance-heres-what-analysts-say/articleshow/137242463.cms",
@@ -823,7 +990,7 @@
    "redflag_type": null
   },
   {
-   "source": "The Hindu",
+   "source": "Moneycontrol",
    "sources": [
     "Moneycontrol",
     "The Hindu"
@@ -833,7 +1000,7 @@
     "gdelt_india"
    ],
    "title": "No third front or new party; will remain aligned with Congress ideology: Rohit Pawar",
-   "link": "https://www.thehindu.com/news/national/maharashtra/no-third-front-or-new-party-will-remain-aligned-with-congress-ideology-rohit-pawar/article71882797.ece",
+   "link": "https://www.moneycontrol.com/news/india/no-third-front-or-new-party-will-remain-aligned-with-congress-ideology-rohit-pawar-14115273.html",
    "published_ist": "2027-01-02T12:45:00+05:30",
    "symbol": null,
    "redflag_type": null
@@ -852,6 +1019,22 @@
    "published_ist": "2027-01-02T12:45:00+05:30",
    "symbol": null,
    "redflag_type": "fraud_or_forensic"
+  },
+  {
+   "source": "The Hindu",
+   "sources": [
+    "Moneycontrol",
+    "The Hindu"
+   ],
+   "feed_id": "gdelt_india",
+   "feed_ids": [
+    "gdelt_india"
+   ],
+   "title": "No third front or new party; will remain aligned with Congress ideology: Rohit Pawar",
+   "link": "https://www.thehindu.com/news/national/maharashtra/no-third-front-or-new-party-will-remain-aligned-with-congress-ideology-rohit-pawar/article71882797.ece",
+   "published_ist": "2027-01-02T12:45:00+05:30",
+   "symbol": null,
+   "redflag_type": null
   },
   {
    "source": "Mint",
@@ -931,21 +1114,6 @@
    "redflag_type": null
   },
   {
-   "source": "Moneycontrol",
-   "sources": [
-    "Moneycontrol"
-   ],
-   "feed_id": "gdelt_india",
-   "feed_ids": [
-    "gdelt_india"
-   ],
-   "title": "If oil markets are closed, how did US crude jump nearly 8% on Saturday after Iran strikes?",
-   "link": "https://www.moneycontrol.com/news/business/if-oil-markets-are-closed-how-did-us-crude-jump-nearly-8-on-saturday-after-iran-strikes-14115267.html",
-   "published_ist": "2027-01-02T12:15:00+05:30",
-   "symbol": null,
-   "redflag_type": null
-  },
-  {
    "source": "ET",
    "sources": [
     "ET"
@@ -971,6 +1139,21 @@
    ],
    "title": "What are the mitigation plans for drought - hit States? | Explained",
    "link": "https://www.thehindu.com/news/national/what-are-the-mitigation-plans-for-drought-hit-states-explained/article71882667.ece",
+   "published_ist": "2027-01-02T12:15:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Moneycontrol",
+   "sources": [
+    "Moneycontrol"
+   ],
+   "feed_id": "gdelt_india",
+   "feed_ids": [
+    "gdelt_india"
+   ],
+   "title": "If oil markets are closed, how did US crude jump nearly 8% on Saturday after Iran strikes?",
+   "link": "https://www.moneycontrol.com/news/business/if-oil-markets-are-closed-how-did-us-crude-jump-nearly-8-on-saturday-after-iran-strikes-14115267.html",
    "published_ist": "2027-01-02T12:15:00+05:30",
    "symbol": null,
    "redflag_type": null
@@ -3037,8 +3220,8 @@
    "feed_ids": [
     "gdelt_india"
    ],
-   "title": "BSE tops global IPO rankings for second straight year as 276 issues raise Rs 2.17 lakh crore",
-   "link": "https://www.moneycontrol.com/news/business/markets/bse-tops-global-ipo-rankings-for-second-straight-year-as-276-issues-raise-rs-2-17-lakh-crore-14115070.html",
+   "title": "Will foreign investors return to Indian stocks in 2027? ASK's Somnath Mukherjee sees two key tests",
+   "link": "https://www.moneycontrol.com/news/business/markets/will-foreign-investors-return-to-indian-stocks-in-2027-ask-s-somnath-mukherjee-sees-two-key-tests-14115055.html",
    "published_ist": "2027-01-01T18:00:00+05:30",
    "symbol": null,
    "redflag_type": null
@@ -3052,8 +3235,8 @@
    "feed_ids": [
     "gdelt_india"
    ],
-   "title": "Will foreign investors return to Indian stocks in 2027? ASK's Somnath Mukherjee sees two key tests",
-   "link": "https://www.moneycontrol.com/news/business/markets/will-foreign-investors-return-to-indian-stocks-in-2027-ask-s-somnath-mukherjee-sees-two-key-tests-14115055.html",
+   "title": "BSE tops global IPO rankings for second straight year as 276 issues raise Rs 2.17 lakh crore",
+   "link": "https://www.moneycontrol.com/news/business/markets/bse-tops-global-ipo-rankings-for-second-straight-year-as-276-issues-raise-rs-2-17-lakh-crore-14115070.html",
    "published_ist": "2027-01-01T18:00:00+05:30",
    "symbol": null,
    "redflag_type": null
@@ -3408,21 +3591,6 @@
    "redflag_type": null
   },
   {
-   "source": "The Hindu",
-   "sources": [
-    "The Hindu"
-   ],
-   "feed_id": "gdelt_india",
-   "feed_ids": [
-    "gdelt_india"
-   ],
-   "title": "Telangana govt Praja Balam aimed at mitigating drought impact; drive across all villages from January 17 to June 12",
-   "link": "https://www.thehindu.com/news/national/telangana/telangana-govts-praja-balam-aimed-to-mitigate-drought-impact-drive-across-all-villages-from-january-17-to-june-12/article71879907.ece",
-   "published_ist": "2027-01-01T16:45:00+05:30",
-   "symbol": null,
-   "redflag_type": null
-  },
-  {
    "source": "Business Today",
    "sources": [
     "Business Today"
@@ -3495,6 +3663,21 @@
    "link": "https://www.businesstoday.in/markets/stocks/story/swiggy-investors-in-a-fix-down-52-from-52-week-high-where-is-the-stock-headed-in-2027-576761-2027-01-01",
    "published_ist": "2027-01-01T16:45:00+05:30",
    "symbol": "SWIGGY",
+   "redflag_type": null
+  },
+  {
+   "source": "The Hindu",
+   "sources": [
+    "The Hindu"
+   ],
+   "feed_id": "gdelt_india",
+   "feed_ids": [
+    "gdelt_india"
+   ],
+   "title": "Telangana govt Praja Balam aimed at mitigating drought impact; drive across all villages from January 17 to June 12",
+   "link": "https://www.thehindu.com/news/national/telangana/telangana-govts-praja-balam-aimed-to-mitigate-drought-impact-drive-across-all-villages-from-january-17-to-june-12/article71879907.ece",
+   "published_ist": "2027-01-01T16:45:00+05:30",
+   "symbol": null,
    "redflag_type": null
   },
   {
@@ -4052,6 +4235,11 @@
    "generated_at_ist": "2027-01-02T15:20:21+05:30",
    "status": "ok",
    "items": 252
+  },
+  {
+   "generated_at_ist": "2027-01-02T16:08:57+05:30",
+   "status": "ok",
+   "items": 262
   }
  ]
 }
