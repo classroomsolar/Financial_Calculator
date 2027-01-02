@@ -18,6 +18,8 @@ Rules (Step 3, PROJECT_MASTER section 7; D12, D15, D16):
     browser checks old lots' cost basis until holdings.csv says cost_basis_checked=yes).
   * the flag 'DEMERGER_UNADJUSTED_REVIEW <ex-date>' is published while the ex-date is inside the last
     max(lookback_sessions, price_history_sessions) sessions (G159); the ranking exclusion only inside the lookback.
+    An older one is published as 'DEMERGER_UNADJUSTED_OLD <ex-date>', without a limit (LA10-7): the rank is right again,
+    but the buying price of a lot from before that day still holds the part that was given away (ITC, 6 Jan 2025).
   * CA_RESIDUAL_ABOVE_12PCT <date> inside the lookback (G034, B2-3) -> INSUFFICIENT_DATA, reason CA_RESIDUAL_REVIEW,
     flag 'CA_RESIDUAL_REVIEW <date>' (no BUY; a held stock gets WATCH DATA) until a reviewed override row adjusts the
     series, or a CLEARED row in engine/config/series_review.json says the move was real (03-5: the backtest's own review
@@ -363,10 +365,12 @@ def cash_adjustments(ps, sym: str, entry: dict | None = None) -> dict:
     return out
 
 
-def corporate_actions_block(entry: dict) -> dict | None:
+def corporate_actions_block(entry: dict, days: list[str] = ()) -> dict | None:
     """latest.json 2.1 watchlist[].corporate_actions from the store manifest (the get_corporate_actions call
     the market-data job made). Omitted unless that lookup was ok: a contradicted or missing factor must not
-    let the browser adjust Jay's cost basis (it then shows 'check cost basis')."""
+    let the browser adjust Jay's cost basis (it then shows 'check cost basis'). days = the days with a close, oldest
+    first: an event whose share is traded again only later carries that day as traded_from (LA10-2: after a merger of
+    shares MITTAL stood still from 15 to 28 Dec 2026, and his broker shows the old shares that long)."""
     ca = entry.get("corporate_actions") or {}
     if ca.get("status") != "ok" or not ca.get("checked_from") or not ca.get("checked_to"):
         return None
@@ -377,7 +381,9 @@ def corporate_actions_block(entry: dict) -> dict | None:
             continue
         f = a.get("adjustmentFactor")
         f = float(f) if isinstance(f, (int, float)) and not isinstance(f, bool) and f > 0 else None
-        events.append({"ex_date": ex, "kind": kind, "factor": f})
+        i = bisect.bisect_left(days, ex)
+        again = {"traded_from": days[i]} if i < len(days) and days[i] > ex else {}
+        events.append({"ex_date": ex, "kind": kind, "factor": f} | again)
     return {"checked_from": ca["checked_from"], "checked_to": ca["checked_to"],
             "events": sorted(events, key=lambda e: e["ex_date"])}
 
@@ -453,6 +459,8 @@ def _event_flags(ps, sym: str, e: dict, adj: list[dict], asof: str, window: list
     for ex in _demergers(e):
         if span and span[0] <= ex <= asof:
             flags.append(f"DEMERGER_UNADJUSTED_REVIEW {ex}")
+        elif span and ex < span[0]:                 # LA10-7: a word of its own, so the rank exit and the algo exits stay on
+            flags.append(f"DEMERGER_UNADJUSTED_OLD {ex}")
     # G134 (B2-3): a demerger the store adjusted with a reviewed price-factor row (G044) is ranked normally, but the
     # row keeps 'DEMERGER_ADJUSTED <ex-date>': the browser keeps the stop-loss and trim off for Jay's lot bought before
     # it until his holdings.csv marks that lot's cost basis checked. G159 (AR-W17): no window - every such ex-date on
@@ -484,8 +492,8 @@ def _event_flags(ps, sym: str, e: dict, adj: list[dict], asof: str, window: list
     res = [d for d in residual_dates(e) if window and window[0] <= d <= asof and d not in dem]
     # 07-2: older dates too, as a row flag only (the ranking looks at the lookback alone): the browser compares Jay's own
     # buy price with today's close, and a lot bought before such a jump must not show a false stop-loss SELL. A demerger
-    # the store adjusted has its own flag above
-    done = set(adjusted_demerger_dates(e))
+    # has its own flag above, adjusted or not: its jump is explained
+    done = set(adjusted_demerger_dates(e)) | set(_demergers(e))
     for d in [d for d in residual_dates(e) if window and d < window[0] and d not in done] + res:
         flags.append(f"CA_RESIDUAL_REVIEW {d}")
     return dem, res

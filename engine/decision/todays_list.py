@@ -2065,24 +2065,28 @@ def _is_date(s) -> bool:
 
 
 def adjusted_demerger_alert(holding: dict, row: dict) -> dict | None:
-    """G134 / G157 mirror of wealth_core.adjustedDemergerAlert: a 'DEMERGER_ADJUSTED <ex>' row flag (ex <= asof) and
-    a lot bought before it (or no buy date) whose cost basis is not checked -> price_only DEMERGER_CHECK."""
+    """G134 / G157 mirror of wealth_core.adjustedDemergerAlert: a 'DEMERGER_ADJUSTED <ex>' or 'DEMERGER_UNADJUSTED_OLD <ex>'
+    (LA10-7) row flag (ex <= asof) and a lot bought before it (or no buy date) whose cost basis is not checked -> price_only
+    DEMERGER_CHECK."""
     if holding.get("cost_basis_checked") is True:
         return None
     buy, asof = holding.get("buy_date"), (row.get("asof") if _is_date(row.get("asof")) else None)
     dates: list[str] = []
+    old = False
     for f in row.get("flags") or []:
         p = str(f).split()
-        if not p or p[0] != "DEMERGER_ADJUSTED" or len(p) < 2 or not _is_date(p[1]) or (asof and p[1] > asof):
+        if not p or p[0] not in ("DEMERGER_ADJUSTED", "DEMERGER_UNADJUSTED_OLD") or len(p) < 2 or not _is_date(p[1]) or (asof and p[1] > asof):
             continue
         if (not _is_date(buy) or buy < p[1]) and p[1] not in dates:
             dates.append(p[1])
+            old = old or p[0] != "DEMERGER_ADJUSTED"
     if not dates:
         return None
     dates.sort()
     return {"code": "DEMERGER_CHECK", "rule": "DATA", "severity": "WATCH", "price_only": True, "dates": dates,
-            "text": f"Check cost basis (demerger {', '.join(dates)}): the price history is now adjusted for the "
-                    "demerger, but " + ("your lot was bought before it" if _is_date(buy) else
+            "text": f"Check cost basis (demerger {', '.join(dates)}): " +
+                    ("a part of the company became a share of its own and the price fell without a loss to you, but " if old
+                     else "the price history is now adjusted for the demerger, but ") + ("your lot was bought before it" if _is_date(buy) else
                                         "your file has no buy date") +
                     ", so the average cost your broker shows may be on a different basis. The stop-loss and trim "
                     "are not applied to this lot until you check the cost split and add cost_basis_checked=yes to "

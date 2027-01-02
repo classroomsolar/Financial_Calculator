@@ -359,3 +359,33 @@ test('P11-9: a CSV of Groww that an Excel with US settings has turned round is n
   assert.deepEqual(got(await read([row('05-01-2026'), row('13-04-2024')])), [['2026-01-05', '2024-04-13'], [], '2026-12-26']);
   assert.deepEqual(got(await read([row({ d: '2026-05-01' }), row('05-04-2024')])), [['2026-05-01', '2024-04-05'], [], '2026-12-26']);
 });
+
+/* ---- Last Audit 1, Block 3 ---- */
+// INDIAGLYCO, demerger with ex-date 2 Sep 2026: NSE closes as the price job stores them (the old closes go, the event has no factor)
+const GLYCO = { schema: 'nse-closes-1', asof: '2026-09-18', since: '2026-08-28', dates: ['2026-08-28', '2026-09-02', '2026-09-10', '2026-09-18'], stocks: { INDIAGLYCO: { f: 1, p: [2, 310.4, 3, 263.7], e: [['2026-09-02', null]] } } };
+const glyco = (o = {}) => {
+  const r = G.outsideRow(GLYCO, 'INDIAGLYCO', '2026-09-18'), h = { type: 'STOCK', id: 'INDIAGLYCO', quantity: 100, avg_cost: 1111.7, buy_date: '2026-08-28', file_asof: '2026-09-07', ...o };
+  const a = W.sellAlerts(h, r, 263.7, { today: '2026-09-18', rules: { stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20, hold_rank: 40 }, highest: G.outsideHigh(GLYCO, 'INDIAGLYCO', h.buy_date), redFlags: [] });
+  return { v: W.holdingVerdict(a, { holdingType: 'STOCK' }), a, h, r };
+};
+test('LA10-6: a jump without a factor stays check by hand, also with a newer file', () => {
+  for (const day of ['2026-09-01', '2026-09-07', '2026-09-08', '2026-09-18', '2027-06-01', null]) {
+    const x = glyco({ file_asof: day });
+    assert.deepEqual([x.v.verdict, x.v.basis], ['WATCH', ['PRICE_JUMP_CHECK']], String(day));
+    assert.match(x.a[0].text, /also with a newer file/); assert.equal(W.position(x.h, x.r).ok, false);
+  }
+  assert.match(W.plainReason(glyco().v, { outside: true }, {}), /split-up of the company.*Compare your buying price/);
+});
+test('LA10-6: the check ends with cost_basis_checked=yes in a file of that day or later, or with a purchase after it', () => {
+  assert.equal(glyco({ cost_basis_checked: true, avg_cost: 225, file_asof: '2026-09-18' }).v.verdict, 'HOLD');
+  assert.deepEqual(glyco({ cost_basis_checked: true, file_asof: '2026-09-18' }).v.basis, ['STOP_LOSS_ENTRY']);            // he says the cost is right: the rule counts
+  for (const day of ['2026-09-01', null]) assert.equal(glyco({ cost_basis_checked: true, file_asof: day }).v.verdict, 'WATCH', 'a yes from before the jump says nothing about it');
+  assert.equal(glyco({ buy_date: '2026-09-02', avg_cost: 236.2 }).v.verdict, 'HOLD');
+  assert.equal(glyco({ buy_date: '2026-09-02', avg_cost: 400 }).v.verdict, 'SELL');
+  assert.equal(glyco({ buy_date: null }).v.verdict, 'WATCH');
+});
+test('LA10-6: a split with a factor still ends by the calendar', () => {
+  const d = { ...GLYCO, stocks: { S: { f: 0, p: [3, 100], e: [['2026-09-02', 0.2]] } } }, r = G.outsideRow(d, 'S', '2026-09-18');
+  assert.deepEqual([r.flags, r.corporate_actions.events], [[], [{ ex_date: '2026-09-02', kind: 'SPLIT', factor: 0.2 }]]);
+  assert.deepEqual(['2026-09-07', '2026-09-08'].map((f) => W.costBasis({ type: 'STOCK', quantity: 5, avg_cost: 100, buy_date: '2026-08-28', file_asof: f }, r).status), ['FILE_BEFORE_SPLIT', 'AS_GIVEN']);
+});

@@ -2707,6 +2707,17 @@
    "india": null,
    "learn": "learn-ranks"
   },
+  "code_demerger_unadjusted_old": {
+   "title": "DEMERGER_UNADJUSTED_OLD",
+   "category": "rankings",
+   "plain": "A demerger of more than a year ago: the rank is right again, but your buying price of a lot bought before it may still hold the part that became another company.",
+   "definition": "Last Audit 1 (LA10-7): a demerger that no reviewed price-factor row adjusts carries DEMERGER_UNADJUSTED_REVIEW while it is inside the last 260 sessions. After that the rank no longer looks back on it, but a buying price from before it still does not fit today's price. The engine therefore keeps this flag (DEMERGER_UNADJUSTED_OLD <date>) on the row without a time limit. For a lot bought before the date (or without a buy date) the stop-loss and trim are off and gain and loss are not worked out (WATCH 'check cost basis') until your holdings.csv row says cost_basis_checked=yes. The weekly rank exit and a CONFIRMED red flag still apply. A lot bought after it keeps every rule.",
+   "formula": "No formula - rule: an unadjusted demerger ex-date older than the 260-session price history and a lot bought before it -> stop-loss and trim off until its cost basis is checked",
+   "example": "Illustration: bought at 418.85 before a demerger that took 5% off the price, close 296.30: 22% below the buying price (dividends counted), but only 17% below the part you still hold -> no stop-loss.",
+   "why": "Without the mark the part you received as a separate share would count as a loss and give a false SELL.",
+   "india": null,
+   "learn": "learn-ranks"
+  },
   "code_universe_removed_pending_review": {
    "title": "UNIVERSE_REMOVED_PENDING_REVIEW",
    "category": "rankings",
@@ -4306,7 +4317,7 @@
    "title": "Cost basis checked (cost_basis_checked)",
    "category": "portfolio",
    "plain": "An optional column in your holdings.csv: yes once you have checked a lot's cost basis after a demerger.",
-   "definition": "G134 (B2-3): when the engine's price history is adjusted for a demerger (row flag DEMERGER_ADJUSTED <ex-date>, from a reviewed price-factor row), the prices before the ex-date are scaled down, but the average cost your broker shows for a lot bought before it may still be the old, full cost (or a cost split the company published). Comparing the two would give a false stop-loss or trim. So for such a lot the stop-loss and trim stay off (WATCH 'check cost basis') until you check the cost and write yes in this column. Blank (the default) = not checked. The weekly rank exit and a CONFIRMED red flag still apply. Any other word is an error and the row is skipped.",
+   "definition": "G134 (B2-3): when the engine's price history is adjusted for a demerger (row flag DEMERGER_ADJUSTED <ex-date>, from a reviewed price-factor row), the prices before the ex-date are scaled down, but the average cost your broker shows for a lot bought before it may still be the old, full cost (or a cost split the company published). Comparing the two would give a false stop-loss or trim. The same holds for an older demerger that nobody adjusted (DEMERGER_UNADJUSTED_OLD) and for a price jump of a share outside the list of ranked stocks. So for such a lot the stop-loss and trim stay off (WATCH 'check cost basis') until you check the cost and write yes in this column. Blank (the default) = not checked. The weekly rank exit and a CONFIRMED red flag still apply. Any other word is an error and the row is skipped.",
    "formula": "No formula - rule: yes = you confirmed the lot's cost basis across an adjusted demerger, so the price rules run again on it",
    "example": "Illustration: STOCK,ABC,ABC Ltd,10,400,2025-06-02,,,,yes - checked after the demerger, stop-loss and trim back on.",
    "why": "A cost on a different basis from the price would turn the demerger itself into a false SELL.",
@@ -4404,8 +4415,8 @@
   "alert_demerger_check": {
    "title": "Demerger: check the cost basis",
    "category": "today",
-   "plain": "The stock had a demerger in the last year that the price data could not adjust for.",
-   "definition": "On the demerger date the price falls without any loss to the holder, because part of the business became a separate share. While that false fall is in the price history (253 sessions) the model cannot rank the stock, so the weekly rank exit and the algo exits are not applied: the verdict is WATCH with this note. If the demerger came after your buy date, a stop-loss or trim worked out across that date would be false too, so neither is applied; if you bought after it, the stop-loss and trim still apply. A CONFIRMED red flag still applies. Check the cost your broker shows for the remaining share. Once a reviewed price-factor row adjusts the history (DEMERGER_ADJUSTED), only a lot bought before the demerger keeps the stop-loss and trim off, until its holdings.csv row says cost_basis_checked=yes; the rank exit then applies again.",
+   "plain": "The company was split up after you bought it, or in the last year: its old and new prices cannot be compared.",
+   "definition": "On the demerger date the price falls without any loss to the holder, because part of the business became a separate share. While that false fall is in the price history (253 sessions) the model cannot rank the stock, so the weekly rank exit and the algo exits are not applied: the verdict is WATCH with this note. If the demerger came after your buy date, a stop-loss or trim worked out across that date would be false too, so neither is applied; if you bought after it, the stop-loss and trim still apply. A CONFIRMED red flag still applies. Check the cost your broker shows for the remaining share. Once a reviewed price-factor row adjusts the history (DEMERGER_ADJUSTED), only a lot bought before the demerger keeps the stop-loss and trim off, until its holdings.csv row says cost_basis_checked=yes; the rank exit then applies again. The same holds for a demerger of more than a year ago that nobody adjusted (DEMERGER_UNADJUSTED_OLD).",
    "formula": "No formula - rule: while an unadjusted demerger date is inside the 253-session history, the price rules are paused on that lot until you check its cost basis",
    "example": "Illustration: a 40% drop on the demerger date is not a stop-loss hit.",
    "why": "Stops a false SELL on a holding that lost nothing.",
@@ -4416,7 +4427,7 @@
    "title": "Unexplained jump: check the price by hand",
    "category": "today",
    "plain": "The price of a stock you hold jumped after your buy date like a split or bonus, but NSE's list shows no such event.",
-   "definition": "A bonus or split lowers the price of one share and gives you more shares, so you lose nothing. When the price data missed it, your old cost against the new price looks like a big loss. Until a person has checked the date, both stop-losses, the trim, algo exits, gain and loss are switched off for that lot and the verdict is WATCH. Compare quantity and average cost in your broker app. The weekly rank exit and a CONFIRMED red flag still apply. Once checked, write cost_basis_checked=yes in that row of holdings.csv: a jump more than 400 days old then no longer switches the rules off. A lot bought on or after the jump keeps all rules. A real crash can look the same, so do look at it the same day.",
+   "definition": "A bonus or split lowers the price of one share and gives you more shares, so you lose nothing. When the price data missed it, your old cost against the new price looks like a big loss. Until a person has checked the date, both stop-losses, the trim, algo exits, gain and loss are switched off for that lot and the verdict is WATCH. Compare quantity and average cost in your broker app. The weekly rank exit and a CONFIRMED red flag still apply. Once checked, write cost_basis_checked=yes in that row of holdings.csv: a jump more than 400 days old then no longer switches the rules off. For a share outside the list of ranked stocks the jump can also be a demerger or a rights issue without a number; a newer file does not end the check there, but yes in a file dated on or after the jump switches the rules on at once. A lot bought on or after the jump keeps all rules. A real crash can look the same, so do look at it the same day.",
    "formula": "No formula - rule: row flag CA_RESIDUAL_REVIEW <date> with date > buy date (or no buy date) -> price rules off, WATCH",
    "example": "Illustration: cost 200, a missed 1-for-1 bonus, close 100: the loss of 50% is not real, so no stop-loss SELL is shown.",
    "why": "Stops a false SELL on a holding that lost nothing.",

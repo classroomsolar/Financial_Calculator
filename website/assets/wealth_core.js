@@ -392,6 +392,23 @@
     }).filter(Boolean);
   }
 
+  /* Last Audit 1, LA11-4: why a row is not loaded, from the same texts (they stand in the remembered file too). SYMBOL = a share outside the
+   * list: the file is right, he names its symbol on My money; LIST = a list of this site did not load; FUND = no certain match in AMFI's list;
+   * ROW = something in the file itself cannot be read, the only kind that he corrects in the file. */
+  function unreadKind(text) {
+    var t = String(text);
+    return /its NSE symbol is needed$/.test(t) ? 'SYMBOL' : /\bdid not load$/.test(t) ? 'LIST' : /^(line \d|the whole file: )/.test(t) ? 'ROW' : 'FUND';
+  }
+  // What helps, in one sentence for each kind that is there. asked = the question for the symbol stands on My money now; else (after a reload) the file is chosen again.
+  function unreadHelp(texts, asked) {
+    var has = {}, out = [];
+    (texts || []).forEach(function (t) { has[unreadKind(t)] = 1; });
+    if (has.SYMBOL) out.push(asked ? 'Type the NSE symbol under your files on My money.' : 'Choose the same file again on My money: the box for the NSE symbol stands under it.');
+    if (has.LIST) out.push('Reload the page and choose your file again.');
+    if (has.ROW) out.push('Correct this in your file and load it again.');
+    return out.join(' ');
+  }
+
   /* ---------- PF-2 (G080): a broker holdings export -> holdings.csv, in the browser only ---------- */
   // Jay's broker's export layout is NOT recorded anywhere this repo can check (G080: its help pages give no column list), so
   // this is a tolerant header map, not a fixed layout [Low - layout not verified until Jay loads his own export]. Header
@@ -886,7 +903,9 @@
    *         null and the row shows "check cost basis" instead of a number.
    * FILE_BEFORE_SPLIT (09-3, broker_adjusted): a split/bonus after the holdings file's own date (or no date set), or up to
    *         SPLIT_CREDIT_DAYS before it (audit 1, P10-1): not usable, WATCH "check cost basis", the price rules (both stops, trim)
-   *         off - never a SELL from the entry stop. load_from = the first day of a file that surely holds the new shares.
+   *         off - never a SELL from the entry stop. load_from = the first day of a file that surely holds the new shares. The days count
+   *         from the first day on which the share is traded again (event.traded_from, LA10-2): after a merger of shares (10 old = 1 new)
+   *         it stands still for days, and the broker shows the old shares that long.
    * trail_ok is false when a split/bonus after the buy has no published factor (the history may be unadjusted).
    * PRICE_JUMP_REVIEW (07-2, both conventions): a price jump after the buy date that no corporate action explains (row flag
    *         CA_RESIDUAL_REVIEW): not usable - the price may include a split or bonus nobody published.
@@ -900,6 +919,8 @@
   // CA_RESIDUAL_REVIEW, store flag UNEXPLAINED_MOVE) after the buy date may be a split or bonus the price data missed. Every
   // comparison across it is unsafe: null = no such jump for this lot (also when the lot was bought on or after it, and when
   // its row says cost_basis_checked=yes and the jump is over OLD_JUMP_DAYS old: older than every price the rules look back on).
+  // A share outside the list (LA10-6): its price file drops every close from before the jump, so "yes" counts at once, in a file of that
+  // day or a later one: a newer jump asks again. Nothing else ends the check: a demerger never changes the number of shares.
   var OLD_JUMP_DAYS = 400;
   function priceJump(holding, row) {
     if (!holding || holding.type !== 'STOCK' || !row) return null;
@@ -911,6 +932,7 @@
     });
     if (!all.length) return bare ? { dates: [] } : null;
     var checked = holding.cost_basis_checked === true && asof ? addDays(asof, -OLD_JUMP_DAYS) : null;
+    if (isDate(row.outside_since) && holding.cost_basis_checked === true) checked = holding.file_asof === undefined ? '9999' : isDate(holding.file_asof) ? addDays(holding.file_asof, 1) : null;
     var after = all.filter(function (d) { return (!isDate(buy) || d > buy) && (!asof || d <= asof) && (!checked || d >= checked); });
     return after.length ? { dates: after.sort() } : null;
   }
@@ -921,6 +943,7 @@
     for (var b = 1; b <= 100; b++) { var a = Math.round(x * b); if (a >= 1 && a <= 100 && Math.abs(a / b - x) <= near) return [a, b]; }
     return null;
   }
+  function tradedFrom(ev) { return isDate(ev.traded_from) && ev.traded_from > ev.ex_date ? ev.traded_from : ev.ex_date; }
   function costBasis(holding, row) {
     var cost = num(holding && holding.avg_cost), qty = num(holding && holding.quantity), buy = holding && holding.buy_date;
     var conv = holding && holding.cost_basis === 'original' ? 'original' : 'broker_adjusted';
@@ -944,10 +967,10 @@
       if (holding.file_asof !== undefined && published && closeDate) {
         var from = isDate(holding.file_asof) ? holding.file_asof : null;
         var missed = ca.events.filter(function (ev) {
-          return ev && CA_KINDS[ev.kind] && isDate(ev.ex_date) && ev.ex_date <= closeDate && (!isDate(buy) || ev.ex_date > buy) && (from === null || ev.ex_date >= addDays(from, -SPLIT_CREDIT_DAYS)); });
+          return ev && CA_KINDS[ev.kind] && isDate(ev.ex_date) && ev.ex_date <= closeDate && (!isDate(buy) || ev.ex_date > buy) && (from === null || tradedFrom(ev) >= addDays(from, -SPLIT_CREDIT_DAYS)); });
         if (missed.length) {
           out.status = 'FILE_BEFORE_SPLIT'; out.usable = false; out.factor = null; out.entry = null; out.quantity = null; out.trail_ok = false;
-          var lastEx = missed.map(function (ev) { return ev.ex_date; }).sort().pop();
+          var lastEx = missed.map(tradedFrom).sort().pop();
           out.load_from = addDays(lastEx, SPLIT_CREDIT_DAYS + 1);
           out.events = missed; out.file_asof = from; out.reason = !from ? 'HOLDINGS_FILE_DATE_NOT_SET' : lastEx > from ? 'HOLDINGS_FILE_OLDER_THAN_SPLIT' : 'HOLDINGS_FILE_TOO_SOON_AFTER_SPLIT';
         }
@@ -1233,12 +1256,13 @@
       // and the trim is 0 whole shares there is nothing to order: a WATCH note, never a TRIM verdict or ticket.
       // G376: ctx.cashInBase = the weight counts the money left; ctx.weightExact = the weight before rounding, so this quantity is
       // the one of the ticket.
-      var cash = ctx.cashInBase === true, wq = cash && num(ctx.weightExact) !== null ? num(ctx.weightExact) : w;
+      // LA10-4: always, not only with the money left: a weight of 10.0051% gave "Sell some" here and a ticket of 6 shares there.
+      var cash = ctx.cashInBase === true, wq = num(ctx.weightExact) !== null ? num(ctx.weightExact) : w;
       var tq = num(ctx.quantity) !== null && trimTo !== null ? trimQuantity(ctx.quantity, wq, trimTo, cash) : null;
       // audit #4 (seen with D2): rows of his file that did not come in are missing in the weight base, so every weight is too high: no
       // sale from it (as with a holding without a price), a check by hand
       if (num(ctx.notRead) > 0) alerts.push({ code: 'TRIM_NOT_CHECKED', rule: 'D22d', severity: 'WATCH', text: 'Weight ' + w + '% is above ' + trimAbove + '%, but ' + plural(num(ctx.notRead), 'row', 'rows') +
-        ' of your file could not be read, so the true weight is lower: the trim is not checked until every row is loaded.' });
+        ' of your file ' + (num(ctx.notRead) === 1 ? 'is' : 'are') + ' not loaded, so the true weight is lower: the trim is not checked until every row is loaded.' });
       else if (tq === 0) alerts.push({ code: 'TRIM_BELOW_ONE_SHARE', rule: 'D22d', severity: 'WATCH', text: w >= 100 && !cash ? 'This is the only stock or equity fund in your file, so no trim can bring it to ' + trimTo + '%: no order. Add your other holdings to the file for a correct weight.' :
         'Weight ' + w + '% is above ' + trimAbove + '%, but the trim back to ' + trimTo + '% is less than one share: no order.' });
       else if (trimTooSmall(tq, close, r)) alerts.push({ code: 'TRIM_BELOW_MIN_ORDER', rule: 'D22d', severity: 'WATCH', text: 'Weight ' + w + '% is above ' + trimAbove + '%, but the trim back to ' + trimTo + '% is ' +
@@ -2141,18 +2165,20 @@
   // BEFORE the ex-date is not on the adjusted price basis, so the stop-loss and trim stay off for that lot
   // (price_only alert, WATCH "check cost basis") until holdings.csv says cost_basis_checked=yes. No buy date =
   // cannot tell = alert (fail closed).
+  // Last Audit 1, LA10-7: the same for a demerger that nobody adjusted and that is older than the price history the site reads (row flag
+  // "DEMERGER_UNADJUSTED_OLD <ex-date>"): the rank is right, the old buying price is not (ITC bought before 6 Jan 2025).
   function adjustedDemergerAlert(holding, row) {
     if (holding.cost_basis_checked === true) return null;
-    var buy = holding.buy_date, asof = isDate(row.asof) ? row.asof : null, dates = [];
+    var buy = holding.buy_date, asof = isDate(row.asof) ? row.asof : null, dates = [], old = false;
     (row.flags || []).forEach(function (f) {
       var p = String(f).split(/\s+/);
-      if (p[0] !== 'DEMERGER_ADJUSTED' || !isDate(p[1]) || (asof && p[1] > asof)) return;
-      if ((!isDate(buy) || buy < p[1]) && dates.indexOf(p[1]) < 0) dates.push(p[1]);
+      if ((p[0] !== 'DEMERGER_ADJUSTED' && p[0] !== 'DEMERGER_UNADJUSTED_OLD') || !isDate(p[1]) || (asof && p[1] > asof)) return;
+      if ((!isDate(buy) || buy < p[1]) && dates.indexOf(p[1]) < 0) { dates.push(p[1]); old = old || p[0] !== 'DEMERGER_ADJUSTED'; }
     });
     if (!dates.length) return null;
     dates.sort();
     return { code: 'DEMERGER_CHECK', rule: 'DATA', severity: 'WATCH', price_only: true, dates: dates,
-      text: 'Check cost basis (demerger ' + dates.join(', ') + '): the price history is now adjusted for the demerger, but ' +
+      text: 'Check cost basis (demerger ' + dates.join(', ') + '): ' + (old ? 'a part of the company became a share of its own and the price fell without a loss to you, but ' : 'the price history is now adjusted for the demerger, but ') +
         (isDate(buy) ? 'your lot was bought before it' : 'your file has no buy date') + ', so the average cost your broker shows may be on a different basis. The stop-loss and trim are not applied to this lot until you check the cost split and add cost_basis_checked=yes to its holdings.csv row. The weekly rank exit and a CONFIRMED red flag still apply.' };
   }
   // G140 / G158 (AR-E17): a DIVIDEND or RIGHTS ex-date whose amount NSE's corporate-action text does not give (engine
@@ -2204,6 +2230,9 @@
   function priceJumpAlert(holding, row) {
     var j = priceJump(holding, row);
     if (!j) return null;
+    if (isDate(row.outside_since)) return { code: 'PRICE_JUMP_CHECK', rule: 'DATA', severity: 'WATCH', dates: j.dates, outside: true,
+      text: 'Check by hand: the price of this share jumped on ' + j.dates.join(', ') + (isDate(holding.buy_date) ? ' after your buy date' : ' (no buy date in your file, so it cannot be ruled out)') +
+        ', and there is no number for the reason: the company was split up, a split, a bonus or a rights issue. The fall may be no loss. Both stop-losses, the trim, gain and loss are off for this lot, also with a newer file. Compare the quantity and average cost in your broker app. Once they are right for the new price, write cost_basis_checked=yes in that row of your holdings file and set the date of the file: then the rules are on again. A CONFIRMED red flag still applies.' };
     return { code: 'PRICE_JUMP_CHECK', rule: 'DATA', severity: 'WATCH', dates: j.dates,
       text: 'Check by hand: price may include a split or bonus. The price jumped' + (j.dates.length ? ' on ' + j.dates.join(', ') : '') + (isDate(holding.buy_date) ? ' after your buy date' : ' (no buy date in your file, so it cannot be ruled out)') +
         ' and NSE\'s list gives no event that explains it. Until it is checked, both stop-losses, the trim, algo exits, gain and loss are off for this lot. Compare the quantity and average cost in your broker app. Once checked, write cost_basis_checked=yes in that row of your holdings file: a jump more than 400 days old then no longer switches the rules off. The weekly rank exit and a CONFIRMED red flag still apply.' };
@@ -3140,7 +3169,7 @@
   // so the budget would be too high -> NOT_VALUED as well, with the rows named.
   function heldStockCost(holdings, skipped) {
     if (Array.isArray(skipped) && skipped.length) return { state: 'NOT_VALUED', value: null, count: 0, missing: skipped.slice(),
-      text: 'No quantity: not every row of your holdings file was read, so what you paid for the stocks you hold is not known - ' + skipped.join('; ') + '. Correct this in the file and load it again.' };
+      text: 'No quantity: not every row of your holdings file is loaded, so what you paid for the stocks you hold is not known - ' + skipped.join('; ') + '. ' + unreadHelp(skipped) };
     if (!Array.isArray(holdings) || !holdings.length) return { state: 'NOT_LOADED', value: null, count: 0, missing: [],
       text: 'No holdings file loaded: stocks you already hold are not subtracted from the stock-model capital.' };
     var sum = 0, n = 0, missing = [];
@@ -3653,7 +3682,8 @@
       case 'COST_BASIS_CHECK': return 'A split or bonus may be missing in your file, so your buying price may be wrong.' + (isDate(f.load_from) ? ' Load a file dated ' + plainDate(f.load_from) + ' or later.' : '');
       case 'FILE_BEFORE_PRICES': return 'Your file is older than the prices of this stock. Load a newer one, then it can be checked.';
       case 'DEMERGER_CHECK': return 'The company was split up, so its old and new prices cannot be compared.';
-      case 'PRICE_JUMP_CHECK': return 'Its price jumped without a known reason: a split or bonus may be missing.';
+      case 'PRICE_JUMP_CHECK': return f.outside ? 'Its price jumped, and nobody gives a number for the reason: a split-up of the company, a bonus or a rights issue. Compare your buying price in your broker app.' :
+        'Its price jumped without a known reason: a split or bonus may be missing.';
       case 'CASH_EVENT_CHECK': return 'It paid a dividend or gave rights of an unknown amount, so its price fall cannot be judged.';
       case 'RANK_EXIT_PENDING': return (rankText(f.rank) || 'No place in the list') + ' today' + (hold === null ? '.' : '; your limit is number ' + hold + '.') + ' It counts only at the weekly check.';
       case 'RANK_EXIT_DELAYED_FOR_LTCG': return (rankText(isDate(f.check_date) ? f.check_rank : f.rank) || 'No place in the list') + (f.check_kept ? ' at the weekly check of ' + plainDate(f.check_date) : '') + (hold === null ? '' : '; your limit is number ' + hold) +
@@ -3717,8 +3747,10 @@
   }
 
   // The first sentence of Today. o: { real (false = no real file, the page shows SAMPLE), list, status, buys, codes (every no-new-buys
-  // reason), blocked (the list itself is BLOCKED), news, run_missing, loaded (a holdings file is in the tab), stocks, need, unchecked,
-  // unread (rows of the file that were not read), asof }. Returns { text, state }: the text is true in every state, also without a file.
+  // reason), blocked (the list itself is BLOCKED), closed (marketClosed below), news, run_missing, loaded (a holdings file is in the tab), stocks,
+  // need, unchecked, part (stocks checked only in part), unread (rows of the file that are not loaded), unread_stocks (those of them that are no
+  // fund), asof }. Returns { text, state }: the text is true in every state, also without a file. Last Audit 1: it never speaks well of a
+  // stock nobody looked at (LA11-3) or whose fall from its highest price is not known (LA10-3).
   function todaySentence(o) {
     o = o || {};
     var codes = o.codes || [], has = function (c) { return codes.indexOf(c) >= 0; }, s, state = 'NONE', n = num(o.buys) || 0;
@@ -3728,6 +3760,7 @@
     else if (has('REGIME_RISK_OFF')) { s = 'The market light is red, so nothing to buy.'; state = 'RED'; }
     else if (has('REGIME_UNKNOWN')) { s = 'The market light is not known, so nothing to buy.'; state = 'BLOCKED'; }
     else if (codes.length || o.blocked) { s = 'A check failed, so nothing to buy today.'; state = 'BLOCKED'; }
+    else if (o.closed) { s = 'The market has closed, so do not buy from this list any more. A new one comes before the next market day.'; state = 'CLOSED'; }
     else {
       state = n ? 'BUY' : 'NONE';
       s = n ? plural(n, 'stock', 'stocks') + ' to buy' : 'Nothing to buy';
@@ -3736,13 +3769,22 @@
       else s += n ? '.' : ' today.';
     }
     if (o.real === false) s = 'The real data did not load: this is a made-up sample.';
-    var unread = num(o.unread) || 0, unsure = (num(o.unchecked) || 0) + unread, old = has('STALE_DATA') && isDate(o.asof) ? 'On the prices of ' + plainDate(o.asof) + ', ' : '', own;
-    if (!o.loaded) own = 'Load your holdings file to see which of your stocks need you.';
+    var unread = num(o.unread) || 0, lost = num(o.unread_stocks), stocks = num(o.stocks) || 0, all = num(o.unchecked) || 0, part = num(o.part) || 0, own;
+    if (lost === null) lost = unread;
+    var old = o.real !== false && has('STALE_DATA') && isDate(o.asof) ? 'On the prices of ' + plainDate(o.asof) + ', ' : '', mine = stocks + lost;
+    if (!o.loaded) own = unread ? 'Your file was read, but not one of its rows is loaded: see below.' : 'Load your holdings file to see which of your stocks need you.';
     else if (o.need > 0) own = old + o.need + ' of your stocks ' + (o.need === 1 ? 'needs' : 'need') + ' you.';
-    else if (!o.stocks && !unread) own = 'Your file holds no stocks, only funds.';
-    else if (unsure) own = (old ? old + 'none' : 'None') + ' of the stocks I could check needs you.';
-    else own = (old ? old + 'none' : 'None') + ' of your stocks needs you.';
+    else if (!mine) own = 'Your file holds no stocks, only funds.';
+    else if (stocks - all <= 0) own = mine === 1 ? 'Your stock could not be checked.' : 'None of your ' + mine + ' stocks could be checked.';
+    else own = (old ? old + 'none' : 'None') + (all + lost ? ' of the stocks I could check needs you' : ' of your stocks needs you') + (part ? ', but ' + plural(part, 'was', 'were') + ' checked only in part.' : '.');
     return { text: s + ' ' + own, state: state };
+  }
+  /* Last Audit 1, LA11-11: the session this list was made for is over (15:30 IST), and no newer list is there. From then on nothing is bought
+   * from it: its prices are of the day before. nowIst = 'YYYY-MM-DDTHH:MM...'. */
+  var MARKET_CLOSE = '15:30';
+  function marketClosed(latest, nowIst) {
+    var vf = latest && latest.actions_valid_from, c = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(String(nowIst || ''));
+    return !!(c && vf && vf.session_date === c[1] && c[2] >= MARKET_CLOSE);
   }
   function marketLight(regime) {
     var s = regime && regime.state;
@@ -4002,12 +4044,18 @@
     if (b === null || !(b > 0)) return Object.assign({}, p, { source: pa === null ? null : 'PROFILE', note: '' });
     return { amount: b, why: null, source: 'BOX', note: pa === null ? '' : 'Your profile file gives ' + rupees(pa) + ' for stocks. This box wins: ' + rupees(b) + ' is used. The Planner keeps its own advice.' };
   }
-  // held = heldStockCost(...). state: EMPTY (no box) | NO_FILE | NOT_KNOWN (a row or a cost could not be read) | OVER | OK
-  function moneyLeft(boxInr, held) {
+  // LA11-4: a share that only needs its symbol was read well; what he paid for it is not counted yet
+  function moneyGaps(missing) {
+    var names = function (l) { return l.map(function (x) { return String(x).split(': ')[0]; }).join(', '); }, of = function (k) { return missing.filter(function (x) { return unreadKind(x) === k; }); };
+    var sym = of('SYMBOL'), list = of('LIST'), rest = missing.filter(function (x) { return sym.indexOf(x) < 0 && list.indexOf(x) < 0; });
+    return [sym.length ? names(sym) + (sym.length === 1 ? ' still needs its NSE symbol' : ' still need their NSE symbols') : '', list.length ? names(list) + (list.length === 1 ? ' is' : ' are') + ' not loaded yet' : '', rest.length ? 'I cannot read what you paid for ' + names(rest) : ''].filter(Boolean).join(', and ');
+  }
+  // held = heldStockCost(...), asked = as in unreadHelp. state: EMPTY (no box) | NO_FILE | NOT_KNOWN (a row or a cost could not be read) | OVER | OK
+  function moneyLeft(boxInr, held, asked) {
     var b = num(boxInr), h = held || {};
     if (b === null || !(b > 0)) return { state: 'EMPTY', left: null, paid: null, missing: [], text: 'Add your Money for stocks to see how much one stock may get.' };
     if (h.state === 'NOT_VALUED') return { state: 'NOT_KNOWN', left: null, paid: null, missing: (h.missing || []).slice(),
-      text: 'Money left: not known, because I cannot read what you paid for ' + (h.missing || []).map(function (x) { return String(x).split(': ')[0]; }).join(', ') + '. Correct this in your file and load it again.' };
+      text: 'Money left: not known, because ' + moneyGaps(h.missing || []) + '. ' + (unreadHelp(h.missing, asked) || 'Correct this in your file and load it again.') };
     if (h.state !== 'OK' || num(h.value) === null) return { state: 'NO_FILE', left: null, paid: null, missing: [], text: 'Money left: not known, because no holdings file is loaded.' };
     var paid = num(h.value), left = round2(b - paid);
     if (left < 0) return { state: 'OVER', left: 0, paid: paid, missing: [], text: 'Money left: Rs 0. You already paid ' + rupeesUp(paid) + ' for your stocks, ' + rupeesUp(-left) + ' more than this box says. Is the amount still right?' };
@@ -4030,7 +4078,7 @@
     var full = b * pct / 100, known = num(m.left) !== null, amount = Math.floor((known ? Math.min(full, m.left) : full) + 1e-6);
     if (known && !(amount > 0)) return { state: 'NONE_LEFT', pct: pct, amount: 0, text: 'No money left for a new stock: Rs 0 of your Money for stocks is left.' };
     return { state: known ? 'OK' : 'LEFT_NOT_KNOWN', pct: pct, amount: amount, text: 'Up to ' + rupees(amount) + ' for one stock (' + (known && amount < Math.floor(full + 1e-6) ? 'all that is left; ' : '') + pct + '% of your Money for stocks' +
-      (known && amount < Math.floor(full + 1e-6) ? ' would be ' + rupees(full) : '') + '). ' + (known ? rupees(m.left) + ' left in total.' : 'How much is left in total is not known' + (m.state === 'NO_FILE' ? ': no holdings file is loaded.' : ': a row of your holdings file could not be read.')) };
+      (known && amount < Math.floor(full + 1e-6) ? ' would be ' + rupees(full) : '') + '). ' + (known ? rupees(m.left) + ' left in total.' : 'How much is left in total is not known' + (m.state === 'NO_FILE' ? ': no holdings file is loaded.' : ': a row of your holdings file could not be used.')) };
   }
   // D197 (BL-2): what he paid for ALL lots of one stock (quantity x avg_cost, every account); null = a lot cannot be read.
   function paidForStock(holdings, symbol) {
@@ -4056,7 +4104,7 @@
     var but = 'On today\'s Buy list, but ', under = cost === null ? null : Math.floor(b * pct / 100 - cost + 1e-6);
     if (under !== null && under <= 0) return out('FULL', 0, but + 'you already hold your full ' + pct + '% of it.');
     var m = moneyLeft(o.box, o.held);
-    if (cost === null || num(m.left) === null) return out('LEFT_NOT_KNOWN', null, but + 'how much money is left is not known: your holdings file could not be read in full.');
+    if (cost === null || num(m.left) === null) return out('LEFT_NOT_KNOWN', null, but + 'how much money is left is not known: not every row of your holdings file could be used.');
     var left = Math.floor(m.left + 1e-6), room = Math.min(under, left);
     if (!(left > 0)) return out('NONE_LEFT', 0, but + 'nothing is left of your Money for stocks.');
     if (price === null || !(price > 0)) return out('NO_PRICE', room, but + 'there is no price today to see if one more share fits.');
@@ -4102,7 +4150,7 @@
     xirr: xirr, ownMoneyReturn: ownMoneyReturn, terGapCost: terGapCost, growthInput: growthInput, GROWTH_RANGE: GROWTH_RANGE,
     journalKey: journalKey, journalReason: journalReason, journalCsv: journalCsv, parseJournalCsv: parseJournalCsv, mergeJournal: mergeJournal, journalOutcome: journalOutcome, JOURNAL_REASON_MAX: JOURNAL_REASON_MAX, JOURNAL_DECISIONS: JOURNAL_DECISIONS,
     verdictWord: verdictWord, zoneWord: zoneWord, signalWord: signalWord, flagWords: flagWords, plainDate: plainDate, plainPct: plainPct, plainPart: plainPart, plainLead: plainLead, plainReason: plainReason,
-    uncheckedState: uncheckedState, groupHoldings: groupHoldings, todaySentence: todaySentence, marketLight: marketLight, modelTestLine: modelTestLine, practiceText: practiceText, waitReason: waitReason, waitGroup: waitGroup,
+    uncheckedState: uncheckedState, unreadKind: unreadKind, unreadHelp: unreadHelp, marketClosed: marketClosed, groupHoldings: groupHoldings, todaySentence: todaySentence, marketLight: marketLight, modelTestLine: modelTestLine, practiceText: practiceText, waitReason: waitReason, waitGroup: waitGroup,
     betterThan: betterThan, strengthText: strengthText, qualityFacts: qualityFacts, papersPlain: papersPlain, earnLine: earnLine, goalLine: goalLine, stockAnswer: stockAnswer, similarStocks: similarStocks, enterStock: enterStock, priceDateLine: priceDateLine, symbolText: symbolText, staleLineOn: staleLineOn, todayHoldings: todayHoldings, todayStocks: todayStocks, badNewsLine: badNewsLine, findStocks: findStocks, PLAIN_ORDER: PLAIN_ORDER,
     parseMoney: parseMoney, stockCapital: stockCapital, moneyLeft: moneyLeft, cashForBase: cashForBase, weightWords: weightWords, shareForOne: shareForOne, paidForStock: paidForStock, roomInStock: roomInStock, buyForLots: buyForLots, toBuyList: toBuyList,
     isNewRow: isNewRow, newMarkNote: newMarkNote, notGoodReasons: notGoodReasons, notCheckedText: notCheckedText, keepMoney: keepMoney, readMoney: readMoney, keepFile: keepFile, readFileEntry: readFileEntry, STOCK_SHARE_PCT: STOCK_SHARE_PCT, MONEY_RANGE: MONEY_RANGE,
