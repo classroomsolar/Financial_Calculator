@@ -215,6 +215,7 @@ Every record: branch `daily-log`, file `health/<date>.json` (section 5.1).
 | `previous_session` | the list of the last trading day never came | nothing for that day. If today's list is missing too: daily-run, mode morning |
 | `nse_filings` | the NSE filings were not read in full; a red flag may be missing | nothing to press: they are read again in the evening. Before a buy look at the announcements on nseindia.com |
 | `latest` | the website's data file cannot be read | Actions -> the last daily-run -> Re-run all jobs. Buy nothing from the site until the list is back |
+| `weekly_ranks` | the ranks of the last weekly check are not in the list: a share of yours that should be sold by rank shows as Wait | GitHub app -> the repository -> Branches: is `paper-ledger` there? If not, make it again from its newest tag: section 5, Paper portfolio |
 | `constants` | a number passed its end date; what needs it is blank | part C: add the new dated entry |
 | `constants_ending` | a number ends in 14 or 3 days | part C: add the new dated entry before that day |
 | `run_status` | a morning run failed and no newer list came: the red banner | before 15:30: daily-run, mode morning. After 15:30: wait for the evening list |

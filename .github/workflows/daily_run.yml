@@ -330,7 +330,7 @@ jobs:
               if [ "$b" = paper-ledger ]; then
                 tags="$(git ls-remote --tags "$URL" 'refs/tags/ledger-*')" || { echo "::error::branch $b is not there and the ledger tags could not be read: the run stops"; exit 1; }
                 last="$(printf '%s\n' "$tags" | sed -n 's|.*refs/tags/\(ledger-[0-9-]*\)$|\1|p' | sort | tail -1)"
-                [ -z "$last" ] || { echo "::error::branch $b is gone, but its tags are there. Make it again from tag $last (README.md 5.1, Paper portfolio): the run stops"; exit 1; }
+                [ -z "$last" ] || { echo "::error::branch $b is gone, but its tags are there. Make it again from tag $last (README.md section 5, Paper portfolio): the run stops"; exit 1; }
               fi
               echo "::warning::branch $b not found"
               if [ "$b" = paper-ledger ] || [ "$b" = news-feeds ] || [ "$b" = redflag-archive ]; then

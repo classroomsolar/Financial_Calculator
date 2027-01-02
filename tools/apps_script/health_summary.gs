@@ -79,7 +79,7 @@ var HS_WORDS = {
   latest: ['The website\'s data file cannot be read, so the site has no valid list.',
     'GitHub app -> Actions -> the last daily-run -> Re-run all jobs. Buy nothing from the site until the list is back.'],
   weekly_ranks: ['The ranks of the last weekly check are not in the list. A share of yours that should be sold by rank shows as Wait.',
-    'GitHub app -> the repository -> Branches: is paper-ledger there? If not, runbook 5.1, Paper portfolio, says how to make it again from its newest tag.'],
+    'GitHub app -> the repository -> Branches: is paper-ledger there? If not, section 5 of the README, Paper portfolio, says how to make it again from its newest tag.'],
   constants: ['A number that is kept by hand (a tax, a rate, a charge) is past its end date. Everything that needs it stays blank.',
     'Add the new dated entry: runbook 5.2 part C says where the official number is and how to add it from a phone.'],
   constants_ending: ['A number that is kept by hand (a tax, a rate, a charge) ends soon. After that day everything that needs it stays blank.',

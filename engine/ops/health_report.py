@@ -600,7 +600,7 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
         checks["weekly_ranks"] = {"status": wr.get("status"), "asof": wr.get("asof")}
         if wr.get("status") != "ok":
             problems.append(_prob("OPERATIONAL", "weekly_ranks", f"the ranks of the last weekly check are not in the list ({wr.get('error')}): its rank sells "
-                                  "show as Wait. Look whether branch paper-ledger is there and whole (README.md 5.1, Paper portfolio)"))
+                                  "show as Wait. Look whether branch paper-ledger is there and whole (README.md section 5, Paper portfolio)"))
 
     # 9c. SW-2 (G040, ST8-4): a newer quality-list snapshot waits for its copy PR, or the one in use is unreviewed
     # (ST7-10, D163) - amber note only, never OPERATIONAL (the engine keeps scoring)

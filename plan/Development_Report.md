@@ -2353,7 +2353,7 @@ does not).
 
 ### 3A.78 Last Audit 1, Part 12: the whole chain from end to end, 2 Jan 2027 (D267)
 
-* **What:** the 6 findings of Part 12 that were still open fixed, with them LA11-2; table, limits and the comparison on the real data: `plan/Audit_report.md` 19.3. Files: `engine/decision/rules.py` (`cancel_blocked_buys`), `pipeline.py`, `engine/ops/health_report.py`, `.github/workflows/daily_run.yml`, `website/` (`wealth_core.js`, `app.js`, `index.html`, `make_glossary.py`, `playwright_check.py`), `tools/apps_script/health_summary.gs` (words only, paste open), `README.md` 5.1.
+* **What:** the 6 findings of Part 12 that were still open fixed, with them LA11-2; table, limits and the comparison on the real data: `plan/Audit_report.md` 19.3. Files: `engine/decision/rules.py` (`cancel_blocked_buys`), `pipeline.py`, `engine/ops/health_report.py`, `.github/workflows/daily_run.yml`, `website/` (`wealth_core.js`, `app.js`, `index.html`, `make_glossary.py`, `playwright_check.py`), `tools/apps_script/health_summary.gs` (words only, paste open), `README.md` 5.2 part F and section 5.
 * **New, optional:** note `WEEKLY_RANKS_MISSING` in `freshness.notes`; a CANCEL event in the paper book with the flag as its reason; alert code `RANK_EXIT_ASK_DATE` in the browser.
 * **Seen on the site:** a share without a buying date that is good again asks for the date; "Checked only in part" can name a stock with "Sell some".
 
