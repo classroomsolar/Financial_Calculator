@@ -111,7 +111,7 @@ def test_no_workflow_pushes_a_data_branch_outside_the_known_steps():
     # all_companies_trial.yml 0, market_data.yml 2: Batch 5 pushes market-data-all from .github/scripts/all_companies_night.sh (marker there)
     # open_check.yml 1: audit 1 (P2-6) the live prices after the open, website/data/latest.json on main (HEAD:main)
     # benchmarks_probe.yml 2: MB-1 (G227, G240) adds the constituent-snapshot commit to the same input branch
-    assert counts == {"benchmarks_probe.yml": 2, "benchmarks_weekly.yml": 1, "ci.yml": 0, "daily_run.yml": 4, "direct_push_check.yml": 0, "filings_fetch.yml": 0,
+    assert counts == {"benchmarks_probe.yml": 2, "benchmarks_weekly.yml": 1, "ci.yml": 0, "old_new.yml": 0, "daily_run.yml": 4, "direct_push_check.yml": 0, "filings_fetch.yml": 0,
                       "gemini_import.yml": 0, "health_check.yml": 1, "algo_stats.yml": 1, "market_data.yml": 2, "past_members.yml": 2,
                       "probe_sources.yml": 0, "redflag_probe.yml": 1, "web_articles.yml": 1, "own_prices.yml": 1, "open_check.yml": 1,
                       "all_companies_trial.yml": 0, "company_figures.yml": 2}           # Batch 7: the review branch, and the upload branch goes
@@ -365,7 +365,7 @@ def test_ci_gives_a_write_token_only_to_the_log_job_never_on_a_pull_request():
     assert re.search(r"\npermissions:\n  contents: read\n", top)
     test, log = job(CI, "test"), job(CI, "log")
     assert "    permissions:\n      contents: read" in test and "contents: write" not in test
-    assert "python -m pytest -q -rs > pytest.txt" in test and "push_log.sh" not in test and "git push" not in test
+    assert "python -m pytest -q -rsfE -n 4 --dist loadfile > pytest.txt" in test and "push_log.sh" not in test and "git push" not in test
     assert "log_b64: ${{ steps.log.outputs.b64 }}" in test and 'echo "b64=$(base64 -w0 /tmp/ci_log.txt)" >> "$GITHUB_OUTPUT"' in test
     assert "    needs: [changes, test]\n    if: always() && github.event_name != 'pull_request'\n" in log
     assert "    permissions:\n      contents: write" in log and "LOG_B64: ${{ needs.test.outputs.log_b64 }}" in log
@@ -404,7 +404,7 @@ def test_every_workflow_that_runs_the_whole_suite_can_and_shows_a_failure():
     """07-11: probe_sources.yml ran the suite without PyYAML, stopped at collection and hid it: 14 empty 'pytest:' lines."""
     for name, text in TEXT.items():
         for ln in code_lines(text):
-            if re.search(r"python -m pytest -q(?: -r\w+)*\s*(?:2>|>|\||$)", ln):
+            if re.search(r"python -m pytest -q(?: -r\w+| -n \d+| --dist \w+)*\s*(?:2>|>|\||$)", ln):
                 assert re.search(r"pip install[^\n]*\bpyyaml==", text), f"{name}: the whole suite without pyyaml"
                 assert "|| true" not in ln, f"{name}: {ln.strip()}"
 
@@ -547,7 +547,7 @@ def test_workflow_parse_test_fails_not_skips_in_ci_g117():
     skips) when CI=true and PyYAML is missing; locally without PyYAML it still skips. CLAUDE.md rule 9 names pyyaml."""
     test = job(CI, "test")
     assert re.search(r"pip install -q pytest==\d+\.\d+\.\d+ pyyaml==\d+\.\d+(\.\d+)?\b", test)
-    assert "python -m pytest -q -rs > pytest.txt" in test
+    assert "python -m pytest -q -rsfE -n 4 --dist loadfile > pytest.txt" in test
     claude = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
     assert "installs `pytest pyyaml`" in claude
     code = ("import sys; sys.modules['yaml'] = None; import pytest; "
