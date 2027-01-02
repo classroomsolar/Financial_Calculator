@@ -1,0 +1,1033 @@
+{
+ "signal_session": "2027-01-01",
+ "execute_at": "2027-01-04",
+ "rank_exit_list": [],
+ "data_gap_list": [],
+ "buy_list": [
+  {
+   "symbol": "MCX",
+   "name": "Multi Commodity Exchange of India Ltd.",
+   "rank": 1,
+   "prev_rank": 1,
+   "sector": "Financial Services",
+   "industry": "Capital Markets",
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 1 (top 20) at the weekly check; every gate passes; Financial Services at 4 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 1 (previous 1); quality score 1.0 (3 of 3 NSE quality lists), quality percentile 0.9568, momentum percentile 0.9386.",
+     "source": "NSE official MCP engine",
+     "asof": "2027-01-01"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 4023.0 above its own 200-day EMA 3168.09.",
+     "source": "NSE official MCP engine",
+     "asof": "2027-01-01"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 2 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2027-01-01"
+    },
+    {
+     "kind": "SECTOR",
+     "text": "ET: NEUTRAL view on Financial Services (context only, D19).",
+     "source": "ET 2026-12-24 p.11",
+     "asof": "2026-12-24"
+    },
+    {
+     "kind": "SECTOR",
+     "text": "BS: NEGATIVE view on Financial Services (context only, D19).",
+     "source": "BS 2026-12-17 p.16",
+     "asof": "2026-12-17"
+    }
+   ],
+   "signal_at": "close 2027-01-01",
+   "execute_at": "next open 2027-01-04",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "NAVINFLUOR",
+   "name": "Navin Fluorine International Ltd.",
+   "rank": 6,
+   "prev_rank": 7,
+   "sector": "Chemicals",
+   "industry": null,
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 6 (top 20) at the weekly check; every gate passes; Chemicals at 2 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 6 (previous 7); quality score 0.5 (1 of 2 NSE quality lists), quality percentile 0.8455, momentum percentile 0.9636.",
+     "source": "NSE official MCP engine",
+     "asof": "2027-01-01"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 11189.0 above its own 200-day EMA 8511.42.",
+     "source": "NSE official MCP engine",
+     "asof": "2027-01-01"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 1 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2027-01-01"
+    }
+   ],
+   "signal_at": "close 2027-01-01",
+   "execute_at": "next open 2027-01-04",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  }
+ ],
+ "scorecard": [
+  {
+   "source_id": "unattributed-ET",
+   "expert": null,
+   "firm": null,
+   "calls_total": 12,
+   "calls_resolved": 4,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": -4.568,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (4); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%; 1 call(s) not scored (EMCURE: stop-loss 2225 was already passed at the entry price 2197.62 on 2026-12-22)",
+   "window": "calls since 2026-12-14",
+   "hit_rate_note": "too few calls (4 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   },
+   "calls_not_scored": 1,
+   "not_scored_reason": "EMCURE: stop-loss 2225 was already passed at the entry price 2197.62 on 2026-12-22"
+  },
+  {
+   "source_id": "gajendra-prabu--hdfc-securities",
+   "expert": "Gajendra Prabu",
+   "firm": "HDFC Securities",
+   "calls_total": 2,
+   "calls_resolved": 2,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": -2.494,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (2); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-09",
+   "hit_rate_note": "too few calls (2 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "nagaraj-shetti--hdfc-securities",
+   "expert": "Nagaraj Shetti",
+   "firm": "HDFC Securities",
+   "calls_total": 3,
+   "calls_resolved": 2,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": -3.574,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (2); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%; 1 call(s) not scored (LTTS: stop-loss 4780 was already passed at the entry price 4580.54 on 2026-12-24)",
+   "window": "calls since 2026-12-23",
+   "hit_rate_note": "too few calls (2 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   },
+   "calls_not_scored": 1,
+   "not_scored_reason": "LTTS: stop-loss 4780 was already passed at the entry price 4580.54 on 2026-12-24"
+  },
+  {
+   "source_id": "keshav-lahoti--hdfc-securities",
+   "expert": "Keshav Lahoti",
+   "firm": "HDFC Securities",
+   "calls_total": 1,
+   "calls_resolved": 1,
+   "hits": 1,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": 2.282,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (1)",
+   "window": "calls since 2026-12-18",
+   "hit_rate_note": "too few calls (1 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "none--jm-financial",
+   "expert": null,
+   "firm": "JM Financial",
+   "calls_total": 2,
+   "calls_resolved": 1,
+   "hits": 1,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": 7.668,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (1); 1 call(s) not scored (PHOENIXLTD: target 2065 was already passed at the entry price 2270.54 on 2026-12-10)",
+   "window": "calls since 2026-12-09",
+   "hit_rate_note": "too few calls (1 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   },
+   "calls_not_scored": 1,
+   "not_scored_reason": "PHOENIXLTD: target 2065 was already passed at the entry price 2270.54 on 2026-12-10"
+  },
+  {
+   "source_id": "abhishek-lodhiya-akhil-lalchandani--antique-stock-broking",
+   "expert": "Abhishek Lodhiya, Akhil Lalchandani",
+   "firm": "Antique Stock Broking",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-09",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "adhidev-chattopadhyay-saishwar-ravekar--icici-securities",
+   "expert": "Adhidev Chattopadhyay, Saishwar Ravekar",
+   "firm": "ICICI Securities",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-16",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "biplab-debbarma-tanishk-khinvasra--emkay-research",
+   "expert": "Biplab Debbarma, Tanishk Khinvasra",
+   "firm": "Emkay Research",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-09",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "chirag-jain--emkay-global-research",
+   "expert": "Chirag Jain",
+   "firm": "Emkay Global Research",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-14",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "dhananjay-sinha--systematix-research",
+   "expert": "Dhananjay Sinha",
+   "firm": "Systematix Research",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-14",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "kapil-singh--nomura-research",
+   "expert": "Kapil Singh",
+   "firm": "Nomura Research",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-17",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "none--bank-of-america",
+   "expert": null,
+   "firm": "Bank of America",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-22",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "none--centrum-research",
+   "expert": null,
+   "firm": "Centrum Research",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-18",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "none--clsa",
+   "expert": null,
+   "firm": "CLSA",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-22",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "none--elara-capital",
+   "expert": null,
+   "firm": "Elara Capital",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-22",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "none--goldman-sachs",
+   "expert": null,
+   "firm": "Goldman Sachs",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-22",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "none--hsbc",
+   "expert": null,
+   "firm": "HSBC",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-22",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "none--jefferies",
+   "expert": null,
+   "firm": "Jefferies",
+   "calls_total": 11,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-17",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "none--kotak-research",
+   "expert": null,
+   "firm": "Kotak Research",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-17",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "none--kotak-securities",
+   "expert": null,
+   "firm": "Kotak Securities",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-12",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "none--morgan-stanley-research",
+   "expert": null,
+   "firm": "Morgan Stanley Research",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-16",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "none--motilal-oswal",
+   "expert": null,
+   "firm": "Motilal Oswal",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-22",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "none--nomura",
+   "expert": null,
+   "firm": "Nomura",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-22",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "none--sharekhan-research",
+   "expert": null,
+   "firm": "Sharekhan Research",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-14",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "none--some-brokerages-unnamed",
+   "expert": null,
+   "firm": "some brokerages (unnamed)",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-17",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "rabindra-nath-nayak--nirmal-bang-research",
+   "expert": "Rabindra Nath Nayak",
+   "firm": "Nirmal Bang Research",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-12",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "sachin-kumar--et-intelligence-group",
+   "expert": "Sachin Kumar",
+   "firm": "ET Intelligence Group",
+   "calls_total": 2,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-14",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "sanjeev-kumar-singh--motilal-oswal-research",
+   "expert": "Sanjeev Kumar Singh",
+   "firm": "Motilal Oswal Research",
+   "calls_total": 2,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-12",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  },
+  {
+   "source_id": "snehal-mergu--et-intelligence-group",
+   "expert": "Snehal Mergu",
+   "firm": "ET Intelligence Group",
+   "calls_total": 2,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-14",
+   "hit_rate_note": "too few calls (0 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "6m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    },
+    "12m": {
+     "calls": 0,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (0 of 20)"
+    }
+   }
+  }
+ ],
+ "model_portfolio": {
+  "value_inr": 993319.55,
+  "start_value_inr": 1000000.0,
+  "positions": 18,
+  "return_pct_pre_tax_after_costs": -0.668,
+  "note": "Paper ledger only; tax and the Nifty 50 TRI comparison come in Steps 4/6."
+ }
+}
