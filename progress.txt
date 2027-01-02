@@ -1,0 +1,12 @@
+run 53285329491 pass 1 2027-01-02T10:35:15Z sha 5e1a1cb03603f4b132b453c1458e7d7dcff3b966
+index Nifty 50: ok 2024-10-07..2027-01-01 rows 549
+index Nifty 500: ok 2024-10-07..2027-01-01 rows 549
+index Nifty200 Momentum 30: ok 2024-10-07..2027-01-01 rows 549
+index NIFTY200 Quality 30: ok 2024-10-07..2027-01-01 rows 549
+ARE&M: ok 2021-12-10..2027-01-01 rows 1249 ca ok calls 3
+GVT&D: ok 2021-12-10..2027-01-01 rows 1249 ca ok calls 6
+J&KBANK: ok 2021-12-07..2027-01-01 rows 1252 ca ok calls 7
+M&MFIN: ok 2021-12-17..2027-01-01 rows 610 ca ok calls 8
+M&M: ok 2021-12-07..2027-01-01 rows 1252 ca ok calls 9
+target 2027-01-01: 500/500 complete, 0 pending, 0 without a bar for the target (limit 15), 9 calls this run
+pass 1 exit 0 pending 0 2027-01-02T10:35:13Z
