@@ -1,0 +1,54 @@
+# The repeat work of every fix, done here and not in a Claude chat (register D278, Jay, 2 Jan 2027). Three jobs side by side at every
+# push to a pull request: the new tests on the old code, the red flags of all stored days with both codes, the lists with both codes.
+# Jay's rule for what may stand here, all three at once: it needs no thinking, it starts with a push and never by GitHub's clock, and
+# its answer does not come late. Nothing is written back: no branch, no file, no data. A difference is named and is no error.
+# The chat reads the result with one command: python .github/scripts/pr_report.py <number> --wait
+name: old-and-new
+on:
+  pull_request:
+    paths: ["engine/**", "website/assets/**", "website/tests/**", "website/data/**", ".github/workflows/old_new.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: old-and-new-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compare:
+    name: old-and-new ${{ matrix.what }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [tests, flags, lists]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2              # the pull request merged into main, and that main (HEAD^1) = the old code
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+      - name: A clone with the code of main
+        run: |
+          git clone -q "file://$PWD" /tmp/old
+          git -C /tmp/old checkout -q --detach "$(git rev-parse HEAD^1)"
+      - name: pytest
+        if: matrix.what == 'tests'
+        run: pip install -q pytest==9.1.1 pyyaml==6.0.3 pytest-xdist==3.9.0
+      - name: Read-only copies of the data branches
+        if: matrix.what != 'tests'
+        env:
+          TOKEN: ${{ github.token }}
+          WHAT: ${{ matrix.what }}
+        run: |
+          URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          MORE=""; [ "$WHAT" != lists ] || MORE="market-data market-data-all paper-ledger"
+          for b in news-facts news-feeds filings-facts redflag-archive $MORE; do
+            git clone -q --depth 1 --branch "$b" "$URL" "/tmp/data/$b"
+            git -C "/tmp/data/$b" remote set-url origin "PUSH-DISABLED-old-and-new"
+          done
+      - name: Compare
+        env:
+          WHAT: ${{ matrix.what }}
+        run: python engine/ops/old_new.py "$WHAT" --old /tmp/old --new "$PWD" --data /tmp/data
