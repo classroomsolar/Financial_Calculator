@@ -2,7 +2,7 @@
  "schema_version": "filings-facts-1.0",
  "kind": "nse_filing_facts",
  "date": "2027-01-04",
- "generated_at_ist": "2027-01-02T13:59:44+05:30",
+ "generated_at_ist": "2027-01-02T21:27:29+05:30",
  "mode": "runner_rss",
  "synthetic": false,
  "status": "PARTIAL",
@@ -16,18 +16,7 @@
  },
  "coverage": {
   "evening": {
-   "fetched_at_ist": "2027-01-01T21:27:06+05:30",
-   "feeds": {
-    "Announcements": "ok",
-    "Board Meetings": "ok",
-    "Corporate Actions": "quiet",
-    "Financial Results": "stale_source",
-    "Insider Trading": "ok",
-    "Reason For Encumbrance": "undated"
-   }
-  },
-  "late": {
-   "fetched_at_ist": "2027-01-02T13:59:44+05:30",
+   "fetched_at_ist": "2027-01-02T21:27:29+05:30",
    "feeds": {
     "Announcements": "ok",
     "Financial Results": "stale_source",
@@ -35,6 +24,17 @@
     "Board Meetings": "ok",
     "Reason For Encumbrance": "undated",
     "Insider Trading": "ok"
+   }
+  },
+  "late": {
+   "fetched_at_ist": "2027-01-02T13:59:44+05:30",
+   "feeds": {
+    "Announcements": "ok",
+    "Board Meetings": "ok",
+    "Corporate Actions": "quiet",
+    "Financial Results": "stale_source",
+    "Insider Trading": "ok",
+    "Reason For Encumbrance": "undated"
    }
   }
  },
@@ -155,6 +155,28 @@
    "feed_date": "2027-01-01T10:12:25+05:30",
    "source": "NSE-RSS Board Meetings",
    "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-18. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "KARURVYSYA",
+   "company": "Karur Vysya Bank Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-28",
+   "date_text": "28-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_539_WebXMLFile_20270102_203100352.xml",
+   "feed_date": "2027-01-02T20:31:03+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-28. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "KARURVYSYA",
+   "company": "Karur Vysya Bank Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-28",
+   "date_text": "28-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/KARURVYSYA_02012027202312_Prior_Intimation_of_Board_Meeting_DSC.pdf",
+   "feed_date": "2027-01-02T20:24:12+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-28. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
   }
  ],
  "events_skipped": [
@@ -268,6 +290,48 @@
    "company": "Kabra Extrusion Technik Limited",
    "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_690_WebXMLFile_20270102_112450914.xml",
    "feed_date": "2027-01-02T11:24:52+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Lalbaba Engineering Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/LALBABA_02012027140638_LELBoardMeetingIntimation02012027.pdf",
+   "feed_date": "2027-01-02T14:07:23+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Lalbaba Engineering Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_27052_WebXMLFile_20270102_140752881.xml",
+   "feed_date": "2027-01-02T14:07:54+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Lalbaba Engineering Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_27052_WebXMLFile_20270102_140830880.xml",
+   "feed_date": "2027-01-02T14:08:33+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Lalbaba Engineering Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_27052_WebXMLFile_20270102_140854634.xml",
+   "feed_date": "2027-01-02T14:08:56+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Prakash Steelage Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_3459_WebXMLFile_20270102_164330529.xml",
+   "feed_date": "2027-01-02T16:43:32+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Trust Fintech Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_23201_WebXMLFile_20270102_193300700.xml",
+   "feed_date": "2027-01-02T19:33:03+05:30",
    "reason": "UNRESOLVED"
   }
  ],
