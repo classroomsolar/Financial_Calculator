@@ -2901,3 +2901,56 @@ test('LA12-6: Sell some with an unknown highest close is checked only in part', 
   assert.equal(W.uncheckedState(v([...trim, alert('NEEDS_DATA', 'INFO')]), { trail_checked: true }), null, 'a rule did speak: never "could not check"');
   assert.equal(W.uncheckedState(v([alert('STOP_LOSS_ENTRY', 'SELL')]), { trail_checked: false }), null);
 });
+
+/* ---- Last Audit 1, Block 3: wrong Sell and wrong words on his own shares ---- */
+const B3_RULES = { stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20, hold_rank: 40, trim_above_weight_pct: 10, trim_to_weight_pct: 10, min_order_value_inr: 1000 };
+// dates and closes are real (NSE), the number of shares and the weight are made up
+for (const [s, ex, again, asof, close, q, cost, buy, file, first] of [['MITTAL', '2026-12-15', '2026-12-28', '2026-12-31', 8.95, 20000, 0.85, '2026-11-02', '2026-12-24', '2027-01-03'],
+  ['CCAVENUE', '2026-10-13', '2026-10-19', '2026-10-19', 130.05, 8000, 14.9, '2026-08-03', '2026-10-19', '2026-10-25']]) {
+  test(`LA10-2: a merger of shares (10 old = 1 new) of ${s}: an old file is held back until the broker had days of trading to change it`, () => {
+    const row = { symbol: s, asof, rank: null, decision: 'HOLD', reasons: [], flags: [], corporate_actions: { checked_from: '2021-12-07', checked_to: asof, events: [{ ex_date: ex, kind: 'SPLIT', factor: 10, traded_from: again }] } };
+    const h = { type: 'STOCK', id: s, quantity: q, avg_cost: cost, buy_date: buy, file_asof: file }, c = W.costBasis(h, row);
+    assert.deepEqual([c.status, c.usable, c.load_from, W.position(h, row).ok], ['FILE_BEFORE_SPLIT', false, first, false]);
+    const v = W.holdingVerdict(W.sellAlerts(h, row, close, { today: asof, weightPct: 30, quantity: q, highest: { value: null }, rules: B3_RULES, redFlags: [], dataAsof: asof }), { holdingType: 'STOCK' });
+    assert.equal(v.verdict, 'WATCH'); assert.ok(!v.codes.includes('TRIM'));
+    assert.equal(W.costBasis({ ...h, file_asof: first, quantity: q / 10, avg_cost: cost * 10 }, row).status, 'AS_GIVEN');
+    assert.equal(W.costBasis({ ...h, buy_date: again }, row).status, 'AS_GIVEN');                                    // bought in the new shares
+  });
+}
+test('LA10-4: the trim alert and the order ticket use the same weight, before rounding', () => {
+  const row = { symbol: 'X', asof: '2026-12-31', rank: 5, flags: [], reasons: [] }, h = { type: 'STOCK', id: 'X', quantity: 12000, avg_cost: 90, buy_date: '2026-01-01', file_asof: '2026-12-31' };
+  const codes = (w) => W.sellAlerts(h, row, 100, { today: '2026-12-31', weightPct: Math.round(w * 100) / 100, weightExact: w, quantity: 12000, highest: { value: 100 }, rules: B3_RULES, dataAsof: '2026-12-31' }).map((x) => x.code);
+  for (const w of [10.0051, 10.006, 10.0075, 10.02, 11, 30]) assert.equal(codes(w).includes('TRIM'), !W.trimTooSmall(W.trimQuantity(12000, w, 10, false), 100, B3_RULES) && W.trimQuantity(12000, w, 10, false) > 0, String(w));
+  assert.deepEqual(codes(10.0051), ['TRIM_BELOW_MIN_ORDER']);
+});
+for (const [name, o, want] of [
+  ['LA10-3: a stock checked in part is not "none of your stocks needs you"', { part: 1 }, 'Nothing to buy today. None of your stocks needs you, but 1 was checked only in part.'],
+  ['LA10-3: one not checked, two in part', { unchecked: 1, part: 2 }, 'Nothing to buy today. None of the stocks I could check needs you, but 2 were checked only in part.'],
+  ['LA10-3: old list', { codes: ['STALE_DATA'], part: 2 }, 'This list is old, so nothing to buy. On the prices of 23 Dec 2026, none of your stocks needs you, but 2 were checked only in part.'],
+  ['LA11-3: the list did not load, not one stock was checked', { real: false, stocks: 3, unchecked: 3, codes: ['STALE_DATA'], asof: '2026-12-04' }, 'The real data did not load: this is a made-up sample. None of your 3 stocks could be checked.'],
+  ['LA11-3: not one stock checked, one row not loaded', { stocks: 2, unchecked: 2, unread: 1, unread_stocks: 1 }, 'Nothing to buy today. None of your 3 stocks could be checked.'],
+  ['LA11-3: his only stock', { stocks: 1, unchecked: 1 }, 'Nothing to buy today. Your stock could not be checked.'],
+  ['LA11-3: a file of which not one row is loaded', { loaded: false, stocks: 0, unread: 3, unread_stocks: 3 }, 'Nothing to buy today. Your file was read, but not one of its rows is loaded: see below.'],
+  ['LA11-3: a fund is loaded, the stocks are not', { stocks: 0, unread: 3, unread_stocks: 3 }, 'Nothing to buy today. None of your 3 stocks could be checked.'],
+  ['LA11-3: only funds, one of them not loaded', { stocks: 0, unread: 1, unread_stocks: 0 }, 'Nothing to buy today. Your file holds no stocks, only funds.'],
+  ['LA11-3: a stock to sell counts as checked', { stocks: 3, need: 1, unchecked: 2 }, 'Nothing to buy today. 1 of your stocks needs you.'],
+  ['LA11-11: after the close', { buys: 14, closed: true }, 'The market has closed, so do not buy from this list any more. A new one comes before the next market day. None of your stocks needs you.'],
+  ['LA11-11: a stronger reason stands first', { buys: 14, closed: true, codes: ['PAUSED'] }, 'Buying is paused, so nothing to buy. None of your stocks needs you.'],
+]) test(`first sentence, ${name}`, () => { const s = W.todaySentence({ ...DAY, ...o }).text; assert.equal(s, want); assert.doesNotMatch(s, RULE_CODE); });
+test('LA11-11: the list of a session is over at 15:30 of its own day; the evening list is for the next session', () => {
+  const l = { actions_valid_from: { session_date: '2027-01-01' } };
+  assert.deepEqual(['2027-01-01T08:45', '2027-01-01T15:29', '2027-01-01T15:30', '2027-01-01T23:59:10+05:30', '2027-01-02T10:00', '2026-12-31T19:30', '2027-01-01', null].map((t) => W.marketClosed(l, t)), [false, false, true, true, false, false, false, false]);
+  for (const x of [null, {}, { actions_valid_from: null }]) assert.equal(W.marketClosed(x, '2027-01-01T18:00'), false);
+});
+const ASKED = ['SpiceJet Ltd: not in this site\'s own list, so its NSE symbol is needed', 'Old Words Ltd: not in this site\'s list of 500, so its NSE symbol is needed'];
+test('LA11-4: a share that needs its symbol is no unread row', () => {
+  assert.deepEqual([...ASKED, 'TCS Ltd: the list of NSE symbols did not load', 'line 6 (ZZBAD): quantity', 'the whole file: TWO_COLUMNS', 'My Fund: no growth fund with exactly this name in AMFI\'s list'].map(W.unreadKind), ['SYMBOL', 'SYMBOL', 'LIST', 'ROW', 'ROW', 'FUND']);
+  assert.match(W.unreadHelp(ASKED, true), /^Type the NSE symbol under your files on My money\.$/); assert.match(W.unreadHelp(ASKED, false), /^Choose the same file again on My money/);
+  assert.match(W.unreadHelp(['line 6 (ZZBAD): quantity']), /Correct this in your file/); assert.equal(W.unreadHelp(['My Fund: no growth fund with exactly this name in AMFI\'s list']), '');
+  const held = W.heldStockCost([{ type: 'STOCK', id: 'A', quantity: 1, avg_cost: 1 }], ASKED.slice(0, 1)), m = W.moneyLeft(500000, held, true);
+  assert.equal(m.text, 'Money left: not known, because SpiceJet Ltd still needs its NSE symbol. Type the NSE symbol under your files on My money.');
+  assert.equal(W.moneyLeft(500000, held).text, 'Money left: not known, because SpiceJet Ltd still needs its NSE symbol. Choose the same file again on My money: the box for the NSE symbol stands under it.');
+  assert.doesNotMatch(held.text, /Correct this/); assert.equal(m.state, 'NOT_KNOWN'); assert.equal(W.cashForBase(m), null);
+  assert.equal(W.moneyLeft(500000, W.heldStockCost([], ['TCS Ltd: the list of NSE symbols did not load'])).text, 'Money left: not known, because TCS Ltd is not loaded yet. Reload the page and choose your file again.');
+  assert.match(W.moneyLeft(500000, W.heldStockCost([], [...ASKED, 'line 6 (ZZBAD): quantity'])).text, /SpiceJet Ltd, Old Words Ltd still need their NSE symbols, and I cannot read what you paid for line 6 \(ZZBAD\)\./);
+});

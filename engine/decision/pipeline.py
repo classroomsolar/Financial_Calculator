@@ -775,7 +775,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                               "red_flags": sorted({e["type"] for e in red_events.get(sym, [])}
                                                   | {f["type"] for f in flags_by.get(sym, []) if f.get("type")})}
         r.setdefault("prev_rank", prev.get(sym))
-        ca = prices.corporate_actions_block(ps.entry(sym))
+        ca = prices.corporate_actions_block(ps.entry(sym), [b["date"] for b in ps.adj(sym) if b["date"] <= asof and b.get("close")])
         if ca:
             r["corporate_actions"] = ca
     watch = sorted(ranked, key=lambda r: (r["rank"] is None, r["rank"] or 0, r["symbol"])) + \

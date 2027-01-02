@@ -12112,6 +12112,196 @@
      "PRICE_JUMP_CHECK"
     ]
    }
+  },
+  {
+   "id": "holding_verdict_old_unadjusted_demerger",
+   "note": "LA10-7: ITC bought before the demerger of ITC Hotels (6 Jan 2025), which is older than the 260 sessions of the other flag: the fall from the buying price is no Sell, WATCH 'check cost basis'",
+   "holding": {
+    "id": "ITC",
+    "type": "STOCK",
+    "buy_date": "2024-04-18"
+   },
+   "row": {
+    "symbol": "ITC",
+    "asof": "2026-12-31",
+    "decision": "AVOID",
+    "rank": 250,
+    "reasons": [],
+    "flags": [
+     "DEMERGER_UNADJUSTED_OLD 2025-01-06"
+    ],
+    "missing": []
+   },
+   "extra_alerts": [
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "DEMERGER_CHECK",
+     "STOP_LOSS_ENTRY"
+    ],
+    "verdict": "WATCH",
+    "basis": [
+     "DEMERGER_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_old_unadjusted_demerger_rank",
+   "note": "LA10-7: the rank is right again after the lookback, so the weekly rank exit of the same lot still sells",
+   "holding": {
+    "id": "ITC",
+    "type": "STOCK",
+    "buy_date": "2024-04-18"
+   },
+   "row": {
+    "symbol": "ITC",
+    "asof": "2026-12-31",
+    "decision": "AVOID",
+    "rank": 250,
+    "reasons": [],
+    "flags": [
+     "DEMERGER_UNADJUSTED_OLD 2025-01-06"
+    ],
+    "missing": []
+   },
+   "extra_alerts": [
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    },
+    {
+     "code": "RANK_EXIT",
+     "rule": "D22a",
+     "severity": "SELL"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "DEMERGER_CHECK",
+     "STOP_LOSS_ENTRY",
+     "RANK_EXIT"
+    ],
+    "verdict": "SELL",
+    "basis": [
+     "RANK_EXIT"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_old_unadjusted_demerger_checked",
+   "note": "LA10-7: cost_basis_checked=yes switches the stop-loss on again",
+   "holding": {
+    "id": "ITC",
+    "type": "STOCK",
+    "buy_date": "2024-04-18",
+    "cost_basis_checked": true
+   },
+   "row": {
+    "symbol": "ITC",
+    "asof": "2026-12-31",
+    "decision": "AVOID",
+    "rank": 250,
+    "reasons": [],
+    "flags": [
+     "DEMERGER_UNADJUSTED_OLD 2025-01-06"
+    ],
+    "missing": []
+   },
+   "extra_alerts": [
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "STOP_LOSS_ENTRY"
+    ],
+    "verdict": "SELL",
+    "basis": [
+     "STOP_LOSS_ENTRY"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_old_unadjusted_demerger_later_lot",
+   "note": "LA10-7: a lot bought on or after the demerger date keeps every rule",
+   "holding": {
+    "id": "ITC",
+    "type": "STOCK",
+    "buy_date": "2025-01-06"
+   },
+   "row": {
+    "symbol": "ITC",
+    "asof": "2026-12-31",
+    "decision": "AVOID",
+    "rank": 250,
+    "reasons": [],
+    "flags": [
+     "DEMERGER_UNADJUSTED_OLD 2025-01-06"
+    ],
+    "missing": []
+   },
+   "extra_alerts": [
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "STOP_LOSS_ENTRY"
+    ],
+    "verdict": "SELL",
+    "basis": [
+     "STOP_LOSS_ENTRY"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_old_unadjusted_demerger_no_date",
+   "note": "LA10-7: no buy date = it cannot be ruled out",
+   "holding": {
+    "id": "ITC",
+    "type": "STOCK",
+    "buy_date": null
+   },
+   "row": {
+    "symbol": "ITC",
+    "asof": "2026-12-31",
+    "decision": "AVOID",
+    "rank": 250,
+    "reasons": [],
+    "flags": [
+     "DEMERGER_UNADJUSTED_OLD 2025-01-06"
+    ],
+    "missing": []
+   },
+   "extra_alerts": [
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "DEMERGER_CHECK",
+     "STOP_LOSS_ENTRY"
+    ],
+    "verdict": "WATCH",
+    "basis": [
+     "DEMERGER_CHECK"
+    ]
+   }
   }
  ],
  "cash_factor_stops": [
@@ -23616,7 +23806,7 @@
     "room": null,
     "full": 15000,
     "cost": 10000,
-    "text": "On today's Buy list, but how much money is left is not known: your holdings file could not be read in full."
+    "text": "On today's Buy list, but how much money is left is not known: not every row of your holdings file could be used."
    }
   },
   {
@@ -23653,7 +23843,7 @@
     "room": null,
     "full": 15000,
     "cost": 10000,
-    "text": "On today's Buy list, but how much money is left is not known: your holdings file could not be read in full."
+    "text": "On today's Buy list, but how much money is left is not known: not every row of your holdings file could be used."
    }
   },
   {
@@ -23688,7 +23878,7 @@
     "room": null,
     "full": 15000,
     "cost": null,
-    "text": "On today's Buy list, but how much money is left is not known: your holdings file could not be read in full."
+    "text": "On today's Buy list, but how much money is left is not known: not every row of your holdings file could be used."
    }
   },
   {

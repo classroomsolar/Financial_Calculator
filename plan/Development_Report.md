@@ -2369,6 +2369,12 @@ does not).
 * **New:** `nse_mcp.corporate_events`, the one reader of NSE's list of splits and dividends for all programs; `prices.lost_closes`; `own_prices.py run --store` (dividends from the price stores) and `own_prices.py hand-over`.
 * **New in the data:** `renamed` in `nse_closes.json`; `asked_as`, `events_kept` and `last_known` under `corporate_actions` in the manifest of a price store. `latest.json` keeps its shape.
 
+### 3A.81 Last Audit 1, Block 3: wrong Sell and wrong words on his own shares, 2 Jan 2027 (D270)
+
+* **What:** LA10-2, LA10-3, LA10-4, LA10-6, LA10-7, LA11-3, LA11-4 and LA11-11 fixed; table, limits and the comparison on the real data: `plan/Audit_report.md` 19.6. Files: `website/assets/wealth_core.js`, `app.js`, `groww.js`, `engine/decision/prices.py`, `pipeline.py`, `todays_list.py`, `engine/sources/own_prices.py`.
+* **New in the data:** the row flag `DEMERGER_UNADJUSTED_OLD <ex-date>` and the optional `traded_from` of a split or bonus in `latest.json` (contract 2.1, additive); in `nse_closes.json` the day of a split is the first day on which the share is traded in the new number of shares.
+* **New in the browser:** `unreadKind`, `unreadHelp` and `marketClosed` in `wealth_core.js`.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

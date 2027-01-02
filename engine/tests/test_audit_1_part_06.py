@@ -99,7 +99,7 @@ def test_p6_1_a_split_answered_late_on_a_day_of_another_paper_is_applied_once():
     doc, _ = step(doc, D3, {"AAA": q(244, D3, 244)}, c)
     assert closes(doc, "AAA") == [(D2, 50)] and doc["stocks"]["AAA"]["e"] == [[D2, 0.5]] and "ask_again" not in doc
     doc, _ = step(doc, D4, {"AAA": q(25, D4, 25, 25)}, c)
-    assert closes(doc, "AAA") == [(D4, 25)] and doc["stocks"]["AAA"]["e"] == [[D2, 0.5], [D3, 0.5]]
+    assert closes(doc, "AAA") == [(D4, 25)] and doc["stocks"]["AAA"]["e"] == [[D2, 0.5], [D4, 0.5]]      # LA10-2: the first day on which the share itself is traded
 
 
 def test_p6_1_no_answer_about_the_actions_never_shows_the_price_of_the_other_paper():

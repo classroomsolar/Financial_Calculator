@@ -16,8 +16,10 @@ nse_closes.json
   stocks  {SYMBOL: {"f": first session, "p": [session, close, session, close, ...], "e": [[ex-date, factor | null], ...], "c": [...]}}
           p = the closes that are higher than every later close (so p's first pair at or after a buying day is the highest close
           since then) and, last, the newest close itself. Prices before a split, bonus or dividend are multiplied by its factor.
-          e = splits and bonuses since the file began. factor null = a price jump nobody explains: the old closes are dropped
-          and the site asks for a check by hand - never a false Sell.
+          e = splits and bonuses since the file began; the day is the first one on which the share is traded in the new number of
+          shares: after a merger of shares it stands still for days after the ex-date, and his broker shows the old shares that
+          long (LA10-2). factor null = a price jump nobody explains, or a demerger or rights issue without a number: the old closes
+          are dropped and the site asks for a check by hand - never a false Sell, however old the jump is (LA10-6).
           c = dividends, [[ex-date, factor | null], ...], factor = 1 - dividend / last close before it, read as for the 500
           (store.unadjusted_cash_events, G158); null = NSE's text gives no amount. The site takes them off the buying price, so a
           payout is no loss (ST13-B2-6; audit 1, P6-5). Every night the ones that the two price stores know and this file lacks are put in
@@ -408,6 +410,8 @@ def update_closes(old: dict | None, quotes: dict, client, *, now: dt.datetime, h
             move = (since or base["p"])[-1] / base["p"][-1]
         elif lost and missed and last_i < n - 1 and JUMP_LOW <= r["pc"] / last_c <= JUMP_HIGH:
             since = [n - 1, r["pc"], n, r["c"]]                  # LA14-7: the close of the last day the file never saw
+        days = [dates[i] for i in since[::2]]
+        splits = splits and [(next((t for t in days if t >= d), d), f) for d, f in splits]                # LA10-2
         known = [(d, f) for d, f in paid if f is not None]
         if splits is None or not JUMP_LOW <= move / math.prod(f for _, f in splits + known) <= JUMP_HIGH:
             log["unexplained"].append(s)

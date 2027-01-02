@@ -462,6 +462,8 @@
   // A row in the form of latest.json's watchlist, for the rules in wealth_core.js: price, splits, dividends - no rank, no gate, no
   // decision. A dividend goes in as the engine writes it for the 500 (G158; audit 1, P6-5): the read factor as CASH_EVENT_FACTOR, an
   // amount NSE's text does not give as UNADJUSTED_CASH_EVENT for UNREAD_DAYS (= the 20 sessions of model.json).
+  // Last Audit 1, LA10-6: an event without a factor is no split whose new shares come into his file some days later. It is a jump nobody
+  // can work out (a demerger, a rights issue, no answer of NSE): UNEXPLAINED_MOVE, which ends only when he has checked his cost.
   var UNREAD_DAYS = 28;
   function dividendFlags(r, asof) {
     return (Array.isArray(r.c) ? r.c : []).map(function (c) {
@@ -473,11 +475,12 @@
   function outsideRow(d, sym, today) {
     var r = stockOf(d, sym);
     if (!r) return null;
-    var n = r.p.length, asof = d.dates[r.p[n - 2]];
+    var n = r.p.length, asof = d.dates[r.p[n - 2]], events = r.e || [], known = function (e) { return isNum(e[1]) && e[1] > 0; };
     if (W.isDate(today) && (asof > today || W.daysBetween(asof, today) > MAX_PRICE_AGE_DAYS)) return null;
-    return { symbol: sym, name: null, asof: asof, source: 'NSE closing prices (data/nse_closes.json)', rank: null, decision: 'OUTSIDE_LIST', reasons: [], flags: dividendFlags(r, asof),
+    return { symbol: sym, name: null, asof: asof, source: 'NSE closing prices (data/nse_closes.json)', rank: null, decision: 'OUTSIDE_LIST', reasons: [],
+      flags: dividendFlags(r, asof).concat(events.filter(function (e) { return !known(e); }).map(function (e) { return 'UNEXPLAINED_MOVE ' + e[0]; })),
       components: { price: { close: r.p[n - 1] } }, outside_since: d.dates[r.f],
-      corporate_actions: { checked_from: d.dates[r.f], checked_to: asof, events: (r.e || []).map(function (e) { return { ex_date: e[0], kind: 'SPLIT', factor: e[1] }; }) } };
+      corporate_actions: { checked_from: d.dates[r.f], checked_to: asof, events: events.filter(known).map(function (e) { return { ex_date: e[0], kind: 'SPLIT', factor: e[1] }; }) } };
   }
   // The highest close since the buying day, in the form of W.highestCloseSince. partial = bought before the first close in the file.
   function outsideHigh(d, sym, buy) {
