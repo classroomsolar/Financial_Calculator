@@ -114,3 +114,21 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
         run: python3 engine/redflags/archive.py read --source rbi_press_releases
+  # Last audit 1 (LA09-3): a headline feed holds only its newest entries (Mint 35), and nobody read them from Friday evening to Monday
+  # morning: up to 69 hours of headlines were never seen. Every start of this workflow reads them too, every day of the week, and joins them
+  # to the day file on branch news-feeds (engine/news/feeds.py). Never a red run: the list names the hours that no read reached.
+  headlines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      contents: write        # branch news-feeds only
+    steps:
+      - name: Guard - main only
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::filings-fetch runs only on main (got $GITHUB_REF)"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Read the headline feeds into news-feeds
+        env:
+          TOKEN: ${{ github.token }}
+        run: python3 engine/news/feeds.py read

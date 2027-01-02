@@ -650,8 +650,9 @@ def test_filings_fetch_workflow_is_the_light_evening_job():
     assert 'cron: "23 16 * * *"' in t and "workflow_dispatch:" in t        # 08-2: own evening slots, timer first
     assert "runs-on: ubuntu-slim" in t and "timeout-minutes: 5" in t
     assert re.search(r"^permissions:\n  contents: read", t, re.M)               # read-only by default
-    fetch, rbi = t.split("\n  rbi:\n")                                             # audit 1 (P1-12): job rbi writes redflag-archive
-    assert fetch.count("contents: write") == rbi.count("contents: write") == 1 and "actions: write" not in t
+    fetch, rest = t.split("\n  rbi:\n")                                            # audit 1 (P1-12): job rbi writes redflag-archive
+    rbi, headlines = rest.split("\n  headlines:\n")                                # last audit 1 (LA09-3): job headlines writes news-feeds
+    assert fetch.count("contents: write") == rbi.count("contents: write") == headlines.count("contents: write") == 1 and "actions: write" not in t
     assert 'python3 engine/news/filings_build.py run --slot "$SLOT" --publish' in t
     assert "workflow_run" not in t.split("\non:\n")[1].split("\npermissions:")[0]      # never waits for the price job
     assert "${{ secrets." not in t and "HEAD:main" not in t

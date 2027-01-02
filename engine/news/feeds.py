@@ -14,6 +14,8 @@ are still read as newspapers (reader facts); Moneycontrol has no route.
   python engine/news/feeds.py fetch --out <dir> --date YYYY-MM-DD            # live (GitHub runner)
   python engine/news/feeds.py fetch --out <dir> --date YYYY-MM-DD --fixtures <dir>   # offline: <dir>/<feed id>.xml
         [--now ISO time with offset]  [--config path]  [--universe csv]
+  python engine/news/feeds.py read                # one read between the daily runs, put on branch news-feeds (filings_fetch.yml)
+  python engine/news/feeds.py merge --from <checkout>   # a run's day files on top of the newest state of the branch
 
 Output <out>/news_feeds_<date>.json (schema news-feeds-1.0). Per item it stores ONLY: source (all source tags
 after de-duplication), feed id(s), title (the headline as published, max 200 characters), link, published time
@@ -42,6 +44,9 @@ plus the headline-only cues "no impact", "unlikely to", "clears the air"; a brok
 debt downgrade: rules.headline_credit_event).
 A headline is a SUSPECTED red flag only (no new buys, check before deciding), never CONFIRMED.
 Links: only https is stored; an http:// link is upgraded to https:// (latest.json accepts https links only).
+What no read has seen (last audit 1, LA09-3): a feed holds only its newest entries, so each read reaches back to its oldest one. Every
+read is kept with its feed (`reads`); load_today joins them over the files since the previous session, takes in the headlines of
+weekends and holidays, and names the hours that no read reached (`not_read`).
 Status per feed: ok | empty (answered, nothing in the window) | failed (error). Every feed failed -> status
 MISSING with no items (never fake data). Exit code 0 even then: a failed fetch never fails the engine run.
 """
@@ -53,6 +58,7 @@ import datetime as dt
 import email.utils
 import html
 import json
+import os
 import re
 import sys
 import time
@@ -72,6 +78,7 @@ REPO = ENGINE.parent
 from decision import calendar as cal  # noqa: E402
 from news.resolver import Resolver, light_norm, norm  # noqa: E402
 from news_dedupe import canonical_url, dedupe  # noqa: E402
+from ops import branch_push  # noqa: E402
 from redflags import company_map, rules, subject  # noqa: E402
 from sources import net  # noqa: E402
 
@@ -104,6 +111,10 @@ class FeedError(Exception):
     pass
 
 
+def _is_gdelt(feed_id) -> bool:
+    return str(feed_id or "").startswith("gdelt")
+
+
 # ------------------------------------------------------------------ config + window
 def load_config(path=CONFIG) -> dict:
     cfg = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -128,6 +139,8 @@ def load_config(path=CONFIG) -> dict:
                              "dropped feed cannot be re-added (G278, D144)")
         if f.get("format") not in (None, "gdelt") or (f.get("format") == "gdelt") != bool(f.get("domains")):
             raise ValueError(f"news_feeds.json feed {f['id']}: format is 'gdelt' with its domains, or not there (RSS)")
+        if (f.get("format") == "gdelt") != _is_gdelt(f["id"]):
+            raise ValueError(f"news_feeds.json feed {f['id']}: the id of a GDELT feed, and of no other, begins with gdelt")
         if f["id"] in ids:
             raise ValueError(f"news_feeds.json: duplicate feed id {f['id']}")
         ids.add(f["id"])
@@ -262,6 +275,20 @@ def parse_rss(data: bytes) -> list[dict]:
     return out
 
 
+def _with_apostrophes(title: str, link: str) -> str:
+    """last audit 1 (LA09-4): GDELT's index drops every "'s", and the name or the sense is then another ("Paytm's insolvency plea against
+    WinZO" -> "Paytm insolvency plea"). The address of the page still has it ("paytm-s-rs-3-6-crore", "paytms-rs-3-6-crore")."""
+    page = max(urllib.parse.urlsplit(link).path.lower().split("/"), key=len, default="")
+    slug = re.findall(r"[a-z]+|\d+", re.sub(r"\brs(?=\b|\d)", "", page))         # the title has the rupee sign or "Rs"
+    pairs, apart = set(zip(slug, slug[1:])), {a for a, b in zip(slug, slug[1:]) if b == "s" and len(a) > 1}
+
+    def owner(m):
+        w, nxt = m[1].lower(), (m[2] or "").lower()
+        # written in one ("paytms"): only a name, and only when the address goes on with the same next word
+        return m[1] + "'s" if w in apart and nxt != "s" or (m[1][0].isupper() and nxt and w not in slug and (w + "s", nxt) in pairs) else m[1]
+    return re.sub(r"(?<![\w'’])([A-Za-z]{2,})(?![\w'’])(?=(?:\W+(?:rs\b\W*)?([a-z]+|\d+))?)", owner, title, flags=re.I)
+
+
 def parse_gdelt(data: bytes, domains: dict) -> list[dict]:
     """D261 (6): the article list of GDELT's news index (JSON) -> the rows of parse_rss plus "publisher". Only the business newsrooms in the
     feed's `domains` {domain: name}; the index writes a space round every comma, point and sign, which goes. Raises FeedError."""
@@ -277,6 +304,7 @@ def parse_gdelt(data: bytes, domains: dict) -> list[dict]:
         t = str(r.get("title") or "")
         t = re.sub(r"(?<=\d) ([.,]) (?=\d)", r"\1", t)                       # 24 . 36 and 3 , 400
         t = re.sub(r" +([,.;:?!%)’])", r"\1", re.sub(r"([(₹‘]) +", r"\1", t))
+        t = _with_apostrophes(t, str(r.get("url") or ""))
         seen = re.fullmatch(r"(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z", str(r.get("seendate")))
         day = dt.datetime(*map(int, seen.groups()), tzinfo=dt.timezone.utc) if seen else None
         out.append({"title": t, "link": str(r.get("url") or ""), "pubdate": day.strftime("%a, %d %b %Y %H:%M:%S +0000") if day else "", "publisher": name})
@@ -367,6 +395,7 @@ NAME_PRECEDERS = {
 NOT_NAME_AFTER = {
     "ltd", "limited", "inc", "corp", "india", "chairman", "chairperson", "chief", "managing", "director", "board",
     "founder", "promoter", "promoters", "shares", "share", "stock", "stocks", "results", "earnings",
+    "block", "bulk", "deal", "deals",                            # last audit 1 (LA09-14): "Sansera Engineering Block Deal: ..."
 }
 # ... or when they come before one (question words, order words, regulators): the name still starts there.
 NOT_NAME_BEFORE = {
@@ -484,7 +513,8 @@ class HeadlineMapper:
             n = norm(r.get("company_name") or "")
             if sym and n:
                 self.symbols.add(sym)
-                names.setdefault(tuple(n.split()), set()).add(sym)
+                for w in self._written(r.get("company_name") or "", n):
+                    names.setdefault(w, set()).add(sym)
         self.houses: dict[tuple, str] = {}
         for r in alias_rows:
             if not r.get("source") or "bare first word" in (r.get("note") or ""):
@@ -493,7 +523,8 @@ class HeadlineMapper:
             if sym and n and self._research_house(n):
                 self.houses[tuple(n.split())] = sym
             elif sym and n:
-                names.setdefault(tuple(n.split()), set()).add(sym)
+                for w in self._written(r.get("alias") or "", n):
+                    names.setdefault(w, set()).add(sym)
         # audit 1 (P9-4): the short names the papers are read with (same block list): "Bharat Petroleum" is BPCL here too
         self.short = set()
         for n, sym in Resolver(master_rows, alias_rows, ambiguous_rows=ambiguous_rows).short.items():
@@ -506,6 +537,12 @@ class HeadlineMapper:
         self.ambiguous |= {tuple(light_norm(r.get("text") or "").split()) for r in ambiguous_rows if r.get("text")}
         self.names = sorted(names.items(), key=lambda kv: -len(kv[0]))     # longest first
         self.available = master_rows is not None
+
+    @staticmethod
+    def _written(name: str, n: str) -> set[tuple]:
+        """The words of a name, and of one with "'s" in it also without (LA09-4): "Dr. Reddy's Laboratories", "Dr. Reddy Laboratories"."""
+        bare = tuple(norm(re.sub(r"['’]s\b", "", name)).split())
+        return {tuple(n.split())} | ({bare} if len(bare) > 1 else set())
 
     @staticmethod
     def _research_house(name: str) -> bool:
@@ -648,8 +685,8 @@ class HeadlineMapper:
                 if not all(words[j] in forms[i + j] for j in range(n)):
                     continue
                 orig = toks[i].group()
-                if n == 1 and not (orig[:1].isupper() and (len(orig) > 4 or orig.isupper())):
-                    continue                         # one-word names: capitalised; short ones only in CAPITALS
+                if n == 1 and not (_is_cap(orig) and not orig[:1].isdigit() and (len(orig) > 4 or orig.isupper())):
+                    continue                         # one-word names: capitalised ("eClerx" too, LA09-14); short ones only in CAPITALS
                 if n > 1 and not all(_is_cap(toks[i + j].group()) or words[j] in NAME_CONNECTORS for j in range(n)):
                     continue                         # "Power grid failure", "Indian bank branches": not a name
                 taken.append((i, i + n))
@@ -706,6 +743,31 @@ class HeadlineMapper:
         return found[0], "name in headline"
 
 
+# last audit 1 (LA14-6): "Income Tax Department conducts searches at Anand Rathi Group offices" names no company, and the search was
+# never shown. Only for a search, a raid, an arrest: what a group earns or plans is no news on one of its companies
+_AT_A_GROUP = re.compile(r"\b((?:(?:[A-Z][\w.'’-]*|&) ){0,3}[A-Z][\w.'’&-]*) [Gg]roup(?:['’]s)?\b")
+_RAIDED = re.compile(r"\b(?:raid(?:s|ed)?|search(?:es|ed)?|survey(?:s|ed)?|arrest(?:s|ed)?|attach(?:es|ed))\b", re.I)
+# the group of that name and the companies that carry it are not the same: "Reliance Group" is Anil Ambani's
+GROUP_COMPANIES = {("reliance",): {"RPOWER"}}
+
+
+def group_symbols(title: str) -> list[str]:
+    """The listed companies of the group at which the headline reports a search, a raid or an arrest: every company whose name begins
+    with the group's. [] when the headline names no such group. SUSPECTED like every headline (D32)."""
+    if not _RAIDED.search(title or "") or redflag_type(title) not in ("sebi_or_regulator_order", "fraud_or_forensic"):
+        return []
+    names, out = _mapper_now().names, set()
+    for m in _AT_A_GROUP.finditer(title):
+        words = norm(m[1]).split()
+        for k in range(len(words)):                  # "ED raids Anand Rathi Group": the longest ending that begins a listed name
+            w = tuple(words[k:])
+            hit = GROUP_COMPANIES.get(w) or {next(iter(s)) for n, s in names if n[:len(w)] == w and len(s) == 1}
+            if hit:
+                out |= hit
+                break
+    return sorted(out)
+
+
 # ------------------------------------------------------------------ red flags
 def redflag_type(title: str, symbol: str | None = None) -> str | None:
     """First adverse event type in the headline that is not negated (redflags/rules.py event words and negation).
@@ -750,7 +812,7 @@ def items_from_feed(feed: dict, data: bytes, win: dict, mapper: HeadlineMapper, 
     """One feed's bytes -> (items in the window, counts). Raises FeedError for a body that is not RSS."""
     raw = parse_gdelt(data, feed["domains"]) if feed.get("format") == "gdelt" else parse_rss(data)
     lo, hi = dt.datetime.fromisoformat(win["from_ist"]), dt.datetime.fromisoformat(win["to_ist"])
-    counts = {"parsed": len(raw), "in_window": 0, "no_date": 0, "outside_window": 0, "no_link": 0, "dropped": 0}
+    counts = {"parsed": len(raw), "in_window": 0, "no_date": 0, "outside_window": 0, "no_link": 0, "dropped": 0, "oldest": None}
     out = []
     for r in raw[: int(cfg.get("max_items_per_feed", 200))]:
         title, link = r["title"], r["link"]
@@ -763,6 +825,7 @@ def items_from_feed(feed: dict, data: bytes, win: dict, mapper: HeadlineMapper, 
         if t is None:
             counts["no_date"] += 1
             continue
+        counts["oldest"] = min(t, counts["oldest"] or t)
         if not (lo <= t <= hi):
             counts["outside_window"] += 1
             continue
@@ -777,9 +840,12 @@ def items_from_feed(feed: dict, data: bytes, win: dict, mapper: HeadlineMapper, 
 def merge(items: list[dict]) -> list[dict]:
     """news_dedupe clusters -> one item per story with every source tag and feed id (newest first)."""
     out = []
+    own = {canonical_url(i["link"]) for i in items if not _is_gdelt(i["feed_id"])}
     for c in dedupe(items):
         group = [c["head"]] + c["duplicates"]
-        head = c["head"]
+        # last audit 1 (LA09-5): GDELT's copy of a page that the newsroom's own feed lists says nothing of its own
+        group = [g for g in group if not (_is_gdelt(g["feed_id"]) and canonical_url(g["link"]) in own)] or group
+        head = group[0]
         # OPS-21 (audit 9 Dec 2026): the company and the red-flag type come from ONE headline of the cluster,
         # never the symbol of one copy joined to the event word of another. Order: a copy that has both (the head
         # first), else the copy that names the company (its own type, possibly none), else a type without a company
@@ -795,8 +861,9 @@ def merge(items: list[dict]) -> list[dict]:
         # audit #2 D2: the headline shown is the one that carries the flag, so the title and the red flag always agree
         # (audit #3 D12: also when no copy names a company)
         show = named if sym and rf else next((g for g in group if g.get("redflag_type") == rf), head) if rf else head
-        out.append({"source": show["source"], "sources": sorted({g["source"] for g in group}),
-                    "feed_id": show["feed_id"], "feed_ids": sorted({g["feed_id"] for g in group}),
+        every = [c["head"]] + c["duplicates"]
+        out.append({"source": show["source"], "sources": sorted({g["source"] for g in every}),
+                    "feed_id": show["feed_id"], "feed_ids": sorted({g["feed_id"] for g in every}),
                     "title": show["title"], "link": show["link"], "published_ist": show["published_ist"],
                     "symbol": sym, "redflag_type": rf})
     return out
@@ -810,12 +877,16 @@ def run(cfg: dict, *, date: dt.date, now: dt.datetime, holidays: dict, mapper: H
     for i, f in enumerate(cfg["feeds"]):
         rec = {"id": f["id"], "publisher": f["publisher"], "route": f["route"], "url": f["url"],
                "proven_by": f["proven_by"], "status": None, "error": None, "items_parsed": 0, "items_in_window": 0}
+        if not (f.get("extra") or f.get("picked")):
+            rec["reads"] = []                          # LA09-3; not for a search index or a page of picked stories, which are no list by time
         try:
             data = get(f)
             got, counts = items_from_feed(f, data, win, mapper, cfg)
             rec.update(status="ok" if got else "empty", items_parsed=counts["parsed"],
                        items_in_window=counts["in_window"], skipped={k: v for k, v in counts.items()
-                                                                     if k not in ("parsed", "in_window") and v})
+                                                                     if k not in ("parsed", "in_window", "oldest") and v})
+            if "reads" in rec and counts["oldest"]:
+                rec["reads"] = [[min(counts["oldest"], now).astimezone(IST).isoformat(timespec="seconds"), now.astimezone(IST).isoformat(timespec="seconds")]]
             items += got
         except (FeedError, OSError, ValueError) as e:
             rec.update(status="failed", error=f"{type(e).__name__}: {e}"[:200])
@@ -842,6 +913,64 @@ def run(cfg: dict, *, date: dt.date, now: dt.datetime, holidays: dict, mapper: H
             "items": merged, "note": NOTE}
 
 
+# ------------------------------------------------------------------ what the reads reached (last audit 1, LA09-3)
+GAP_MIN = dt.timedelta(minutes=30)        # a shorter one is no more than the pause between two headlines
+
+
+def _spans(reads) -> list[tuple] | None:
+    """[[from, to], ...] as times, or None when it is anything else."""
+    try:
+        out = [(dt.datetime.fromisoformat(a), dt.datetime.fromisoformat(b)) for a, b in reads]
+        return out if isinstance(reads, list) and all(x.tzinfo and y.tzinfo and x <= y for x, y in out) else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _joined(spans: list[tuple]) -> list[tuple]:
+    """The same stretches of time without overlaps, oldest first."""
+    out = []
+    for a, b in sorted(spans):
+        if out and a <= out[-1][1]:
+            out[-1] = (out[-1][0], max(b, out[-1][1]))
+        else:
+            out.append((a, b))
+    return out
+
+
+def _stamp(t: dt.datetime) -> str:
+    return t.astimezone(IST).isoformat(timespec="seconds")
+
+
+def not_read(docs: list[dict], win: dict) -> list[dict]:
+    """[{"feed", "publisher", "from_ist", "to_ist"}]: for each feed of docs[0] the hours from the start of the window to its last read
+    that no read of these day files reached. A file from before 2 Jan 2027 holds no reads: it counts from its window to its last run."""
+    start, out = dt.datetime.fromisoformat(win["from_ist"]), []
+    for f in docs[0]["feeds"]:
+        if "reads" not in f:
+            continue
+        spans = []
+        for d in docs:
+            for g in d["feeds"]:
+                if g.get("id") == f["id"]:
+                    spans += _spans(g["reads"]) if "reads" in g else \
+                        [(dt.datetime.fromisoformat(d["window"]["from_ist"]), dt.datetime.fromisoformat(d["generated_at_ist"]))] \
+                        if g["status"] != "failed" and d is not docs[0] else []
+        at = start
+        for a, b in _joined(spans):
+            if a - at >= GAP_MIN:
+                out.append({"feed": f["id"], "publisher": f["publisher"], "from_ist": _stamp(at), "to_ist": _stamp(a)})
+            at = max(at, b)
+    return out
+
+
+def gaps_text(gaps: list[dict]) -> str:
+    """'Mint (markets) 24 Dec 19:22 to 27 Dec 16:18; ...'"""
+    def at(t):
+        t = dt.datetime.fromisoformat(t)
+        return f"{t.day} {t:%b %H:%M}"
+    return "; ".join(f"{g['publisher']} ({g['feed'].split('_', 1)[-1]}) {at(g['from_ist'])} to {at(g['to_ist'])}" for g in gaps)
+
+
 def validate_doc(doc) -> list[str]:
     """Shape check used before writing and by the engine loader (never trusts a file blindly)."""
     errs = []
@@ -858,6 +987,8 @@ def validate_doc(doc) -> list[str]:
     for f in doc.get("feeds") or []:
         if f.get("status") not in FEED_STATES:
             errs.append(f"feed {f.get('id')}: bad status {f.get('status')!r}")
+        if "reads" in f and _spans(f["reads"]) is None:
+            errs.append(f"feed {f.get('id')}: reads is not a list of [from, to] times")
     for i, it in enumerate(doc.get("items") or []):
         extra = set(it) - set(ITEM_KEYS)
         if extra:
@@ -878,6 +1009,29 @@ def validate_doc(doc) -> list[str]:
     return errs
 
 
+def _better(a: dict, b: dict) -> dict:
+    """last audit 1 (LA09-5): which copy of one page stays. The newsroom's own headline before GDELT's, with its own time; then the
+    one that names a company with its red flag; then a, the newer one."""
+    def rank(i):
+        return not _is_gdelt(i["feed_id"]), bool(i.get("symbol") and i.get("redflag_type"))
+    return b if rank(b) > rank(a) else a
+
+
+def _one_per_link(items: list[dict]) -> list[dict]:
+    """One item per page (canonical link) with the source tags of all its copies, newest first. Of equal copies the first stays."""
+    by = {}
+    for it in items:
+        k = canonical_url(it["link"])
+        was = by.get(k)
+        if was is None:
+            by[k] = dict(it)
+            continue
+        both = [was, it]
+        by[k] = {**_better(was, it), "sources": sorted({s for i in both for s in i.get("sources") or [i["source"]]}),
+                 "feed_ids": sorted({s for i in both for s in i.get("feed_ids") or [i["feed_id"]]})}
+    return sorted(by.values(), key=lambda i: dt.datetime.fromisoformat(i["published_ist"]), reverse=True)
+
+
 def merge_with_existing(new: dict, old) -> dict:
     """One day file holds the whole day (audit 9 Dec 2026, OPS-11). The archive is one file per date and the
     evening run used to overwrite the morning run's file; a feed lists only its newest 20-50 items, so the
@@ -885,33 +1039,29 @@ def merge_with_existing(new: dict, old) -> dict:
 
     new = this run's document; old = what is already in the day file (any value). When old is a valid document of
     the same date and kind (and not SYNTHETIC unless new is), its headlines are kept: one item per canonical link
-    (news_dedupe.canonical_url), this run's copy wins, source tags and feed ids are joined; newest first. The
-    window is the union of both; `feeds` describes this run's fetch; `runs` lists every fetch of the day. If
+    (news_dedupe.canonical_url), the better copy wins (_better), source tags and feed ids are joined; newest first. The
+    window is the union of both; `feeds` describes this run's fetch, with the `reads` of both; `runs` lists every fetch of the day. If
     every feed failed now but earlier headlines exist, the status is "partial" (not MISSING), and the feed list
     still shows the failures. Anything else about old -> new is returned unchanged (never a crash)."""
     if not isinstance(old, dict) or validate_doc(old) or old.get("date") != new.get("date") \
             or bool(old.get("synthetic")) != bool(new.get("synthetic")):
         return new
-    by, order = {}, []
-    for it in list(new.get("items") or []) + list(old.get("items") or []):     # this run first: its copy wins
-        k = canonical_url(it["link"])
-        if k not in by:
-            by[k] = dict(it)
-            order.append(k)
-            continue
-        kept = by[k]
-        kept["sources"] = sorted(set(kept.get("sources") or [kept["source"]]) | set(it.get("sources") or [it["source"]]))
-        kept["feed_ids"] = sorted(set(kept.get("feed_ids") or [kept["feed_id"]]) | set(it.get("feed_ids") or [it["feed_id"]]))
-    items = sorted((by[k] for k in order), key=lambda i: dt.datetime.fromisoformat(i["published_ist"]), reverse=True)
+    if str(old.get("generated_at_ist")) > str(new.get("generated_at_ist")):         # `merge`: a read of the other job came later
+        new, old = old, new
+    items = _one_per_link(list(new.get("items") or []) + list(old.get("items") or []))
     new_links = {canonical_url(i["link"]) for i in new.get("items") or []}
-    kept_old = sum(1 for k in order if k not in new_links)
+    kept_old = sum(1 for i in items if canonical_url(i["link"]) not in new_links)
     runs = [r for r in old.get("runs") or [] if isinstance(r, dict)] or [
         {"generated_at_ist": old.get("generated_at_ist"), "status": old.get("status"), "items": len(old.get("items") or [])}]
-    runs.append({"generated_at_ist": new.get("generated_at_ist"), "status": new.get("status"),
-                 "items": len(new.get("items") or [])})
+    runs += [r for r in new.get("runs") or [] if isinstance(r, dict)] or [
+        {"generated_at_ist": new.get("generated_at_ist"), "status": new.get("status"), "items": len(new.get("items") or [])}]
+    runs = sorted({str(r.get("generated_at_ist")): r for r in runs}.values(), key=lambda r: str(r.get("generated_at_ist")))
     out = dict(new)
     out["items"] = items
     out["runs"] = runs[-20:]
+    before = {f.get("id"): f for f in old.get("feeds") or []}
+    out["feeds"] = [{**f, "reads": [[_stamp(a), _stamp(b)] for a, b in _joined(_spans(f["reads"]) + _spans(before.get(f["id"], {}).get("reads") or []))]}
+                    if "reads" in f else f for f in new["feeds"]]
     out["window"] = {**new["window"],
                      "from_ist": min(new["window"]["from_ist"], old["window"]["from_ist"],
                                      key=dt.datetime.fromisoformat),
@@ -981,12 +1131,29 @@ def load_day(root, date: str, allow_synthetic: bool = False) -> tuple[dict | Non
     return doc, None
 
 
-def load_window(root, date: str, days: int, allow_synthetic: bool = False) -> list[dict]:
-    """Valid documents for `date` and the `days` calendar days before it (for the headline red-flag lookback)."""
+def load_today(root, date: str, allow_synthetic: bool = False) -> tuple[dict | None, str | None]:
+    """load_day, and since last audit 1 (LA09-3) the whole window of D32: the headlines of the files since the previous session (a
+    weekend, a holiday, the evening before) that were published inside the window, and `not_read`, the hours no read reached."""
+    doc, err = load_day(root, date, allow_synthetic)
+    if doc is None or doc.get("synthetic"):
+        return doc, err
+    lo, d0, before = dt.datetime.fromisoformat(doc["window"]["from_ist"]), dt.date.fromisoformat(date), []
+    for k in range(1, (d0 - lo.date()).days + 1):
+        d, _ = load_day(root, (d0 - dt.timedelta(days=k)).isoformat(), allow_synthetic)
+        before += [d] if d else []
+    items = doc["items"] + [i for d in before for i in d["items"] if dt.datetime.fromisoformat(i["published_ist"]) >= lo]
+    return {**doc, "items": _one_per_link(items) if before else doc["items"], "not_read": not_read([doc, *before], doc["window"])}, None
+
+
+def load_window(root, date: str, days: int, allow_synthetic: bool = False, bad: list | None = None) -> list[dict]:
+    """Valid documents for `date` and the `days` calendar days before it (for the headline red-flag lookback). A day whose file is
+    there and cannot be read is added to `bad` (last audit 1, LA03-1)."""
     d0 = dt.date.fromisoformat(date)
     out = []
     for k in range(int(days) + 1):
-        doc, _err = load_day(root, (d0 - dt.timedelta(days=k)).isoformat(), allow_synthetic)
+        doc, err = load_day(root, (d0 - dt.timedelta(days=k)).isoformat(), allow_synthetic)
+        if err and not err.startswith("MISSING") and bad is not None:
+            bad.append(err)
         if doc is not None and doc.get("status") != "MISSING":
             out.append(doc)
     return out
@@ -1003,9 +1170,12 @@ def status_entry(doc: dict | None, err: str | None, date: str) -> dict:
         error = "MISSING: every headline feed failed"
     elif failed:
         error = f"{len(failed)} of {len(doc['feeds'])} feeds failed: " + ", ".join(f["id"] for f in failed)
-    return {"status": st, "error": error[:300] if error else None, "asof": doc["generated_at_ist"], "date": doc["date"],
+    gaps = doc.get("not_read") or []
+    if gaps:
+        error = "; ".join(x for x in (error, "a feed shows only its newest headlines, and these hours were not read: " + gaps_text(gaps)) if x)
+    return {"status": st, "error": error[:600] if error else None, "asof": doc["generated_at_ist"], "date": doc["date"],
             "feeds_status": doc["status"], "window_from_ist": doc["window"]["from_ist"],
-            "window_to_ist": doc["window"]["to_ist"], "items": len(doc["items"]),
+            "window_to_ist": doc["window"]["to_ist"], "items": len(doc["items"]), "not_read": gaps,
             "feeds": {f["id"]: {"status": f["status"], "publisher": f["publisher"], "items": f["items_in_window"],
                                 **({"error": f["error"]} if f.get("error") else {})} for f in doc["feeds"]}}
 
@@ -1052,15 +1222,16 @@ def redflag_items(docs: list[dict]) -> list[dict]:
     seen, out = set(), []
     for doc in docs:
         for it in doc.get("items") or []:
-            if not (it.get("symbol") and it.get("redflag_type")) or not symbol_holds(it["title"], it["symbol"]):
-                continue
-            key = (it["link"], it["symbol"], it["redflag_type"])
-            if key in seen:
-                continue
-            seen.add(key)
-            out.append({"symbol": it["symbol"], "type": it["redflag_type"], "title": it["title"], "link": it["link"],
-                        "source": it["source"], "sources": it.get("sources") or [it["source"]],
-                        "feed_id": it.get("feed_id"), "published_ist": it["published_ist"]})
+            flags = [(it["symbol"], it["redflag_type"], {})] if it.get("symbol") and it.get("redflag_type") and symbol_holds(it["title"], it["symbol"]) else []
+            flags += [(s, redflag_type(it["title"]), {"at_group": True}) for s in group_symbols(it["title"]) if s != it.get("symbol")]
+            for sym, typ, how in flags:
+                key = (it["link"], sym, typ)
+                if key in seen:
+                    continue
+                seen.add(key)
+                out.append({"symbol": sym, "type": typ, "title": it["title"], "link": it["link"],
+                            "source": it["source"], "sources": it.get("sources") or [it["source"]],
+                            "feed_id": it.get("feed_id"), "published_ist": it["published_ist"], **how})
     return out
 
 
@@ -1112,6 +1283,35 @@ def _live_get(cfg: dict):
     return get
 
 
+def push(docs: list[dict], what: str) -> str:
+    """LA09-3: day documents on top of the newest state of branch news-feeds, each joined with the day file that is there."""
+    def change(b):
+        for d in docs:
+            write(d, b / d["date"], merge_existing=True)
+    return branch_push.push_on_top(branch_push.remote_of("FEEDS_REMOTE"), "news-feeds", change, bot="news-feeds-bot",
+                                   message=f"news feeds {what} {max(str(d['generated_at_ist']) for d in docs)}",
+                                   pause_s=float(os.environ.get("FEEDS_SLEEP_S", 10)))
+
+
+def _put_on_branch(a) -> int:
+    """The commands read and merge. A failure is a warning and exit code 1: the jobs go on without it."""
+    if a.cmd == "read":
+        now, cfg = dt.datetime.now(IST), load_config()
+        get = _fixture_get(Path(a.fixtures)) if a.fixtures else _live_get(cfg)
+        docs = [run(cfg, date=now.date(), now=now, holidays=load_holidays(), mapper=HeadlineMapper.from_files(), get=get)]
+        print(f"news feeds {docs[0]['status']}: {docs[0]['counts']['items']} headlines")
+        docs = [d for d in docs if d["status"] != "MISSING"]
+    else:
+        days = sorted(p.parent.name for p in Path(a.src).glob("*/news_feeds_*.json"))[-2:]
+        docs = [d for d in (load_day(a.src, x)[0] for x in days) if d]
+    try:
+        print(push(docs, a.cmd) if docs else "nothing to put on branch news-feeds")
+    except RuntimeError as e:
+        print(f"::warning::{e}")
+        return 1
+    return 0 if docs else 1
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1122,7 +1322,13 @@ def main(argv=None) -> int:
     f.add_argument("--now", help="ISO time with offset (default: now in IST)")
     f.add_argument("--config", default=str(CONFIG))
     f.add_argument("--universe", default=str(UNIVERSE))
+    r = sub.add_parser("read", help="one read between the daily runs, put on branch news-feeds")
+    r.add_argument("--fixtures", help="offline: read <dir>/<feed id>.xml instead of the network")
+    m = sub.add_parser("merge", help="a run's day files on top of the newest state of branch news-feeds")
+    m.add_argument("--from", dest="src", required=True)
     a = ap.parse_args(argv)
+    if a.cmd != "fetch":
+        return _put_on_branch(a)
     date = dt.date.fromisoformat(a.date)
     now = dt.datetime.fromisoformat(a.now).astimezone(IST) if a.now else dt.datetime.now(IST)
     cfg = load_config(a.config)

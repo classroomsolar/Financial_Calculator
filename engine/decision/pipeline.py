@@ -537,17 +537,18 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     papers = newsfeed.newspapers_section(edition, fdoc, frep, ferr)
     status["newspaper_reader"] = newsfeed.status_entry(edition, fdoc, frep, ferr)
     lookback = float(redflag_cfg.get("lookback_days", 30))
-    window_docs = newsfeed.load_window(news_dir, edition, int(lookback) + 1)
+    unread = {"newspapers": [], "headlines": []}              # LA03-1: stored days whose file is there and cannot be read
+    window_docs = newsfeed.load_window(news_dir, edition, int(lookback) + 1, bad=unread["newspapers"])
     # daily headline feeds (engine/news/feeds.py; branch news-feeds): SUSPECTED-only red flags + news[] rows
     today = now.date().isoformat()
-    nf_doc, nf_err = news_feeds.load_day(news_feeds_dir, today, allow_synthetic=synthetic)
+    nf_doc, nf_err = news_feeds.load_today(news_feeds_dir, today, allow_synthetic=synthetic)
     status["news_feeds"] = news_feeds.status_entry(nf_doc, nf_err, today)
     if nf_doc is None and mode == "weekly":
         status["news_feeds"].update(status="disabled", error="weekly run: the headline feeds are fetched by the "
                                     "morning and evening runs (" + str(nf_err) + ")")
     head_days = int((news_feeds_cfg or {}).get("headline_redflag_lookback_days", 7))
     head_flags = news_feeds.redflag_items(news_feeds.load_window(news_feeds_dir, today, head_days,
-                                                                 allow_synthetic=synthetic))
+                                                                 allow_synthetic=synthetic, bad=unread["headlines"]))
     if red_flags_file:
         rf_doc = json.loads(Path(red_flags_file).read_text(encoding="utf-8"))
         rf_summary = {"official_enabled": ["file"], "official_ok": ["file"], "newspaper_files": len(window_docs),
@@ -565,6 +566,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     # times in IST. A row with a bad field stays a red flag; it is never dropped.
     rf_doc, rf_cleaned = redfeed.clean_doc(rf_doc)
     status.update(redfeed.pipeline_entries(rf_doc, rf_summary))
+    status["red_flags_lookback"] = redfeed.lookback_status(unread, rf_summary, today)
     # OPS-10: what this run adds to branch redflag-archive (written by the caller only when it persists): the day
     # files with newly seen official items + this run's counts and unresolved / ignored lists (cleaned text).
     archive_files = dict(rf_summary.get("archive_files") or {})
@@ -650,8 +652,10 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     ranked = rank_universe(scored, regime=reg, weights=model["weights"], cfg=cfg) if scored else []
 
     # ---------- 5. scorecard (D18) + tilt ----------
-    all_days = [(d, doc) for d in newsfeed.available_days(news_dir) if d <= edition
-                for doc in [newsfeed.load_day(news_dir, d)[0]] if doc is not None]
+    gone = []
+    all_days = newsfeed.load_window(news_dir, edition, 36500, bad=gone)
+    if gone:                                                    # LA03-1
+        notes.append("SCORECARD_DAYS_MISSING: the expert calls of these days cannot be read: " + "; ".join(gone)[:400])
     # G030 (Dec10, ST7-3): each call is priced from the first session that starts after its facts file was published
     # (the file's generated_at_ist); the VWAP takes the raw volume (ps.raw) and the adjusted bar's adj_factor
     published = {d: doc.get("generated_at_ist") for d, doc in all_days}
@@ -1533,7 +1537,7 @@ def _todays_list(doc, *, mode, finished, edition, facts_doc, news_dir, universe_
     from redflags import filings as rf_filings
     src = status
     news = tl.news_status(doc.get("newspapers"), facts_doc, src.get("red_flags_nse_filings_facts"),
-                          src.get("red_flags_official"), src.get("news_feeds"))
+                          src.get("red_flags_official"), src.get("news_feeds"), src.get("red_flags_lookback"))
     sec_status = "MISSING" if news["overall"] == "MISSING" else ("OK" if mode == "morning" else "CARRIED_FORWARD")
     sn, themes_by = None, {}
     try:

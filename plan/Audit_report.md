@@ -1743,3 +1743,26 @@ Fourteen files of `main` `788cd7cf`, each read in six rounds in a Claude chat of
 
 **Limits.** (1) A flag found after 09:15, or on a morning without a run, does not cancel the paper BUY: it is filled, and the sell rule of a CONFIRMED flag follows. (2) Other reasons for no new buys on that morning (old prices, red-flag check not complete) do not cancel a waiting BUY: it was decided at a complete check. (3) Branches `redflag-archive` and `news-feeds` have no tags: when one is gone the run still starts a new one with a warning only. Losing `redflag-archive` loses SEBI, RBI and IBBI items that their own lists no longer show, so the big clean-up never touches these branches. (4) The workflow step was run with a local copy of GitHub, not on GitHub.
 
+### 19.4 Block 1: news and red flags (fixed 2 Jan 2027)
+
+From here on the fixes go by subject, not part by part (Project doc `claude/last_audit1_fix_order.md`). 9 findings of Parts 03, 09 and 14 (4 high, 4 medium, 1 low), all real: the examples of the reports were run on `main` `2abd7bf9` first. The tenth of the block, LA12-5, was fixed with Part 12 (19.3). Design choices: D268. Nothing to paste. Tests: `engine/tests/test_last_audit_1_block_1.py` (73; 43 fail on the old code, the others guard the cases that must stay), `website/tests/test_wealth_core.mjs`, two shared vectors (CP32, CI17).
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| LA09-3 | high | Nobody read the headline feeds from Friday evening to Monday morning, and a feed holds only its newest entries: up to 69 hours never read, state "ok" | fixed: read at every start of `filings-fetch`, seven days a week; hours that no read reached are named; Monday shows the headlines of the weekend |
+| LA09-4 | medium | GDELT drops every "'s": "Paytm's insolvency plea against WinZO" became an insolvency flag on Paytm | fixed: put back from the address of the page; "Dr. Reddy Laboratories" and "Divi Laboratories" are found |
+| LA09-5 | medium | A later GDELT copy replaced the newsroom's headline and took its flag away | fixed: the newsroom's own stays, with its own time |
+| LA09-14 | low | "eClerx" and "Sansera Engineering Block Deal" found no company | fixed; "SEBI raids" and "SEBI searches" are words of an order now |
+| LA14-6 | high | The tax search at the Anand Rathi group was never shown | fixed: SUSPECTED on every listed company whose name begins with the group's |
+| LA03-1 | high | A stored day that cannot be read took its red flags with it, and the page said "clear" | fixed for papers, headlines, filings and the official lists: the day is named, the check is "not checked" |
+| LA03-2 | high | "Revised from CARE D to CARE BB-", a better grade, forced a sale | fixed: no event; from BB to D still CONFIRMED |
+| LA03-4 | medium | "Cyber frauds to rise in 2027, warns Yes Bank MD" gave Yes Bank a fraud flag | fixed |
+| LA03-5 | medium | "SEBI has prohibited the Company from accessing the securities market" was only SUSPECTED ("barred" was mended with Part 01) | fixed: CONFIRMED |
+
+**Where the reports were not followed, or more was done.** (1) **LA09-3** asked for a read on Saturday and Sunday. The feeds are read at every start of the job on weekdays too, because 20 smaller holes lay in the evenings. Two jobs can now write one day file: a refused push joins both (`feeds.py merge`); before, the rebase of the same file would have failed and that run's headlines were lost. (2) **LA09-4** proposed no flag when the address has an "-s-". Putting the "'s" back keeps true flags too. Tried on the 1,968 stored headlines of the other feeds that have one: 807 come back exactly; the rest mostly stand on pages whose address is worded differently. In 7,800 headlines without one, 6 get one wrongly, none on a red flag. (3) **LA14-6:** "Reliance Group" gives RPOWER only. (4) **LA03-1** had asked for a PARTIAL in each of the sources; one line for all four says the same in one place.
+
+**Old and new code on all stored real texts (9 Dec 2026 to 2 Jan 2027: 9,911 headlines, 537 official items, filings and paper flags, 13,180 different texts; 23,605 results):** six differ, all headlines, each a wording of LA09-14 or LA14-6: eClerx, MPHASIS, HONASA and SANSERA are found (only SANSERA with a flag, SUSPECTED), and two headlines on the search at Anand Rathi give ANANDRATHI a SUSPECTED flag. No level of an official item, a filing or a paper flag changes.
+
+**The lists of Fri 1 Jan, evening, and Mon 4 Jan 2027, 08:40, built with the old and the new code on the same stored data:** same ranks, same 15 Buys and 5 Watch, same red flags. New are only the three fields of the register row; ten of 557 headlines show the newsroom's own title and time in place of GDELT's.
+
+**Limits.** (1) The hours between Friday 19:19 and the first read of Saturday 2 Jan 2027 may have a hole in short feeds; Monday's list names it. (2) The feeds cannot be reached from the build chat: what a feed holds was taken from the stored files of 19 days. (3) `et_default` and GDELT are no lists by time, so nothing is said about their hours. (4) Of GDELT's titles whose page address is worded differently the "'s" stays lost; such a flag is SUSPECTED at most. (5) A group is found only when the headline writes "X Group".

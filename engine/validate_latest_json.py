@@ -1619,6 +1619,10 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
         if ns.get("official_failed_feeds") != want_off or not down <= set(want_off) or (want_off and "READ" in shown):
             errors.append(f"FAIL todays_list.news_status.official_failed_feeds {ns.get('official_failed_feeds')} (shown "
                           f"{shown}) but pipeline_status says not read: {sorted(down | set(want_off))}")
+    # last audit 1 (LA03-1): stored days that cannot be read are named on the list too, so no row says "clear"
+    gone = (sources.get("red_flags_lookback") or {}).get("unread")
+    if gone is not None and list(ns.get("lookback_unread") or []) != list(gone):
+        errors.append(f"FAIL todays_list.news_status.lookback_unread {ns.get('lookback_unread')} != pipeline_status red_flags_lookback {gone}")
     overall = tl.news_effective(ns)              # MISSING also when the per-stock news layer failed in the run
     sn = doc.get("stock_news") if isinstance(doc.get("stock_news"), dict) else None
     sn_syms = (sn or {}).get("symbols") or {}

@@ -15066,6 +15066,7 @@
    "filings_failed_feeds": [],
    "filings_truncated_feeds": [],
    "official_failed_feeds": [],
+   "lookback_unread": [],
    "claude_free": false,
    "note": "News is PARTIAL for the 2026-12-07 edition: some papers or pages were not read (BS MISSING); news evidence is incomplete. NSE filing facts are MISSING today."
   },

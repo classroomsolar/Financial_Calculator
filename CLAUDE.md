@@ -55,7 +55,7 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    official MCP endpoint, AMFI NAVAll, MFapi.in, niftyindices.com lists and benchmarks, facts on
    branches `news-facts` and `filings-facts`, SEBI RSS, RBI press releases RSS, IBBI public
    announcements, the RBI scheduled-banks page, the headline feeds in
-   `engine/config/news_feeds.json` (since 1 Jan 2027 also GDELT's free index of headlines, D261: its use is allowed to everybody who names it with a link); and, since GR-2 (D95, D100), Jay's Gemini facts files and day manifest shared
+   `engine/config/news_feeds.json` (since 1 Jan 2027 also GDELT's free index of headlines, D261: its use is allowed to everybody who names it with a link), read in the morning and evening runs and at every start of `filings_fetch.yml`, seven days a week (D268); and, since GR-2 (D95, D100), Jay's Gemini facts files and day manifest shared
    view-only by link, downloaded only through `drive.google.com/uc?export=download&id=` by
    `engine/news/gemini_import.py` - no Drive API; and, since RU-2 (D82 #1 (a), R.1b), the runner's own fetch of the
    six NSE filings RSS feeds on `nsearchives.nseindia.com` listed in `engine/config/nse_filings_feeds.json`, by

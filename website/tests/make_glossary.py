@@ -1781,7 +1781,7 @@ t("newspaper_items", "Other items from today's papers", "experts", "learn-expert
   "Keeps a few hundred items readable instead of one long list under the wrong heading.")
 t("headline_feeds", "Today's headlines", "experts", "learn-experts",
   "Headline titles and links from public news feeds, fetched by the engine.",
-  "Titles and links only (D32), from the feeds in engine/config/news_feeds.json, since the previous close. By default the list shows only headlines that name exactly one NSE stock; 'All headlines' shows the rest. A headline can raise a SUSPECTED red flag only (check before deciding, no new buys); it is never a confirmed flag and never a buy.",
+  "Titles and links only (D32), from the feeds in engine/config/news_feeds.json, since the previous close. By default the list shows only headlines that name exactly one NSE stock; 'All headlines' shows the rest. A headline can raise a SUSPECTED red flag only (check before deciding, no new buys); it is never a confirmed flag and never a buy. A feed holds only its newest headlines. When the reads did not reach back far enough, the page names the hours that nobody read.",
   "Illustration: 57 of 443 headlines name one NSE stock; the list shows those 57 until you choose all.",
   "The useful few are not buried under hundreds of general headlines.")
 t("staged_plan", "Staged plan (a suggestion)", "planner", "learn-planner",

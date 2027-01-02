@@ -72,6 +72,7 @@ from scoring import NO_SCORE  # noqa: E402  (Batch 7)
 from decision import sector_trend  # noqa: E402  (DH-3, G166)
 from decision import newsfeed  # noqa: E402  (P9-12: the word behind a futures idea)
 from decision import setup_grade  # noqa: E402  (DH-4, G167)
+from news import feeds as news_feeds  # noqa: E402  (LA09-3: the hours that no headline read reached)
 from decision.newsfeed import PAGE_LABEL_PATTERN  # noqa: E402  (G113 display, MG-1)
 
 ENGINE = Path(__file__).resolve().parents[1]
@@ -275,12 +276,12 @@ def _paper_state(st) -> str:
 
 
 def news_status(newspapers: dict | None, facts_doc: dict | None, filings: dict | None, official: dict | None,
-                feeds: dict | None = None) -> dict:
+                feeds: dict | None = None, lookback: dict | None = None) -> dict:
     """READ / PARTIAL / MISSING per source for the edition (fault 9, fault 10).
 
     newspapers: latest.json newspapers section (FE, ET, Mint, BS); facts_doc: the edition's facts file (extra
     sources MAG1..MAG9) or None when the reader did not publish; filings: pipeline_status
-    red_flags_nse_filings_facts; official: red_flags_official; feeds: news_feeds.
+    red_flags_nse_filings_facts; official: red_flags_official; feeds: news_feeds; lookback: red_flags_lookback.
     overall = READ when every paper and magazine of the edition was READ, PARTIAL when at least one was READ or
     PARTIAL, MISSING when none was (reader did not publish, or every paper FAILED: an unreadable paper is not
     read, batch 4). The filings, official and headline rows are shown but do not change `overall`.
@@ -322,7 +323,7 @@ def news_status(newspapers: dict | None, facts_doc: dict | None, filings: dict |
                  "pages_read": None, "pages_total": None})
     if feeds is not None:
         rows.append({"source": "HEADLINES", "name": "Daily headline feeds (titles and links only)", "kind": "headlines",
-                     "status": "READ" if feeds.get("status") == "ok" else "MISSING",
+                     "status": "MISSING" if feeds.get("status") != "ok" else "PARTIAL" if feeds.get("not_read") else "READ",
                      "reader_status": feeds.get("status"), "pages_read": None, "pages_total": None})
     reader_published = facts_doc is not None
     failed = [r["source"] + " " + str(r["reader_status"]) for r in rows
@@ -349,10 +350,16 @@ def news_status(newspapers: dict | None, facts_doc: dict | None, filings: dict |
         note += " " + str(f["note"])
     if ofailed:
         note += f" Official red-flag feeds not read today: {', '.join(ofailed)}."
+    gaps = (feeds or {}).get("not_read") or []                       # last audit 1 (LA09-3)
+    if gaps:
+        note += f" Headlines not read: {news_feeds.gaps_text(gaps)}."
+    unread = [str(x) for x in (lookback or {}).get("unread") or []]  # last audit 1 (LA03-1)
+    if unread:
+        note += f" Stored news that cannot be read, its red flags are missing: {'; '.join(unread)}."
     return {"overall": overall, "layer": "OK", "edition": edition, "sources": rows,
             "reader_published": reader_published, "filings_published": fstate in ("OK", "PARTIAL"),
             "filings_state": fstate, "filings_failed_feeds": ffailed, "filings_truncated_feeds": fcut,
-            "official_failed_feeds": ofailed,
+            "official_failed_feeds": ofailed, "lookback_unread": unread,
             "claude_free": (not reader_published) and fstate not in ("OK", "PARTIAL"), "note": note}
 
 
@@ -536,7 +543,7 @@ def checks_passed(inp: dict) -> dict:
     """The "Checks passed" pills (CHECKS_RULE) from flat inputs - the same function as wealth_core.checksPassed:
 
     rank / top_n / hold_rank (int or None); regime RISK_ON | RISK_OFF | UNKNOWN | None; red_flag None | SUSPECTED |
-    CONFIRMED; red_flag_check_complete bool; official_failed (only when some: the official feeds not read, 02-5); data FRESH | STALE | MISSING (not in the watchlist); liquidity OK | BOTTOM_10PCT | BELOW_LIMIT | MISSING | None;
+    CONFIRMED; red_flag_check_complete bool; official_failed (only when some: the official feeds not read, 02-5); lookback_unread (only when some: stored days that cannot be read, LA03-1); data FRESH | STALE | MISSING (not in the watchlist); liquidity OK | BOTTOM_10PCT | BELOW_LIMIT | MISSING | None;
     series None | BE | BZ (a surveillance series of the latest bar); live_price PASS | FAIL | NOT_CHECKED with
     live_why (the guard's own words, or None = no live quote was asked for: the old default text); newspapers READ |
     PARTIAL | MISSING; news POSITIVE | NEGATIVE | NEUTRAL | MISSING; filings OK | PARTIAL | STALE | FAILED | MISSING
@@ -569,6 +576,9 @@ def checks_passed(inp: dict) -> dict:
     elif i.get("official_failed"):         # audit 02-5: never "clear" (nor PASS) with an official feed not read
         out.append(_pill("RED_FLAGS", "NOT_CHECKED", "Red flags: none found, but not checked today at "
                          + ", ".join(str(x) for x in i["official_failed"])))
+    elif i.get("lookback_unread"):         # last audit 1 (LA03-1): a stored day that cannot be read was not looked at
+        out.append(_pill("RED_FLAGS", "NOT_CHECKED", "Red flags: none found, but stored news cannot be read: "
+                         + "; ".join(str(x) for x in i["lookback_unread"])))
     elif i.get("filings") == "OK" and not i.get("filings_truncated"):
         out.append(_pill("RED_FLAGS", "PASS", "Red flags: clear"))
     else:       # AUD-A-01: never "clear" for a check that could not run (the NSE_FILINGS pill carries the state)
@@ -672,7 +682,8 @@ def check_inputs(doc: dict, sym: str, news: dict | None) -> dict:
             "filings_failed": ([str(x) for x in n.get("filings_failed_feeds") or []] or None)
             if n.get("filings_state") == "PARTIAL" else None,
             **({"filings_truncated": [str(x) for x in n["filings_truncated_feeds"]]} if n.get("filings_truncated_feeds") else {}),
-            **({"official_failed": [str(x) for x in n["official_failed_feeds"]]} if n.get("official_failed_feeds") else {})}
+            **({"official_failed": [str(x) for x in n["official_failed_feeds"]]} if n.get("official_failed_feeds") else {}),
+            **({"lookback_unread": [str(x) for x in n["lookback_unread"]]} if n.get("lookback_unread") else {})}
 
 
 # ---------------------------------------------------------------- live-price guard (batch B3, step L.2)

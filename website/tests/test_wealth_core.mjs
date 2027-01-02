@@ -2326,6 +2326,7 @@ test('UI-1 Check a stock: the bad-news line never says all clear for a check tha
   assert.match(W.badNewsLine([], { ...ok, news: 'NEGATIVE' }).text, /^The papers had bad news on it/);
   assert.equal(W.badNewsLine([], { ...ok, newspapers: 'MISSING', filings: 'MISSING' }).text, 'No bad news found. But the papers were not read and the company notices at NSE were not read.');
   assert.equal(W.badNewsLine([], undefined).level, 'PART');
+  assert.deepEqual(W.badNewsLine([], { ...ok, lookback_unread: ['newspapers of 16 Dec 2026'] }), { level: 'PART', text: 'No bad news found. But stored news of an earlier day cannot be read.' });     // LA03-1
 });
 test('UI-1 Check a stock: find by symbol or name, exact symbol first', () => {
   const l = [{ symbol: 'SYNBA', name: 'Alpha Bank' }, { symbol: 'SYNB', name: 'Beta' }, { symbol: 'ZED', name: 'New Synb Works' }];

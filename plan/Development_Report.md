@@ -2357,6 +2357,12 @@ does not).
 * **New, optional:** note `WEEKLY_RANKS_MISSING` in `freshness.notes`; a CANCEL event in the paper book with the flag as its reason; alert code `RANK_EXIT_ASK_DATE` in the browser.
 * **Seen on the site:** a share without a buying date that is good again asks for the date; "Checked only in part" can name a stock with "Sell some".
 
+### 3A.79 Last Audit 1, Block 1: news and red flags, 2 Jan 2027 (D268)
+
+* **What:** LA09-3, LA09-4, LA09-5, LA09-14, LA14-6, LA03-1, LA03-2, LA03-4 and LA03-5 fixed (LA12-5 was done with Part 12); table, limits and the comparison on the real data: `plan/Audit_report.md` 19.4. Files: `engine/news/feeds.py`, `engine/redflags/rules.py`, `engine/decision/` (`newsfeed.py`, `redfeed.py`, `pipeline.py`, `todays_list.py`), the validator, `.github/workflows/filings_fetch.yml` (job `headlines`) and `daily_run.yml`, `website/` (`wealth_core.js`, `app.js`, contract, vectors, glossary).
+* **New:** `engine/ops/branch_push.py`, one way to put a change on top of a data branch, used by the archive of the official lists and by the headlines; commands `feeds.py read` and `feeds.py merge`.
+* **New in `latest.json`, optional:** source `red_flags_lookback`, `not_read` of source `news_feeds`, `todays_list.news_status.lookback_unread`.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.
